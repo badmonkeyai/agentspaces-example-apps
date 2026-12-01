@@ -1,0 +1,11 @@
+# The build context of node.Dockerfile is the AgentSpaces workspace root (compose.yaml: context ../..).
+# Send the TypeScript workspace and this example, and nothing else; the image installs and builds both.
+*
+!agentspaces-typescript
+!agentspaces-example-apps/browser-council
+# Host installs and builds: the image makes its own, for its own platform.
+**/node_modules
+**/build
+agentspaces-example-apps/browser-council/target
+agentspaces-example-apps/browser-council/site/dist
+agentspaces-example-apps/browser-council/archive/dist

@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  opscenter: an autonomous operations center on AgentSpaces, Spring AI and Embabel.
+
+  A standalone project outside the core reactor. The AgentSpaces 0.7.0 artifacts
+  resolve through the agentspaces-dependencies BOM, and agentspaces-springai at the same
+  version; until 0.7.0 is released both come from ~/.m2 (mvn install in each).
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>ai.badmonkey.agentspaces.examples</groupId>
+  <artifactId>opscenter</artifactId>
+  <version>0.7.0</version>
+  <packaging>jar</packaging>
+  <name>AgentSpaces example: autonomous operations center</name>
+  <description>Incidents land on a shared board; triage, asset, remediation, risk-panel and execution agents work them; an operator keeps authority; the consequential step runs exactly once.</description>
+
+  <properties>
+    <maven.compiler.release>21</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <agentspaces.version>0.7.0</agentspaces.version>
+    <spring-ai.version>2.1.0-RC2</spring-ai.version>
+    <spring-boot.version>4.1.1</spring-boot.version>
+    <embabel-agent.version>1.5.2</embabel-agent.version>
+    <jackson.version>2.21.7</jackson.version>
+    <jackson3.version>3.1.7</jackson3.version>
+    <junit.version>5.13.4</junit.version>
+    <assertj.version>3.27.7</assertj.version>
+    <opscenter.main>ai.badmonkey.agentspaces.opscenter.OpsCenter</opscenter.main>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <!-- Jackson first, so its versions win over the ones Boot and Spring AI manage. -->
+      <dependency>
+        <groupId>com.fasterxml.jackson</groupId>
+        <artifactId>jackson-bom</artifactId>
+        <version>${jackson.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>tools.jackson</groupId>
+        <artifactId>jackson-bom</artifactId>
+        <version>${jackson3.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>org.springframework.ai</groupId>
+        <artifactId>spring-ai-bom</artifactId>
+        <version>${spring-ai.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <!-- The published AgentSpaces BOM, from Maven Central. -->
+      <dependency>
+        <groupId>ai.badmonkey.agentspaces</groupId>
+        <artifactId>agentspaces-dependencies</artifactId>
+        <version>${agentspaces.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <dependencies>
+    <!-- AgentSpaces, Layers 0 to 4, the annotation binder and the console. Versions come from the BOM. -->
+    <dependency><groupId>ai.badmonkey.agentspaces</groupId><artifactId>agentspaces-api</artifactId></dependency>
+    <dependency><groupId>ai.badmonkey.agentspaces</groupId><artifactId>agentspaces-common</artifactId></dependency>
+    <dependency><groupId>ai.badmonkey.agentspaces</groupId><artifactId>agentspaces-identity</artifactId></dependency>
+    <dependency><groupId>ai.badmonkey.agentspaces</groupId><artifactId>agentspaces-peering</artifactId></dependency>
+    <dependency><groupId>ai.badmonkey.agentspaces</groupId><artifactId>agentspaces-discovery</artifactId></dependency>
+    <dependency><groupId>ai.badmonkey.agentspaces</groupId><artifactId>agentspaces-space</artifactId></dependency>
+    <dependency><groupId>ai.badmonkey.agentspaces</groupId><artifactId>agentspaces-capabilities</artifactId></dependency>
+    <dependency><groupId>ai.badmonkey.agentspaces</groupId><artifactId>agentspaces-agent</artifactId></dependency>
+    <dependency><groupId>ai.badmonkey.agentspaces</groupId><artifactId>agentspaces-console</artifactId></dependency>
+    <!-- The Embabel bridge reads Embabel's annotations reflectively, so it compiles without Embabel. -->
+    <dependency><groupId>ai.badmonkey.agentspaces</groupId><artifactId>embabel-agentspaces</artifactId></dependency>
+
+    <!-- AgentSpaces for Spring AI: the take-lease advisor that renews a worker's lease per model round trip.
+         Not managed by the BOM, so its version is pinned here. -->
+    <dependency>
+      <groupId>ai.badmonkey.agentspaces</groupId>
+      <artifactId>agentspaces-springai</artifactId>
+      <version>${agentspaces.version}</version>
+    </dependency>
+
+    <!-- Spring AI: ChatClient and structured output, plus the OpenAI model for live runs. -->
+    <dependency><groupId>org.springframework.ai</groupId><artifactId>spring-ai-client-chat</artifactId></dependency>
+    <dependency><groupId>org.springframework.ai</groupId><artifactId>spring-ai-openai</artifactId></dependency>
+
+    <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-databind</artifactId></dependency>
+
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+      <version>${assertj.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.14.0</version>
+        <configuration>
+          <parameters>true</parameters>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.5.4</version>
+      </plugin>
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>3.1.0</version>
+        <configuration>
+          <mainClass>${opscenter.main}</mainClass>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+
+  <profiles>
+    <!--
+      -Pembabel puts real Embabel 1.5.2 and Spring Boot on the classpath and compiles
+      src/embabel/java, where Embabel's GOAP planner reaches its goal through the fleet.
+        mvn -Pembabel compile exec:java -Dopscenter.main=ai.badmonkey.agentspaces.opscenter.embabel.OpsCenterEmbabelApplication
+    -->
+    <profile>
+      <id>embabel</id>
+      <dependencyManagement>
+        <dependencies>
+          <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-dependencies</artifactId>
+            <version>${spring-boot.version}</version>
+            <type>pom</type>
+            <scope>import</scope>
+          </dependency>
+        </dependencies>
+      </dependencyManagement>
+      <dependencies>
+        <dependency>
+          <groupId>com.embabel.agent</groupId>
+          <artifactId>embabel-agent-starter</artifactId>
+          <version>${embabel-agent.version}</version>
+        </dependency>
+      </dependencies>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>build-helper-maven-plugin</artifactId>
+            <version>3.4.0</version>
+            <executions>
+              <execution>
+                <id>add-embabel-sources</id>
+                <phase>generate-sources</phase>
+                <goals><goal>add-source</goal></goals>
+                <configuration>
+                  <sources><source>src/embabel/java</source></sources>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
+</project>

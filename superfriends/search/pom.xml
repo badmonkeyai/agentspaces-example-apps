@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  superfriends: the search peer. Plain Java on agentspaces-runtime, no model of its own: the
+  late-joining web-search service the chair picks up while an inquiry is running (PLAN.md 7.4).
+  Standalone pom in the shape of opscenter; AgentSpaces 0.7.0 resolves from ~/.m2
+  until 0.7.0 is released.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>ai.badmonkey.agentspaces.examples</groupId>
+  <artifactId>superfriends-search</artifactId>
+  <version>0.7.0</version>
+  <packaging>jar</packaging>
+  <name>superfriends: search peer (web-search, the newcomer)</name>
+  <description>The web-search service on a plain-Java FleetRuntime; fixtures at level 0, an MCP server when configured.</description>
+  <properties>
+    <maven.compiler.release>21</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <agentspaces.version>0.7.0</agentspaces.version>
+    <jackson.version>2.21.7</jackson.version>
+    <!-- The line the Micronaut 5.2 platform resolves; the MCP module of that line is a beta. -->
+    <langchain4j.version>1.20.0</langchain4j.version>
+    <langchain4j-mcp.version>1.20.0-beta30</langchain4j-mcp.version>
+    <logback.version>1.5.18</logback.version>
+    <junit.version>5.13.4</junit.version>
+    <assertj.version>3.27.7</assertj.version>
+    <search.main>ai.badmonkey.agentspaces.superfriends.search.SearchApp</search.main>
+  </properties>
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>com.fasterxml.jackson</groupId>
+        <artifactId>jackson-bom</artifactId>
+        <version>${jackson.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>ai.badmonkey.agentspaces</groupId>
+        <artifactId>agentspaces-dependencies</artifactId>
+        <version>${agentspaces.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+  <dependencies>
+    <dependency>
+      <groupId>ai.badmonkey.agentspaces.examples</groupId>
+      <artifactId>superfriends-wire</artifactId>
+      <version>0.7.0</version>
+    </dependency>
+    <dependency>
+      <groupId>ai.badmonkey.agentspaces.examples</groupId>
+      <artifactId>superfriends-common</artifactId>
+      <version>0.7.0</version>
+    </dependency>
+    <!-- FleetRuntime: a peer in plain Java from the starter's agentspaces.* keys. Not in the BOM, so pinned. -->
+    <dependency>
+      <groupId>ai.badmonkey.agentspaces</groupId>
+      <artifactId>agentspaces-runtime</artifactId>
+      <version>${agentspaces.version}</version>
+    </dependency>
+    <!-- PropertiesLoader.tree reads YAML only with this on the classpath (optional in the runtime). -->
+    <dependency>
+      <groupId>com.fasterxml.jackson.dataformat</groupId>
+      <artifactId>jackson-dataformat-yaml</artifactId>
+    </dependency>
+    <!-- The live path: LangChain4j's MCP client over streamable HTTP, used only when SUPERFRIENDS_SEARCH_MCP_URL is set. -->
+    <dependency>
+      <groupId>dev.langchain4j</groupId>
+      <artifactId>langchain4j-mcp</artifactId>
+      <version>${langchain4j-mcp.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>dev.langchain4j</groupId>
+      <artifactId>langchain4j</artifactId>
+      <version>${langchain4j.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>dev.langchain4j</groupId>
+      <artifactId>langchain4j-http-client-jdk</artifactId>
+      <version>${langchain4j.version}</version>
+      <scope>runtime</scope>
+    </dependency>
+    <dependency>
+      <groupId>ch.qos.logback</groupId>
+      <artifactId>logback-classic</artifactId>
+      <version>${logback.version}</version>
+      <scope>runtime</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+      <version>${assertj.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.14.0</version>
+        <configuration><parameters>true</parameters></configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.5.4</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <version>3.4.2</version>
+        <configuration>
+          <archive><manifest><mainClass>${search.main}</mainClass></manifest></archive>
+        </configuration>
+      </plugin>
+      <!-- target/classpath.txt, so the fleet test spawns this peer with java -cp target/classes:$(cat target/classpath.txt). -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <version>3.8.1</version>
+        <executions>
+          <execution>
+            <id>write-classpath</id>
+            <phase>package</phase>
+            <goals><goal>build-classpath</goal></goals>
+            <configuration>
+              <outputFile>${project.build.directory}/classpath.txt</outputFile>
+              <includeScope>runtime</includeScope>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>3.5.1</version>
+        <configuration><mainClass>${search.main}</mainClass></configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

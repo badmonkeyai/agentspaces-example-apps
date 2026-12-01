@@ -1,0 +1,21 @@
+:root { color-scheme: light dark; font-family: Georgia, "Times New Roman", serif; }
+body { margin: 0; padding: 0 1.5rem 3rem; max-width: 64rem; margin-inline: auto; line-height: 1.45; }
+header { padding: 1.5rem 0 1rem; border-bottom: 2px solid currentColor; }
+h1 { margin: 0 0 .25rem; font-size: 1.8rem; letter-spacing: .02em; }
+.sub { margin: .2rem 0; opacity: .85; }
+nav { margin-top: .5rem; font-size: .95rem; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .9em; }
+main { display: grid; gap: 1rem; margin-top: 1.25rem; }
+.motion { border: 1px solid rgba(127,127,127,.5); border-left-width: .5rem; padding: .75rem 1rem; border-radius: .25rem; }
+.motion.open { border-left-color: #8a8a8a; }
+.motion.aye { border-left-color: #2e8b57; }
+.motion.nay { border-left-color: #b22222; }
+.motion h2 { margin: 0 0 .25rem; font-size: 1.15rem; }
+.state { margin: 0 0 .5rem; font-style: italic; }
+.floor { margin: 0; padding-left: 1.1rem; font-size: .95rem; }
+.floor li.aye::marker { content: "✓ "; color: #2e8b57; }
+.floor li.nay::marker { content: "✗ "; color: #b22222; }
+.floor li.chair { font-weight: bold; list-style: none; margin-left: -1.1rem; }
+footer { margin-top: 2rem; font-size: .9rem; opacity: .75; border-top: 1px solid rgba(127,127,127,.5); padding-top: .75rem; }
+.panel { border: 1px solid rgba(127,127,127,.5); padding: 1rem; border-radius: .25rem; margin-top: 1rem; }
+.panel pre { white-space: pre-wrap; font-size: .9rem; }

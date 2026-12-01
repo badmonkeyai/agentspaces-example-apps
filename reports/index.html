@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Experiment reports · AgentSpaces example apps · Bad Monkey</title>
+<meta name="description" content="Experiment reports for the AgentSpaces example applications: what we ran, how, and what came out.">
+<link rel="icon" href="svg/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/bad-monkey.css">
+<link rel="stylesheet" href="css/report.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap nav">
+    <a class="brand" href="index.html" aria-label="Experiment reports home">
+      <img class="mark" src="svg/bm-logo.svg" alt="">
+      <div class="brand-text">Bad Monkey<span>Intelligent software, wild ideas.</span></div>
+    </a>
+    <nav class="navlinks" aria-label="Main navigation">
+      <a href="index.html" aria-current="page">Reports</a>
+      <a href="https://github.com/badmonkeyai/agentspaces-example-apps">Example apps ↗</a>
+      <a href="https://github.com/badmonkeyai/AgentSpaces">AgentSpaces ↗</a>
+    </nav>
+    <a class="button small" href="https://github.com/badmonkeyai/agentspaces-example-apps">GITHUB <span>↗</span></a>
+  </div>
+</header>
+<main id="top">
+<section class="page-hero">
+  <div class="wrap">
+    <div class="eyebrow">AgentSpaces example apps · experiment reports</div>
+    <h1>What we ran.<br><em>What came out.</em></h1>
+    <p class="lede">Each report covers one experiment on an AgentSpaces fleet: the question we asked, what we measured on real models, how we tested it, and where the open-source baseline ends. The code for every report is in the example apps repository.</p>
+  </div>
+</section>
+
+<section class="band lav"><div class="wrap">
+  <div class="section-title">
+    <div>
+      <div class="eyebrow">Reports</div>
+      <h2>Pinned to<br>the wall.</h2>
+    </div>
+    <p>Newest first. Each report links to the example it ran, so you can run it yourself, with or without a model key.</p>
+  </div>
+  <div class="grid2">
+    <a class="box" href="decision-rerank/index.html" style="display:block;text-decoration:none;color:inherit">
+      <span class="k">1 December 2026 · decision-rerank</span>
+      <h3 style="margin-top:10px">Reranking RAG on a fleet: Gemini judges, guardrails screen</h3>
+      <p>Gemini's <code>gemini-decision-1</code> as a shared reranking service on AgentSpaces, after Guillaume Laforge's post. Three peers and one key. The right page ranked first on 3 of 3 questions, and the fallback kept the desk answering when Gemini's scorer left. A guardrail policy stopped a planted page that Gemini let through.</p>
+      <div class="chips" style="margin-top:16px"><span>LANGCHAIN4J 1.24</span><span>GEMINI-DECISION-1</span><span>GUARDRAILS</span></div>
+      <span class="more" style="display:inline-block;margin-top:18px;font:600 13px var(--mono)">READ THE REPORT →</span>
+    </a>
+  </div>
+</div></section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand">
+      <img src="svg/bm-logo.svg" alt="" width="36" height="36">
+      <div><strong>Bad Monkey</strong><br><small>© 2026 Bad Monkey, Inc. · Apache License 2.0</small></div>
+    </div>
+    <div class="footer-links">
+      <a href="decision-rerank/index.html">decision-rerank</a>
+      <a href="https://github.com/badmonkeyai" target="_blank" rel="noopener">GitHub ↗</a>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

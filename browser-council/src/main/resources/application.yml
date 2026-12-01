@@ -1,0 +1,81 @@
+# One agentspaces: configuration for both Java peers of the committee. The documents below add
+# what each role needs; the launcher (CouncilFleet) adds the bind addresses, the seed, the
+# keystore, the listener blocks, the vote grants, and the peer name as default properties.
+spring:
+  main:
+    web-application-type: none
+    banner-mode: "off"
+  ai:
+    model:
+      chat: none                      # no provider auto-configuration unless haiku-live says otherwise
+
+council:
+  haiku-model: claude-haiku-4-5-20251001
+
+agentspaces:
+  security:
+    profile: dev-local                # loopback; session attestation on ws, wss, and tcp
+    # grants.vote and grants.model-serve come from the launcher: the two Java peers and the
+    # Citizen's browser may vote, counted per agent; only the Speaker's peer serves the model.
+  identity:
+    agent-keys: subordinate           # every senator signs its own ballot: AGENT_ATTESTED, counted per agent
+  tick-millis: 250
+  capabilities:
+    vote: true
+    votes-space: votes
+  groups:
+    - name: keeping-it-real
+      founding: keeping-it-real-v1
+      seeds: ${council.seeds:}        # the Speaker's tcp address; the launcher sets it on the Floor peer
+      spaces:
+        - name: motions
+        - name: floor
+        - name: votes
+        - name: decisions
+        - name: minutes
+        - name: data
+        - name: model-requests
+
+logging:
+  level:
+    root: warn
+    ai.badmonkey.agentspaces.examples.council: info
+
+---
+spring:
+  config:
+    activate:
+      on-profile: speaker
+agentspaces:
+  roles: [RELAY]                      # forwards the browsers' RELAY_FRAMEs: the caucus signals, the clerks' Raft pipes
+  springai:
+    model-server:
+      enabled: true
+      models: ["${council.haiku-model}"]
+      lease: 2m
+
+---
+spring:
+  config:
+    activate:
+      on-profile: haiku-live
+  ai:
+    model:
+      chat: anthropic
+    anthropic:
+      api-key: ${ANTHROPIC_API_KEY}
+      chat:
+        model: ${council.haiku-model}
+        max-tokens: 300
+
+---
+spring:
+  config:
+    activate:
+      on-profile: floor
+agentspaces:
+  springai:
+    model-client:
+      enabled: true
+      model: ${council.haiku-model}
+      timeout: 120s

@@ -1,0 +1,10 @@
+<configuration>
+  <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder><pattern>%d{HH:mm:ss.SSS} %-5level %logger{30} - %msg%n</pattern></encoder>
+  </appender>
+  <root level="WARN"><appender-ref ref="STDOUT"/></root>
+  <!-- The fleet's own chatter stays quiet; the demo prints what it shows. -->
+  <logger name="ai.badmonkey.agentspaces.langchain4j.scoring" level="ERROR"/>
+  <!-- A retried provider call is logged once, without the stack trace. -->
+  <logger name="dev.langchain4j.internal.RetryUtils" level="ERROR"/>
+</configuration>

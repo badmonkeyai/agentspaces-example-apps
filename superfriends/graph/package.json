@@ -1,0 +1,18 @@
+{
+  "name": "superfriends-graph-ui",
+  "version": "0.2.0",
+  "private": true,
+  "description": "The analyst UI of the superfriends graph peer (ClojureScript, shadow-cljs).",
+  "scripts": {
+    "build": "shadow-cljs release app",
+    "watch": "shadow-cljs watch app"
+  },
+  "devDependencies": {
+    "shadow-cljs": "3.5.5"
+  },
+  "dependencies": {
+    "marked": "18.1.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  }
+}

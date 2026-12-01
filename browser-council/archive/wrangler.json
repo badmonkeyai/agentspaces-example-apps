@@ -1,0 +1,25 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/configuration/",
+  "name": "archive",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "durable_objects": {
+    "bindings": [
+      { "name": "HANSARD", "class_name": "Hansard" },
+      { "name": "FLEET", "class_name": "Fleet" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Hansard", "Fleet"] }
+  ],
+  "kv_namespaces": [
+    { "binding": "PRECEDENTS", "id": "<your precedents namespace id>" }
+  ],
+  "triggers": { "crons": ["* * * * *"] },
+  "vars": {
+    "AGENTSPACES_GROUP": "z9QChLuUFY2vg9bSaB5tnAbJHFqscSpTPoh7uh9vg3AW",
+    "AGENTSPACES_SEEDS": "wss://council.example.com:7721/aspace",
+    "AGENTSPACES_INVITE": "",
+    "AGENTSPACES_PROFILE": "attested"
+  }
+}

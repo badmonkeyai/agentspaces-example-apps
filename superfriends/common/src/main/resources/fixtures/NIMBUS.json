@@ -1,0 +1,47 @@
+{
+  "ticker": "NIMBUS",
+  "company": "Nimbus Cloud",
+  "sector": "cloud infrastructure",
+  "hq": "Austin, Texas",
+  "ceo": "Theo Marchetti",
+  "cfo": "Lena Okafor",
+  "nextEarnings": "2026-10-23",
+  "people": [
+    {"name": "Theo Marchetti", "role": "chief executive", "note": "took over in 2025 after the founder stepped down"},
+    {"name": "Lena Okafor", "role": "chief financial officer", "note": "announced her departure effective November 30, 2026"},
+    {"name": "Dana Vale", "role": "former vice president of engineering", "note": "left in 2014 to found ACME Robotics"}
+  ],
+  "relations": [
+    {"subject": "company:Nimbus Cloud", "predicate": "ceo", "object": "person:Theo Marchetti"},
+    {"subject": "company:Nimbus Cloud", "predicate": "cfo", "object": "person:Lena Okafor"},
+    {"subject": "company:Nimbus Cloud", "predicate": "headquartered-in", "object": "place:Austin, Texas"},
+    {"subject": "company:Nimbus Cloud", "predicate": "customer", "object": "company:ACME Robotics"},
+    {"subject": "person:Dana Vale", "predicate": "formerly-at", "object": "company:Nimbus Cloud"}
+  ],
+  "posts": [
+    {"author": "@cloudwatcher", "text": "$NIMBUS CFO leaving two weeks before earnings. Never a good sign.", "sentiment": -0.6, "url": "https://x.example/cloudwatcher/1"},
+    {"author": "@devopsdaily", "text": "Third $NIMBUS region outage this quarter. Customers are quietly multi-clouding.", "sentiment": -0.5, "url": "https://x.example/devopsdaily/2"},
+    {"author": "@valuevic", "text": "$NIMBUS at 45x earnings with growth slowing to 9%. The multiple has to come in.", "sentiment": -0.4, "url": "https://x.example/valuevic/3"},
+    {"author": "@bullrun", "text": "$NIMBUS AI inference revenue up 80% YoY. The outage noise is overdone.", "sentiment": 0.5, "url": "https://x.example/bullrun/4"},
+    {"author": "@austintech", "text": "Nimbus Cloud opening a second Austin data hall; good for the city.", "sentiment": 0.2, "url": "https://x.example/austintech/5"}
+  ],
+  "buzz": {"mentions24h": 5100, "mentionsPrior24h": 6300, "velocity": 0.8},
+  "filings": [
+    {"form": "10-K", "section": "Item 1A Risk Factors", "excerpt": "Service interruptions in our regions have resulted in customer credits and may result in customer losses; we carry 2.4 billion dollars of convertible notes maturing in 2028; the loss of key executives could disrupt our operations.", "url": "https://edgar.example/nimbus/10-K/1A"},
+    {"form": "10-Q", "section": "Item 2 MD&A", "excerpt": "Revenue grew 9 percent to 3.1 billion dollars; AI inference services grew 80 percent from a small base; operating margin contracted to 11 percent on infrastructure spending.", "url": "https://edgar.example/nimbus/10-Q/2"},
+    {"form": "8-K", "section": "Item 5.02", "excerpt": "Lena Okafor notified the company of her resignation as chief financial officer effective November 30, 2026 to pursue another opportunity.", "url": "https://edgar.example/nimbus/8-K/502"}
+  ],
+  "fundamentals": {"pe": 45.0, "revenueGrowth": 0.09, "grossMargin": 0.58, "debtToEquity": 2.3, "cashMillions": 900, "revenueMillions": 12400},
+  "options": {"impliedVolatility": 0.72, "putCallRatio": 1.6, "unusual": "put volume 4x the 20-day average at the November 70 strike", "nearStrike": 70},
+  "prices": [92, 90, 91, 88, 86, 87, 84, 85, 82, 80, 81, 79, 77, 78, 76, 75, 77, 74, 73, 72],
+  "news": [
+    {"title": "Nimbus Cloud CFO to depart before earnings", "url": "https://news.example/nimbus-cfo", "summary": "Lena Okafor will leave November 30; the company has begun a search."},
+    {"title": "Nimbus suffers third regional outage of the quarter", "url": "https://news.example/nimbus-outage", "summary": "A four-hour outage in the Dallas region affected inference customers."}
+  ],
+  "web": [
+    {"title": "Nimbus Cloud status history", "url": "https://status.nimbus.example/history", "snippet": "Three incidents of severity 1 in the last 90 days."},
+    {"title": "Convertible notes and the cloud capex cycle", "url": "https://analysis.example/cloud-converts", "snippet": "Refinancing risk rises for mid-tier providers with 2028 maturities."}
+  ],
+  "riskFactors": 3,
+  "riskNotes": ["executive departure before earnings", "repeated outages with customer credits", "2028 convertible maturity at 2.3x debt to equity"]
+}

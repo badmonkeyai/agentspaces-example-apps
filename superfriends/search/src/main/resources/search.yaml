@@ -1,0 +1,38 @@
+# The search peer (CONTRACT.md section 2): the newcomer, seeded from the planner.
+# SUPERFRIENDS_BIND and SUPERFRIENDS_SEEDS (environment or system property) override bind and seeds.
+agentspaces:
+  bind: 127.0.0.1:7805
+  tick-millis: 250
+  security:
+    profile: dev-local
+  groups:
+    - name: superfriends
+      founding: superfriends-v1
+      seeds:
+        - 127.0.0.1:7801
+      spaces:
+        - name: model-requests
+          settle-window-millis: 200
+        - name: conversations
+          settle-window-millis: 200
+        - name: usage
+          settle-window-millis: 200
+        - name: inquiries
+          settle-window-millis: 200
+        - name: tasks
+          settle-window-millis: 1000   # the window must outlast gossip so every bid arrives
+          strategy: AUCTION
+        - name: knowledge
+          settle-window-millis: 200
+        - name: signals
+          settle-window-millis: 200
+        - name: votes
+          settle-window-millis: 200
+        - name: orders
+          settle-window-millis: 200
+        - name: reports
+          settle-window-millis: 200
+        - name: data
+          settle-window-millis: 200
+        - name: mcp-calls
+          settle-window-millis: 200

@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The fleet test: every peer as its own JVM (the graph peer through the Clojure CLI), driven by an
+  observer peer in the test's JVM that reads every outcome from a space. Also the `Inquire` main the
+  demo script uses to open an inquiry and wait for its dossier.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>ai.badmonkey.agentspaces.examples</groupId>
+  <artifactId>superfriends-fleet-test</artifactId>
+  <version>0.7.0</version>
+  <name>superfriends: fleet test and inquirer</name>
+  <properties>
+    <maven.compiler.release>21</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <agentspaces.version>0.7.0</agentspaces.version>
+    <langchain4j.version>1.20.0</langchain4j.version>
+    <jackson.version>2.21.7</jackson.version>
+    <!-- The whole-fleet test is slow (six JVMs); run it with -Dsuperfriends.fleet=true. -->
+    <superfriends.fleet>false</superfriends.fleet>
+  </properties>
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>com.fasterxml.jackson</groupId>
+        <artifactId>jackson-bom</artifactId>
+        <version>${jackson.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>dev.langchain4j</groupId>
+        <artifactId>langchain4j-bom</artifactId>
+        <version>${langchain4j.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>ai.badmonkey.agentspaces</groupId>
+        <artifactId>agentspaces-dependencies</artifactId>
+        <version>${agentspaces.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+  <dependencies>
+    <dependency><groupId>ai.badmonkey.agentspaces.examples</groupId><artifactId>superfriends-wire</artifactId><version>0.7.0</version></dependency>
+    <dependency><groupId>ai.badmonkey.agentspaces.examples</groupId><artifactId>superfriends-common</artifactId><version>0.7.0</version></dependency>
+    <dependency><groupId>ai.badmonkey.agentspaces</groupId><artifactId>agentspaces-runtime</artifactId><version>${agentspaces.version}</version></dependency>
+    <dependency><groupId>ai.badmonkey.agentspaces</groupId><artifactId>agentspaces-langchain4j</artifactId><version>${agentspaces.version}</version></dependency>
+    <dependency><groupId>dev.langchain4j</groupId><artifactId>langchain4j</artifactId></dependency>
+    <dependency><groupId>com.fasterxml.jackson.dataformat</groupId><artifactId>jackson-dataformat-yaml</artifactId></dependency>
+    <dependency><groupId>ch.qos.logback</groupId><artifactId>logback-classic</artifactId><version>1.5.18</version></dependency>
+    <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>5.13.4</version><scope>test</scope></dependency>
+    <dependency><groupId>org.assertj</groupId><artifactId>assertj-core</artifactId><version>3.27.7</version><scope>test</scope></dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.14.0</version>
+        <configuration><parameters>true</parameters></configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.5.4</version>
+        <configuration>
+          <systemPropertyVariables>
+            <superfriends.fleet>${superfriends.fleet}</superfriends.fleet>
+            <superfriends.root>${project.basedir}/..</superfriends.root>
+          </systemPropertyVariables>
+          <trimStackTrace>false</trimStackTrace>
+          <!-- Every test runs the scripted models: the vendor keys never reach a test JVM or a peer it spawns. -->
+          <excludedEnvironmentVariables>
+            <excludedEnvironmentVariable>XAI_API_KEY</excludedEnvironmentVariable>
+            <excludedEnvironmentVariable>OPENAI_API_KEY</excludedEnvironmentVariable>
+            <excludedEnvironmentVariable>ANTHROPIC_API_KEY</excludedEnvironmentVariable>
+          </excludedEnvironmentVariables>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <version>3.8.1</version>
+        <executions>
+          <execution>
+            <id>classpath</id>
+            <phase>package</phase>
+            <goals><goal>build-classpath</goal></goals>
+            <configuration><outputFile>${project.build.directory}/classpath.txt</outputFile></configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

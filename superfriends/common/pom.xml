@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Shared helpers every peer uses and no framework owns: the level-0 fixtures and scripted answers,
+  tags, the ordered-desk rendezvous, the graph and vector asset clients, and the recall context.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>ai.badmonkey.agentspaces.examples</groupId>
+  <artifactId>superfriends-common</artifactId>
+  <version>0.7.0</version>
+  <name>superfriends: shared helpers</name>
+  <properties>
+    <maven.compiler.release>21</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <agentspaces.version>0.7.0</agentspaces.version>
+    <jackson.version>2.21.7</jackson.version>
+  </properties>
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>com.fasterxml.jackson</groupId>
+        <artifactId>jackson-bom</artifactId>
+        <version>${jackson.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>ai.badmonkey.agentspaces</groupId>
+        <artifactId>agentspaces-dependencies</artifactId>
+        <version>${agentspaces.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+  <dependencies>
+    <dependency>
+      <groupId>ai.badmonkey.agentspaces.examples</groupId>
+      <artifactId>superfriends-wire</artifactId>
+      <version>0.7.0</version>
+    </dependency>
+    <dependency><groupId>ai.badmonkey.agentspaces</groupId><artifactId>agentspaces-api</artifactId></dependency>
+    <dependency><groupId>ai.badmonkey.agentspaces</groupId><artifactId>agentspaces-common</artifactId></dependency>
+    <dependency><groupId>ai.badmonkey.agentspaces</groupId><artifactId>agentspaces-identity</artifactId></dependency>
+    <dependency><groupId>ai.badmonkey.agentspaces</groupId><artifactId>agentspaces-discovery</artifactId></dependency>
+    <dependency><groupId>ai.badmonkey.agentspaces</groupId><artifactId>agentspaces-space</artifactId></dependency>
+    <dependency><groupId>ai.badmonkey.agentspaces</groupId><artifactId>agentspaces-capabilities</artifactId></dependency>
+    <dependency><groupId>ai.badmonkey.agentspaces</groupId><artifactId>agentspaces-agent</artifactId></dependency>
+    <dependency><groupId>ai.badmonkey.agentspaces</groupId><artifactId>agentspaces-connect-core</artifactId></dependency>
+    <!-- The content swarm (aspace:cap/content-swarm): the hall's files, CONTRACT.md section 10. -->
+    <dependency><groupId>ai.badmonkey.agentspaces</groupId><artifactId>agentspaces-content</artifactId></dependency>
+    <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-databind</artifactId></dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>5.13.4</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+      <version>3.27.7</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.14.0</version>
+        <configuration><parameters>true</parameters></configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.5.4</version>
+        <configuration>
+          <!-- Every test runs the scripted models: the vendor keys never reach a test JVM or a peer it spawns. -->
+          <excludedEnvironmentVariables>
+            <excludedEnvironmentVariable>XAI_API_KEY</excludedEnvironmentVariable>
+            <excludedEnvironmentVariable>OPENAI_API_KEY</excludedEnvironmentVariable>
+            <excludedEnvironmentVariable>ANTHROPIC_API_KEY</excludedEnvironmentVariable>
+          </excludedEnvironmentVariables>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

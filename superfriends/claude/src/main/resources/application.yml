@@ -1,0 +1,77 @@
+# The claude peer of the Superfriends fleet (CONTRACT.md sections 2, 3, 7.2).
+# Every agentspaces.* key is the Spring Boot starter's, bound by the Micronaut library.
+micronaut:
+  application:
+    name: superfriends-claude
+  server:
+    # Off by default: ClaudeApp only starts the embedded server when SUPERFRIENDS_HTTP_PORT is set.
+    port: ${SUPERFRIENDS_HTTP_PORT:-1}
+
+agentspaces:
+  bind: ${SUPERFRIENDS_BIND:127.0.0.1:7803}
+  tick-millis: 250
+  security:
+    profile: dev-local
+  groups:
+    - name: superfriends
+      founding: superfriends-v1
+      seeds: ${SUPERFRIENDS_SEEDS:127.0.0.1:7801}
+      spaces:
+        - { name: model-requests, settle-window-millis: 200 }
+        - { name: conversations, settle-window-millis: 200 }
+        - { name: usage, settle-window-millis: 200 }
+        - { name: inquiries, settle-window-millis: 200 }
+        - { name: tasks, settle-window-millis: 1000, strategy: AUCTION }   # the window must outlast gossip so every bid arrives
+        - { name: knowledge, settle-window-millis: 200 }
+        - { name: signals, settle-window-millis: 200 }
+        - { name: votes, settle-window-millis: 200 }
+        - { name: orders, settle-window-millis: 200 }
+        - { name: reports, settle-window-millis: 200 }
+        - { name: data, settle-window-millis: 200 }
+        - { name: mcp-calls, settle-window-millis: 200 }
+  # The content swarm (CONTRACT.md section 12): document-digest fetches the filings, and the
+  # dossier and deck go to the inquiry's file pack.
+  # Pieces live in a file store of this peer's own; run-demo.sh points it under out/content/.
+  content:
+    enabled: true
+    piece-size: 65536
+    store:
+      backends: [file]
+      path: ${SUPERFRIENDS_CONTENT_DIR:target/content}
+  micronaut:
+    langchain4j:
+      model-server:
+        enabled: true            # serve claude-opus-4-6 to the fleet (common room)
+        models: [claude-opus-4-6]
+      model-client:
+        enabled: true            # call grok-4 and gpt-5 through the fleet
+      memory:
+        enabled: true
+        conversation-id: explicit
+      usage:
+        enabled: true
+    mcp:
+      # PLAN.md section 7.2: import outside MCP servers as fleet agents, export the hall's
+      # catalogue to MCP clients. Both off here; the README says how to turn them on.
+      import:
+        enabled: false
+        space: mcp-calls
+      export:
+        enabled: false
+
+# The vendor model. ClaudeApp sets langchain4j.anthropic.enabled from the presence of
+# ANTHROPIC_API_KEY and superfriends.scripted to the opposite; at level 0 the ScriptedModel
+# bean serves claude-opus-4-6 instead. The model name is configuration, never a literal in code.
+langchain4j:
+  anthropic:
+    enabled: ${SUPERFRIENDS_ANTHROPIC_ENABLED:false}
+    api-key: ${ANTHROPIC_API_KEY:}
+    chat-model:
+      model-name: claude-opus-4-6
+
+superfriends:
+  vendor: claude
+  model: claude-opus-4-6
+  scripted: ${SUPERFRIENDS_SCRIPTED:true}
+  desk:
+    timeout: 90s

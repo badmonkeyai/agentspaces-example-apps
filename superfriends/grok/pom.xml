@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Superfriends, the grok peer: plain Java on agentspaces-runtime and agentspaces-langchain4j.
+  Serves grok-4 to the fleet (xAI when XAI_API_KEY is set, a scripted model otherwise), offers the
+  x-search, social-sentiment and buzz services, and casts the analyst-grok ballot. See CONTRACT.md.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>ai.badmonkey.agentspaces.examples</groupId>
+  <artifactId>superfriends-grok</artifactId>
+  <version>0.7.0</version>
+  <name>superfriends: grok peer</name>
+  <properties>
+    <maven.compiler.release>21</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <agentspaces.version>0.7.0</agentspaces.version>
+    <!-- The line the Micronaut 5.2 platform resolves; example 19 pins the same. -->
+    <langchain4j.version>1.20.0</langchain4j.version>
+    <jackson.version>2.21.7</jackson.version>
+    <logback.version>1.5.18</logback.version>
+    <junit.version>5.13.4</junit.version>
+    <assertj.version>3.27.7</assertj.version>
+    <main.class>ai.badmonkey.agentspaces.superfriends.grok.GrokApp</main.class>
+  </properties>
+  <dependencyManagement>
+    <dependencies>
+      <!-- Jackson 2 first, so the core's tested version wins over every other BOM. -->
+      <dependency>
+        <groupId>com.fasterxml.jackson</groupId>
+        <artifactId>jackson-bom</artifactId>
+        <version>${jackson.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>ai.badmonkey.agentspaces</groupId>
+        <artifactId>agentspaces-dependencies</artifactId>
+        <version>${agentspaces.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>dev.langchain4j</groupId>
+        <artifactId>langchain4j-bom</artifactId>
+        <version>${langchain4j.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+  <dependencies>
+    <dependency>
+      <groupId>ai.badmonkey.agentspaces.examples</groupId>
+      <artifactId>superfriends-wire</artifactId>
+      <version>0.7.0</version>
+    </dependency>
+    <dependency>
+      <groupId>ai.badmonkey.agentspaces.examples</groupId>
+      <artifactId>superfriends-common</artifactId>
+      <version>0.7.0</version>
+    </dependency>
+    <!-- FleetRuntime and PropertiesLoader (also the test's observer peer). -->
+    <dependency>
+      <groupId>ai.badmonkey.agentspaces</groupId>
+      <artifactId>agentspaces-runtime</artifactId>
+      <version>${agentspaces.version}</version>
+    </dependency>
+    <!-- LangChain4jFleet: model server and client, memory, usage, take-lease renewal. -->
+    <dependency>
+      <groupId>ai.badmonkey.agentspaces</groupId>
+      <artifactId>agentspaces-langchain4j</artifactId>
+      <version>${agentspaces.version}</version>
+    </dependency>
+    <!-- xAI speaks the OpenAI wire; used only when XAI_API_KEY is set. -->
+    <dependency>
+      <groupId>dev.langchain4j</groupId>
+      <artifactId>langchain4j-open-ai</artifactId>
+    </dependency>
+    <!-- PropertiesLoader.tree reads grok.yaml with it. -->
+    <dependency>
+      <groupId>com.fasterxml.jackson.dataformat</groupId>
+      <artifactId>jackson-dataformat-yaml</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>ch.qos.logback</groupId>
+      <artifactId>logback-classic</artifactId>
+      <version>${logback.version}</version>
+      <scope>runtime</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+      <version>${assertj.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.14.0</version>
+        <configuration><parameters>true</parameters></configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.5.4</version>
+        <configuration>
+          <!-- Every test runs the scripted models: the vendor keys never reach a test JVM or a peer it spawns. -->
+          <excludedEnvironmentVariables>
+            <excludedEnvironmentVariable>XAI_API_KEY</excludedEnvironmentVariable>
+            <excludedEnvironmentVariable>OPENAI_API_KEY</excludedEnvironmentVariable>
+            <excludedEnvironmentVariable>ANTHROPIC_API_KEY</excludedEnvironmentVariable>
+          </excludedEnvironmentVariables>
+        </configuration>
+      </plugin>
+      <!-- target/classpath.txt, so the fleet test spawns `java -cp target/classes:$(cat target/classpath.txt) GrokApp`. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <version>3.8.1</version>
+        <executions>
+          <execution>
+            <id>runtime-classpath</id>
+            <phase>package</phase>
+            <goals><goal>build-classpath</goal></goals>
+            <configuration>
+              <outputFile>${project.build.directory}/classpath.txt</outputFile>
+              <includeScope>runtime</includeScope>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

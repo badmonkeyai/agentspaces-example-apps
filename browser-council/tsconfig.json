@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noEmit": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable", "WebWorker"],
+    "paths": {
+      "@agentspaces/client": ["../../agentspaces-typescript/src/index.ts"],
+      "@agentspaces/browser": ["../../agentspaces-typescript/packages/browser/src/index.ts"],
+      "@agentspaces/browser/worker": ["../../agentspaces-typescript/packages/browser/src/worker.ts"],
+      "@agentspaces/webrtc": ["../../agentspaces-typescript/packages/webrtc/src/index.ts"],
+      "@agentspaces/workers": ["../../agentspaces-typescript/packages/workers/src/index.ts"]
+    }
+  },
+  "include": ["site/**/*.ts", "archive/src/**/*.ts"]
+}

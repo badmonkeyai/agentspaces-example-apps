@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The caucus room</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <h1>The caucus room</h1>
+  <p class="sub">role: <span id="role"></span>. <span id="status">joining…</span></p>
+  <p class="sub">ICE servers: <span id="ice">none, host candidates only</span></p>
+  <p class="sub"><span id="notes">no whip notes yet</span></p>
+  <nav><a href="/">Back to the gallery</a></nav>
+</header>
+<main>
+  <section class="panel">
+    <p>Open this page twice, once as <code>?role=acceptor</code> and once as <code>?role=dialer</code>. The two pages find each other through the Speaker's relay, open a direct WebRTC channel, and pass whip notes over it; after the channel opens, the relay carries none of their traffic. Add <code>stun=stun:host:3478</code> or <code>turn=turn:host:3478&amp;turnUser=name&amp;turnCredential=secret</code> to the address to gather candidates through a STUN or TURN server; the Compose gallery lists its coturn container in <code>/config.json</code>.</p>
+  </section>
+</main>
+<script type="module" src="/dist/caucus.js"></script>
+</body>
+</html>

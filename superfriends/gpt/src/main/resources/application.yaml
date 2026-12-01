@@ -1,0 +1,72 @@
+# The gpt peer of the Superfriends fleet (CONTRACT.md section 2, 3, 6 and 9).
+spring:
+  main:
+    web-application-type: none
+    banner-mode: off
+
+agentspaces:
+  bind: ${SUPERFRIENDS_BIND:127.0.0.1:7802}
+  tick-millis: 250
+  security:
+    profile: dev-local
+  groups:
+    - name: superfriends
+      founding: superfriends-v1
+      seeds: ${SUPERFRIENDS_SEEDS:127.0.0.1:7801}
+      spaces:
+        - { name: model-requests, settle-window-millis: 200 }
+        - { name: conversations, settle-window-millis: 200 }
+        - { name: usage, settle-window-millis: 200 }
+        - { name: inquiries, settle-window-millis: 200 }
+        - { name: tasks, settle-window-millis: 1000, strategy: AUCTION }   # the window must outlast gossip so every bid arrives
+        - { name: knowledge, settle-window-millis: 200 }
+        - { name: signals, settle-window-millis: 200 }
+        - { name: votes, settle-window-millis: 200 }
+        - { name: orders, settle-window-millis: 200 }
+        - { name: reports, settle-window-millis: 200 }
+        - { name: data, settle-window-millis: 200 }
+        - { name: mcp-calls, settle-window-millis: 200 }
+  # Capabilities stay at the starter defaults: aggregate, vote and semantic-discovery on,
+  # ordered-log off (the desk forms the orders log in code, CONTRACT.md section 9).
+  # The content swarm (CONTRACT.md section 12): the filing room publishes the fixture filings,
+  # and chart.svg goes to the inquiry's file pack.
+  # Pieces live in a file store of this peer's own; run-demo.sh points it under out/content/.
+  content:
+    enabled: true
+    piece-size: 65536
+    store:
+      backends: [file]
+      path: ${SUPERFRIENDS_CONTENT_DIR:target/content}
+  springai:
+    model-server:
+      enabled: true
+      models: [gpt-5]
+    model-client:
+      enabled: true
+    memory:
+      enabled: true
+      conversation-id: explicit
+    usage:
+      enabled: true
+      metrics-space: usage
+    vector-store:
+      enabled: true
+      space: data
+      asset: vectors
+      description: "The hall's knowledge base, embedded. Every finding and entity, searchable by meaning"
+      freshness: 5m
+
+superfriends:
+  gpt:
+    # The model name served to the fleet and asked of OpenAI when OPENAI_API_KEY is set.
+    model: ${SUPERFRIENDS_GPT_MODEL:gpt-5}
+    embedding-model: ${SUPERFRIENDS_GPT_EMBEDDING_MODEL:text-embedding-3-small}
+  desk:
+    # How long the desk waits for the other volunteers before running without an executor.
+    timeout: ${SUPERFRIENDS_DESK_TIMEOUT:90s}
+
+logging:
+  level:
+    root: info
+    ai.badmonkey.agentspaces: warn
+    ai.badmonkey.agentspaces.superfriends: info

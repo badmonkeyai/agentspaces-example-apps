@@ -1,0 +1,107 @@
+# One agentspaces: configuration for every peer of the fleet. The documents below it add
+# what each role needs; the launcher (JevFleet) picks a role profile per peer and adds the
+# bind address, the seed, and the peer name. The live profiles (haiku-live, jev-live) are
+# added on the peers that hold a key when the matching environment variable is set.
+spring:
+  main:
+    web-application-type: none
+    banner-mode: "off"
+  ai:
+    model:
+      chat: none                      # no provider auto-configuration unless haiku-live says otherwise
+
+example:
+  haiku-model: claude-haiku-4-5-20251001
+  # example.peer-name, example.seeds, example.concern, and example.console-port come from the
+  # launcher as default properties, so they are deliberately absent here: a value in this file
+  # would outrank them.
+
+agentspaces:
+  security:
+    profile: dev-local                # loopback TCP; mtls in production
+    # JevFleet.Fleet.start sets grants.model-serve[0] on every peer from the model-server's pinned
+    # identity. A deployment names that peer here instead:
+    # grants:
+    #   model-serve: [<model-server PeerId>]
+  identity:
+    agent-keys: subordinate         # every agent signs its own records: AGENT_ATTESTED verdicts, ballots, receipts
+  tick-millis: 250
+  capabilities:
+    votes-space: council
+  groups:
+    - name: jev-fleet
+      founding: agentspaces-jev-example-v1
+      seeds: ${example.seeds:}      # the seed peer's address; the launcher sets it on every peer but the seed
+      spaces:
+        - name: inbox
+        - name: drafts
+        - name: verdicts
+        - name: council
+        - name: billing
+        - name: model-requests
+
+logging:
+  level:
+    root: warn
+    ai.badmonkey.agentspaces.examples.jev: info
+
+---
+spring:
+  config:
+    activate:
+      on-profile: model-server
+agentspaces:
+  springai:
+    model-server:
+      enabled: true
+      models: ["${example.haiku-model}"]
+      lease: 2m
+
+---
+spring:
+  config:
+    activate:
+      on-profile: haiku-live
+  ai:
+    model:
+      chat: anthropic
+    anthropic:
+      api-key: ${ANTHROPIC_API_KEY}
+      chat:
+        model: ${example.haiku-model}
+        max-tokens: 400
+
+---
+spring:
+  config:
+    activate:
+      on-profile: drafter
+agentspaces:
+  springai:
+    model-client:
+      enabled: true
+      model: ${example.haiku-model}
+      # Shorter than the drafter's 20 s ticket take (Drafter.LEASE). TakeLeaseAdvisor renews the take
+      # once before the call, so a call that waited longer could outlive it and let the other drafter
+      # claim the ticket. A wait that runs out fails the draft, and the ticket reappears.
+      timeout: 15s
+
+---
+spring:
+  config:
+    activate:
+      on-profile: jev-live
+  ai:
+    typesafe:
+      api-key: ${TYPESAFE_API_KEY}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: console
+agentspaces:
+  console:
+    enabled: true
+    port: ${example.console-port:7595}
+    fleet-name: jev-fleet

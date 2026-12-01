@@ -1,0 +1,49 @@
+{
+  "ticker": "ACME",
+  "company": "ACME Robotics",
+  "sector": "industrial automation",
+  "hq": "Boulder, Colorado",
+  "ceo": "Dana Vale",
+  "cfo": "Marcus Oyelaran",
+  "nextEarnings": "2026-10-16",
+  "people": [
+    {"name": "Dana Vale", "role": "chief executive", "note": "founded ACME in 2014 after leaving Nimbus Cloud"},
+    {"name": "Marcus Oyelaran", "role": "chief financial officer", "note": "joined from a listed logistics group in 2023"},
+    {"name": "Priya Sethi", "role": "board chair", "note": "also chairs Helix Materials"}
+  ],
+  "relations": [
+    {"subject": "company:ACME Robotics", "predicate": "ceo", "object": "person:Dana Vale"},
+    {"subject": "company:ACME Robotics", "predicate": "cfo", "object": "person:Marcus Oyelaran"},
+    {"subject": "company:ACME Robotics", "predicate": "chair", "object": "person:Priya Sethi"},
+    {"subject": "company:ACME Robotics", "predicate": "headquartered-in", "object": "place:Boulder, Colorado"},
+    {"subject": "company:ACME Robotics", "predicate": "supplier", "object": "company:Helix Materials"},
+    {"subject": "person:Priya Sethi", "predicate": "chair", "object": "company:Helix Materials"},
+    {"subject": "person:Dana Vale", "predicate": "formerly-at", "object": "company:Nimbus Cloud"}
+  ],
+  "posts": [
+    {"author": "@gearhead", "text": "$ACME warehouse arm demo today was the smoothest I've seen. Order book has to be filling.", "sentiment": 0.7, "url": "https://x.example/gearhead/1"},
+    {"author": "@shortsighted", "text": "$ACME at 18x with 22% growth is not expensive. Adding.", "sentiment": 0.5, "url": "https://x.example/shortsighted/2"},
+    {"author": "@supplychainsam", "text": "Hearing Helix Materials is behind on actuator deliveries to $ACME. Watch Q4 guidance.", "sentiment": -0.3, "url": "https://x.example/supplychainsam/3"},
+    {"author": "@quantkat", "text": "$ACME IV crush after earnings is the trade, not direction.", "sentiment": 0.1, "url": "https://x.example/quantkat/4"},
+    {"author": "@boulderbiz", "text": "ACME Robotics just leased a second plant in Boulder. Hiring 300.", "sentiment": 0.6, "url": "https://x.example/boulderbiz/5"}
+  ],
+  "buzz": {"mentions24h": 1840, "mentionsPrior24h": 920, "velocity": 2.0},
+  "filings": [
+    {"form": "10-K", "section": "Item 1A Risk Factors", "excerpt": "We depend on a small number of suppliers for precision actuators, including Helix Materials, and a delay from any of them could postpone deliveries by a quarter or more.", "url": "https://edgar.example/acme/10-K/1A"},
+    {"form": "10-K", "section": "Item 7 MD&A", "excerpt": "Revenue grew 22 percent to 1.9 billion dollars, driven by warehouse automation; gross margin expanded to 41 percent; we ended the year with 410 million dollars in cash and no long-term debt.", "url": "https://edgar.example/acme/10-K/7"},
+    {"form": "8-K", "section": "Item 5.02", "excerpt": "On October 2, 2026 the board appointed Priya Sethi as chair, succeeding the founder-chair role held by Dana Vale, who remains chief executive.", "url": "https://edgar.example/acme/8-K/502"}
+  ],
+  "fundamentals": {"pe": 18.0, "revenueGrowth": 0.22, "grossMargin": 0.41, "debtToEquity": 0.1, "cashMillions": 410, "revenueMillions": 1900},
+  "options": {"impliedVolatility": 0.48, "putCallRatio": 0.7, "unusual": "call volume 3x the 20-day average at the November 120 strike", "nearStrike": 120},
+  "prices": [101, 103, 102, 105, 108, 107, 110, 112, 111, 114, 113, 116, 118, 117, 119, 121, 120, 123, 125, 124],
+  "news": [
+    {"title": "ACME Robotics leases second Boulder plant", "url": "https://news.example/acme-plant", "summary": "The company will add 300 jobs and double actuator assembly capacity by mid-2027."},
+    {"title": "Helix Materials flags actuator backlog", "url": "https://news.example/helix-backlog", "summary": "Helix said deliveries to its largest robotics customer are running three weeks late."}
+  ],
+  "web": [
+    {"title": "ACME Robotics investor relations", "url": "https://acme.example/investors", "snippet": "Q3 2026 earnings call scheduled for October 16."},
+    {"title": "Why warehouse robots are the next capex wave", "url": "https://analysis.example/warehouse-robots", "snippet": "Order backlogs across the sector are at record highs."}
+  ],
+  "riskFactors": 2,
+  "riskNotes": ["single-source actuator supplier", "earnings in six days with elevated implied volatility"]
+}

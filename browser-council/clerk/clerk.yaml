@@ -1,0 +1,16 @@
+# The Node clerk of the Compose recipe: the third voter of the minutes' ordered log, beside the
+# two Java clerks. `members` names the Java clerks' PeerIds (print them with
+# `agentspaces-node id keys/speaker` and `keys/floor`, or read them from the peers' logs); the
+# clerk's own PeerId is added by the host. The fleet test and the demo write their own copy of
+# this file with the session's ids and ports.
+agentspaces:
+  keystore: keys
+  bind: 0.0.0.0:7714
+  tick-millis: 250
+  groups:
+    - name: keeping-it-real
+      founding: keeping-it-real-v1
+      seeds: speaker:7711
+      spaces: [ motions, floor, votes, decisions, minutes, data, model-requests ]
+      ordered-logs:
+        - { space: decisions, members: [ "<speaker PeerId>", "<floor PeerId>" ], log-dir: log/decisions }

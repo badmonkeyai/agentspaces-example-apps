@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  decision-rerank: RAG reranking with Gemini's decision model (gemini-decision-1) on an
+  AgentSpaces fleet, after Guillaume Laforge's post "Reranking RAG results with
+  gemini-decision-1 and LangChain4j" (2026-11-30). The reranker runs on the one peer that
+  holds the Gemini key; the desk peer's ReRankingContentAggregator reaches it through
+  FleetScoringModel; a keyless lexical peer is the fallback; a guardrail policy in the fleet
+  screens every chunk before it is scored.
+
+  agentspaces-langchain4j 0.8.0-SNAPSHOT (FleetScoringModel, LangChain4j 1.24) resolves from
+  ~/.m2 until 0.8.0 is released: build it first with `mvn install` in agentspaces-langchain4j.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>ai.badmonkey.agentspaces.examples</groupId>
+  <artifactId>decision-rerank</artifactId>
+  <version>0.8.0-SNAPSHOT</version>
+  <packaging>jar</packaging>
+  <name>decision-rerank: Gemini decision-model reranking on a fleet</name>
+  <description>RAG reranking with gemini-decision-1 served by one peer of an AgentSpaces fleet, with fallback and guardrails.</description>
+  <licenses>
+    <license>
+      <name>Apache License, Version 2.0</name>
+      <url>https://www.apache.org/licenses/LICENSE-2.0</url>
+    </license>
+  </licenses>
+
+  <properties>
+    <maven.compiler.release>21</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <agentspaces.version>0.7.0</agentspaces.version>
+    <agentspaces-langchain4j.version>0.8.0-SNAPSHOT</agentspaces-langchain4j.version>
+    <jackson.version>2.21.7</jackson.version>
+    <langchain4j.version>1.24.1</langchain4j.version>
+    <langchain4j-beta.version>1.24.1-beta34</langchain4j-beta.version>
+    <logback.version>1.5.18</logback.version>
+    <junit.version>5.13.4</junit.version>
+    <assertj.version>3.27.7</assertj.version>
+    <demo.main>ai.badmonkey.agentspaces.examples.rerank.RerankDemo</demo.main>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>com.fasterxml.jackson</groupId>
+        <artifactId>jackson-bom</artifactId>
+        <version>${jackson.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>ai.badmonkey.agentspaces</groupId>
+        <artifactId>agentspaces-dependencies</artifactId>
+        <version>${agentspaces.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>dev.langchain4j</groupId>
+        <artifactId>langchain4j-bom</artifactId>
+        <version>${langchain4j.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <dependencies>
+    <!-- LangChain4j over the fleet: FleetScoringModel, ScoringServer, FleetChatModel, ModelServer. -->
+    <dependency>
+      <groupId>ai.badmonkey.agentspaces</groupId>
+      <artifactId>agentspaces-langchain4j</artifactId>
+      <version>${agentspaces-langchain4j.version}</version>
+    </dependency>
+    <!-- The guardrail policy and its built-in checks (prompt injection, denied terms). -->
+    <dependency>
+      <groupId>ai.badmonkey.agentspaces</groupId>
+      <artifactId>agentspaces-guardrail</artifactId>
+      <version>${agentspaces.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>dev.langchain4j</groupId>
+      <artifactId>langchain4j</artifactId>
+    </dependency>
+    <!-- GoogleGenAiDecisionModel (gemini-decision-1) and GoogleGenAiChatModel. -->
+    <dependency>
+      <groupId>dev.langchain4j</groupId>
+      <artifactId>langchain4j-google-genai</artifactId>
+      <version>${langchain4j-beta.version}</version>
+    </dependency>
+    <!-- The first-stage retriever's embeddings, in process (all-MiniLM-L6-v2 over ONNX). -->
+    <dependency>
+      <groupId>dev.langchain4j</groupId>
+      <artifactId>langchain4j-embeddings-all-minilm-l6-v2</artifactId>
+      <version>${langchain4j-beta.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>ch.qos.logback</groupId>
+      <artifactId>logback-classic</artifactId>
+      <version>${logback.version}</version>
+      <scope>runtime</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+      <version>${assertj.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.14.0</version>
+        <configuration><parameters>true</parameters></configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.5.4</version>
+      </plugin>
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>3.5.1</version>
+        <configuration><mainClass>${demo.main}</mainClass></configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

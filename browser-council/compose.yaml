@@ -1,0 +1,96 @@
+# The Senate Committee on Keeping It Real, as five containers and a TURN server.
+#
+#   docker compose build && docker compose up
+#
+# The two Java peers run from one image with a role argument; the Node clerk runs the
+# agentspaces-node CLI over clerk/clerk.yaml; the Archive runs workerd over archive/dist; the
+# gallery is nginx serving the pages the Node image bundled plus the session's config.json; coturn is the
+# STUN and TURN server the caucus pages use when a direct path cannot be found (config.json lists it
+# under iceServers, which site/caucus.ts passes to WebRtcBinding.install).
+# Build contexts: the Java image builds from this directory; the Node image and the gallery build
+# from the AgentSpaces workspace root (context ../..), which holds both agentspaces-typescript and
+# this example; docker/node.Dockerfile.dockerignore keeps the rest of the workspace out of it.
+# Not run in this workspace (no Docker); see README "What was and was not run".
+#
+# Ports: 7721/tcp is the wss listener the browsers dial; 7712/tcp the ws listener the Archive
+# dials; 7711/tcp the Java seed; 8787/tcp the gallery; 3478 (udp and tcp) and 49160-49200/udp the
+# TURN server and its relay ports. The browser is assumed to run on the Docker host: config.json
+# names localhost for the seed and the TURN server.
+
+services:
+  speaker:
+    build:
+      context: .
+      dockerfile: docker/java.Dockerfile
+    command: ["speaker"]
+    environment:
+      COUNCIL_ROLE: speaker
+      COUNCIL_KEYS: /keys
+      COUNCIL_GALLERY_ORIGINS: "http://localhost:8787,http://gallery:8787"
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    volumes:
+      - keys:/keys
+    ports:
+      - "7711:7711"
+      - "7712:7712"
+      - "7721:7721"
+
+  floor:
+    build:
+      context: .
+      dockerfile: docker/java.Dockerfile
+    command: ["floor"]
+    environment:
+      COUNCIL_ROLE: floor
+      COUNCIL_KEYS: /keys
+      COUNCIL_SEED: speaker:7711
+    volumes:
+      - keys:/keys
+    depends_on:
+      - speaker
+
+  clerk:
+    build:
+      context: ../..
+      dockerfile: agentspaces-example-apps/browser-council/docker/node.Dockerfile
+      target: node
+    command: ["node", "/workspace/agentspaces-typescript/packages/node/build/src/cli.js", "run", "/keys/clerk/clerk.yaml"]
+    volumes:
+      - keys:/keys
+    depends_on:
+      - speaker
+      - floor
+
+  archive:
+    build:
+      context: ../..
+      dockerfile: agentspaces-example-apps/browser-council/docker/node.Dockerfile
+      target: node
+    command: ["node", "/workspace/examples/browser-council/tools/run-archive.mjs", "${COUNCIL_GROUP_ID:-z9QChLuUFY2vg9bSaB5tnAbJHFqscSpTPoh7uh9vg3AW}", "ws://speaker:7712/aspace", "/archive", "31536000", "8788"]
+    volumes:
+      - archive:/archive
+    depends_on:
+      - speaker
+
+  gallery:
+    build:
+      context: ../..
+      dockerfile: agentspaces-example-apps/browser-council/docker/node.Dockerfile
+      target: gallery
+    ports:
+      - "8787:8787"
+    depends_on:
+      - speaker
+
+  coturn:
+    image: coturn/coturn:4.6
+    # The demo credential caucus:whipnotes is also in docker/gallery.conf, which hands it to the caucus pages.
+    command: ["-n", "--log-file=stdout", "--listening-port=3478", "--min-port=49160", "--max-port=49200", "--realm=council.local", "--user=caucus:whipnotes", "--lt-cred-mech", "--no-tls", "--no-dtls"]
+    ports:
+      - "3478:3478/udp"
+      - "3478:3478/tcp"
+      - "49160-49200:49160-49200/udp"
+
+volumes:
+  keys:
+  archive:

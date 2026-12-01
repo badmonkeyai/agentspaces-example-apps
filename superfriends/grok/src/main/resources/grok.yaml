@@ -1,0 +1,37 @@
+# Superfriends, the grok peer (CONTRACT.md section 2 and 3). FleetRuntime reads the agentspaces
+# section; LangChain4jFleet reads agentspaces.langchain4j. SUPERFRIENDS_BIND and SUPERFRIENDS_SEEDS
+# (environment or system property) override bind and groups[0].seeds before the runtime starts.
+agentspaces:
+  bind: 127.0.0.1:7804
+  tick-millis: 250
+  security:
+    profile: dev-local
+  groups:
+    - name: superfriends
+      founding: superfriends-v1
+      seeds:
+        - 127.0.0.1:7801
+      spaces:
+        - { name: model-requests, settle-window-millis: 200 }
+        - { name: conversations, settle-window-millis: 200 }
+        - { name: usage, settle-window-millis: 200 }
+        - { name: inquiries, settle-window-millis: 200 }
+        - { name: tasks, settle-window-millis: 1000, strategy: AUCTION }   # the window must outlast gossip so every bid arrives
+        - { name: knowledge, settle-window-millis: 200 }
+        - { name: signals, settle-window-millis: 200 }
+        - { name: votes, settle-window-millis: 200 }
+        - { name: orders, settle-window-millis: 200 }
+        - { name: reports, settle-window-millis: 200 }
+        - { name: data, settle-window-millis: 200 }
+        - { name: mcp-calls, settle-window-millis: 200 }
+  langchain4j:
+    model-server:
+      enabled: true
+      models: [grok-4]        # the served name; the provider model is built under it
+    model-client:
+      enabled: true
+    memory:
+      enabled: true
+      conversation-id: explicit
+    usage:
+      enabled: true

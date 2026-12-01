@@ -1,0 +1,49 @@
+# AgentSpaces example apps: nine standalone example projects (the four agentspaces-*-fleet
+# teaching fleets, opscenter, agentspaces-springai-jev-eg, superfriends, browser-council, decision-rerank)
+# and the reports/ site.
+# Patterns without a leading slash apply inside every submodule.
+# Maven build output (every module)
+target/
+dependency-reduced-pom.xml
+pom.xml.versionsBackup
+.flattened-pom.xml
+.mvn/wrapper/maven-wrapper.jar
+
+# Run output and JavaScript build output of the showcase apps
+/superfriends/out/
+/browser-council/site/dist/
+node_modules/
+
+# Compiled classes outside target, JVM crash logs
+*.class
+hs_err_pid*
+replay_pid*
+
+# IDEs and editors
+.vscode/
+.idea/
+*.iml
+*.ipr
+*.iws
+.classpath
+.project
+.settings/
+.factorypath
+*.swp
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs, scratch, local environment
+*.log
+.env
+.env.local
+
+# Peer key material a running node persists; never commit a private key
+peer.key
+peer.keys/
+*.pem
+*.p12
+*.jks

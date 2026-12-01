@@ -1,0 +1,31 @@
+{
+  "name": "@agentspaces/example-browser-council",
+  "version": "0.6.0",
+  "private": true,
+  "description": "The Senate Committee on Keeping It Real: the gallery page, the resident tab, the caucus pages, the Archive Worker, and the Node clerk of the AgentSpaces for JavaScript council example (JS-K-06), over the already built agentspaces-typescript workspace.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "clerk": "node ../../agentspaces-typescript/packages/node/build/src/cli.js run clerk/clerk.yaml",
+    "archive": "node tools/run-archive.mjs",
+    "browsers": "node tools/council-driver.mjs"
+  },
+  "dependencies": {
+    "@agentspaces/client": "file:../../agentspaces-typescript",
+    "@agentspaces/browser": "file:../../agentspaces-typescript/packages/browser",
+    "@agentspaces/webrtc": "file:../../agentspaces-typescript/packages/webrtc",
+    "@agentspaces/workers": "file:../../agentspaces-typescript/packages/workers",
+    "@agentspaces/connect": "file:../../agentspaces-typescript/packages/connect",
+    "@agentspaces/node": "file:../../agentspaces-typescript/packages/node",
+    "@agentspaces/ordered": "file:../../agentspaces-typescript/packages/ordered"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright": "^1.64.1",
+    "workerd": "^1.20261018.1"
+  }
+}

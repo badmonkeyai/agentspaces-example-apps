@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  superfriends-planner: the chair of the hall. Spring Boot 4.1 on the AgentSpaces starter,
+  agentspaces-springai (fleet model client, space-backed memory, fleet usage) and the console.
+  See ../CONTRACT.md sections 2, 7 and 9. Standalone: no parent; every BOM is imported here,
+  Jackson first (opscenter's lesson).
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>ai.badmonkey.agentspaces.examples</groupId>
+  <artifactId>superfriends-planner</artifactId>
+  <version>0.7.0</version>
+  <packaging>jar</packaging>
+  <name>Superfriends: planner (the chair)</name>
+  <description>Opens inquiries, asks the fleet's services, joins the evidence, puts the motion, gates the trade and keeps the ledger.</description>
+
+  <properties>
+    <maven.compiler.release>21</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <agentspaces.version>0.7.0</agentspaces.version>
+    <spring-ai.version>2.1.0-RC2</spring-ai.version>
+    <spring-boot.version>4.1.1</spring-boot.version>
+    <jackson.version>2.21.7</jackson.version>
+    <jackson3.version>3.1.7</jackson3.version>
+    <junit.version>5.13.4</junit.version>
+    <assertj.version>3.27.7</assertj.version>
+    <embabel-agent.version>1.5.2</embabel-agent.version>
+    <planner.main>ai.badmonkey.agentspaces.superfriends.planner.PlannerApp</planner.main>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <!-- Jackson first, so its versions win over the ones Boot and Spring AI manage. -->
+      <dependency>
+        <groupId>com.fasterxml.jackson</groupId>
+        <artifactId>jackson-bom</artifactId>
+        <version>${jackson.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>tools.jackson</groupId>
+        <artifactId>jackson-bom</artifactId>
+        <version>${jackson3.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-dependencies</artifactId>
+        <version>${spring-boot.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>org.springframework.ai</groupId>
+        <artifactId>spring-ai-bom</artifactId>
+        <version>${spring-ai.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>ai.badmonkey.agentspaces</groupId>
+        <artifactId>agentspaces-dependencies</artifactId>
+        <version>${agentspaces.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <dependencies>
+    <!-- The hall's records and helpers. -->
+    <dependency>
+      <groupId>ai.badmonkey.agentspaces.examples</groupId>
+      <artifactId>superfriends-wire</artifactId>
+      <version>0.7.0</version>
+    </dependency>
+    <dependency>
+      <groupId>ai.badmonkey.agentspaces.examples</groupId>
+      <artifactId>superfriends-common</artifactId>
+      <version>0.7.0</version>
+    </dependency>
+
+    <!-- AgentSpaces: the starter, the console, the capabilities, the connector client. Versions from the BOM. -->
+    <dependency><groupId>ai.badmonkey.agentspaces</groupId><artifactId>agentspaces-spring-boot-starter</artifactId></dependency>
+    <dependency><groupId>ai.badmonkey.agentspaces</groupId><artifactId>agentspaces-console</artifactId></dependency>
+    <dependency><groupId>ai.badmonkey.agentspaces</groupId><artifactId>agentspaces-capabilities</artifactId></dependency>
+    <dependency><groupId>ai.badmonkey.agentspaces</groupId><artifactId>agentspaces-connect-core</artifactId></dependency>
+    <dependency><groupId>ai.badmonkey.agentspaces</groupId><artifactId>agentspaces-agent</artifactId></dependency>
+    <dependency><groupId>ai.badmonkey.agentspaces</groupId><artifactId>agentspaces-api</artifactId></dependency>
+    <dependency><groupId>ai.badmonkey.agentspaces</groupId><artifactId>agentspaces-discovery</artifactId></dependency>
+    <!-- AgentSpaces for Spring AI (not managed by the core BOM: explicit version). -->
+    <dependency>
+      <groupId>ai.badmonkey.agentspaces</groupId>
+      <artifactId>agentspaces-springai</artifactId>
+      <version>${agentspaces.version}</version>
+    </dependency>
+
+    <!-- Spring Boot and the observation registry the usage handler attaches to. -->
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter</artifactId></dependency>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-micrometer-observation</artifactId></dependency>
+
+    <!-- Spring AI: ChatClient (and its auto-configuration), plus the OpenAI model for live runs. -->
+    <dependency><groupId>org.springframework.ai</groupId><artifactId>spring-ai-client-chat</artifactId></dependency>
+    <dependency><groupId>org.springframework.ai</groupId><artifactId>spring-ai-autoconfigure-model-chat-client</artifactId></dependency>
+    <dependency><groupId>org.springframework.ai</groupId><artifactId>spring-ai-autoconfigure-model-tool</artifactId></dependency>
+    <dependency><groupId>org.springframework.ai</groupId><artifactId>spring-ai-openai</artifactId></dependency>
+
+    <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-databind</artifactId></dependency>
+
+    <!-- Tests: the observer peers are plain-Java FleetRuntimes. -->
+    <dependency>
+      <groupId>ai.badmonkey.agentspaces</groupId>
+      <artifactId>agentspaces-runtime</artifactId>
+      <version>${agentspaces.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+      <version>${assertj.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.14.0</version>
+        <configuration>
+          <parameters>true</parameters>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.5.4</version>
+        <configuration>
+          <!-- Every test runs the scripted models: the vendor keys never reach a test JVM or a peer it spawns. -->
+          <excludedEnvironmentVariables>
+            <excludedEnvironmentVariable>XAI_API_KEY</excludedEnvironmentVariable>
+            <excludedEnvironmentVariable>OPENAI_API_KEY</excludedEnvironmentVariable>
+            <excludedEnvironmentVariable>ANTHROPIC_API_KEY</excludedEnvironmentVariable>
+          </excludedEnvironmentVariables>
+        </configuration>
+      </plugin>
+      <!-- target/classpath.txt, so the fleet test can spawn this peer: java -cp target/classes:$(cat target/classpath.txt) -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <version>3.8.1</version>
+        <executions>
+          <execution>
+            <id>runtime-classpath</id>
+            <phase>package</phase>
+            <goals><goal>build-classpath</goal></goals>
+            <configuration>
+              <includeScope>runtime</includeScope>
+              <outputFile>${project.build.directory}/classpath.txt</outputFile>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>3.1.0</version>
+        <configuration>
+          <mainClass>${planner.main}</mainClass>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+
+  <profiles>
+    <!--
+      -Pembabel puts Embabel 1.5.2 and the AgentSpaces Embabel bridge on the classpath and compiles
+      src/embabel/java (a second main, EmbabelPlannerApp, with a GOAP planner in the chair's seat) and
+      src/embabel/test/java. Without the profile nothing Embabel is on the classpath and PlannerApp is
+      unchanged. See README.md, "Embabel in the chair's seat".
+        mvn -q -ntp -Pembabel verify
+        mvn -Pembabel package, then run EmbabelPlannerApp with the question and ticker arguments (README)
+    -->
+    <profile>
+      <id>embabel</id>
+      <dependencies>
+        <dependency>
+          <groupId>com.embabel.agent</groupId>
+          <artifactId>embabel-agent-starter</artifactId>
+          <version>${embabel-agent.version}</version>
+        </dependency>
+        <!-- The bridge: the fleet's cards as a generated Embabel @Agent (version from the BOM). -->
+        <dependency><groupId>ai.badmonkey.agentspaces</groupId><artifactId>embabel-agentspaces</artifactId></dependency>
+      </dependencies>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>build-helper-maven-plugin</artifactId>
+            <version>3.4.0</version>
+            <executions>
+              <execution>
+                <id>add-embabel-sources</id>
+                <phase>generate-sources</phase>
+                <goals><goal>add-source</goal></goals>
+                <configuration>
+                  <sources><source>src/embabel/java</source></sources>
+                </configuration>
+              </execution>
+              <execution>
+                <id>add-embabel-test-sources</id>
+                <phase>generate-test-sources</phase>
+                <goals><goal>add-test-source</goal></goals>
+                <configuration>
+                  <sources><source>src/embabel/test/java</source></sources>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
+</project>

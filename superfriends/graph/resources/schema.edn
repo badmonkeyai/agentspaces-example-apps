@@ -1,0 +1,49 @@
+;; The DataScript schema of the graph peer. It mirrors the wire records one to one
+;; (PLAN.md §6.3): a new record type is a new block here and a new transact fn in
+;; superfriends.graph.db, nothing else. Attributes without a special type are
+;; plain values (strings, doubles, instants) and need no entry here, so only the
+;; identities, refs, components and indexed attributes are declared.
+{;; Entities: people, companies, places, things, tickers. Keyed by "kind:name".
+ :entity/key   {:db/unique :db.unique/identity}
+ :entity/fact  {:db/valueType :db.type/ref :db/cardinality :db.cardinality/many :db/isComponent true}
+ ;; a fact component: {:fact/attribute :fact/value :fact/source :fact/as-of} + :prov/*
+
+ ;; Relations: typed edges between two entities.
+ :relation/subject {:db/valueType :db.type/ref}
+ :relation/object  {:db/valueType :db.type/ref}
+ :relation/predicate {:db/index true}
+ ;; The one derived edge: company --ticker--> ticker, upserted from every finding or entity
+ ;; that names both, and kept while any supporting entry is alive.
+ :relation/key {:db/unique :db.unique/identity}
+ :relation/supported-by {:db/cardinality :db.cardinality/many :db/index true}
+
+ ;; Findings: evidence nodes linked to every entity they are about.
+ :finding/about   {:db/valueType :db.type/ref :db/cardinality :db.cardinality/many}
+ :finding/inquiry {:db/index true}
+ :finding/service {:db/index true}
+ :finding/ticker  {:db/index true}
+
+ ;; Every dated record about a ticker (finding, thesis, sentiment score and estimate,
+ ;; proposal, ballot, decision, fill, position book, dossier, inquiry, service-done)
+ ;; links to the ticker entity and, when known, the company entity.
+ :about/ticker  {:db/valueType :db.type/ref}
+ :about/company {:db/valueType :db.type/ref}
+ :record/type   {:db/index true}      ; "finding", "thesis", "ballot", ...
+ :record/inquiry {:db/index true}
+
+ ;; The analyst UI reads the mirror by these too (plain values otherwise):
+ ;; inquiry: :inquiry/id :inquiry/question :inquiry/max-age-minutes :inquiry/preferred-model :inquiry/opened-by
+ ;; evidence-expected: :expected/services :expected/service-names (EDN vector)
+ ;; service-done: :done/service :done/findings
+ ;; approval: :approval/inquiry :approval/decision-id :approval/approved-by
+ ;; position: :position/quantity :position/fills :position/notional :position/last-inquiry-id :position/last-fill-by
+ ;; dossier: :dossier/author :dossier/markdown :dossier/finding-ids; deck: :deck/markdown; chart: :chart/title :chart/svg
+ ;; inquiry-closed: :closed/outcome :closed/summary
+ :inquiry/id {:db/index true}
+ :approval/inquiry {:db/index true}
+
+ ;; Provenance on every entity the watch transacts: the space entry id, the
+ ;; issuing agent, and the record's asOf (or the moment it was seen).
+ :prov/entry-id {:db/index true}
+ :prov/issuer   {}
+ :prov/as-of    {:db/index true}}

@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  agentspaces-springai-jev-eg: typed judgment (TypeSafe Jev) over a fleet of model agents.
+
+  A standalone project outside the core reactor, on the AgentSpaces 0.7.0
+  artifacts through the agentspaces-dependencies BOM. Until 0.7.0 is released, the core and
+  agentspaces-springai at the snapshot come from ~/.m2 (mvn install in each); the
+  org.springaicommunity artifacts resolve from Maven Central.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>ai.badmonkey.agentspaces.examples</groupId>
+  <artifactId>agentspaces-springai-jev-eg</artifactId>
+  <version>0.7.0</version>
+  <packaging>jar</packaging>
+  <name>AgentSpaces example: typed judgment on a fleet (Spring AI TypeSafe Jev)</name>
+  <description>Customer messages are drafted by Claude Haiku through a fleet model server that alone holds the key, judged by TypeSafe Jev's typed questions on a judge peer that alone holds that key, retried through the space, routed to billing exactly once, scored per department, and escalated to a person by a council vote.</description>
+
+  <properties>
+    <maven.compiler.release>21</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <agentspaces.version>0.7.0</agentspaces.version>
+    <spring-ai.version>2.1.0-RC2</spring-ai.version>
+    <spring-boot.version>4.1.1</spring-boot.version>
+    <typesafe.version>0.1.0</typesafe.version>
+    <jackson.version>2.21.7</jackson.version>
+    <jackson3.version>3.1.7</jackson3.version>
+    <junit.version>5.13.4</junit.version>
+    <assertj.version>3.27.7</assertj.version>
+    <example.main>ai.badmonkey.agentspaces.examples.jev.JevFleet</example.main>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <!-- Jackson first, so its versions win over the ones Boot and Spring AI manage. -->
+      <dependency>
+        <groupId>com.fasterxml.jackson</groupId>
+        <artifactId>jackson-bom</artifactId>
+        <version>${jackson.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>tools.jackson</groupId>
+        <artifactId>jackson-bom</artifactId>
+        <version>${jackson3.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>org.springframework.ai</groupId>
+        <artifactId>spring-ai-bom</artifactId>
+        <version>${spring-ai.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-dependencies</artifactId>
+        <version>${spring-boot.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <!-- The published AgentSpaces BOM. -->
+      <dependency>
+        <groupId>ai.badmonkey.agentspaces</groupId>
+        <artifactId>agentspaces-dependencies</artifactId>
+        <version>${agentspaces.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <dependencies>
+    <!-- AgentSpaces: the Spring Boot starter wires the peer from application.yml and binds the
+         annotated beans; the capabilities module supplies the ordered log the billing desk forms
+         in code; the console serves the ledger. Versions come from the BOM. -->
+    <dependency><groupId>ai.badmonkey.agentspaces</groupId><artifactId>agentspaces-spring-boot-starter</artifactId></dependency>
+    <dependency><groupId>ai.badmonkey.agentspaces</groupId><artifactId>agentspaces-capabilities</artifactId></dependency>
+    <dependency><groupId>ai.badmonkey.agentspaces</groupId><artifactId>agentspaces-console</artifactId></dependency>
+
+    <!-- AgentSpaces for Spring AI: FleetChatModel on the drafters, ModelServer on the model-server
+         peer, TakeLeaseAdvisor on every worker. -->
+    <dependency>
+      <groupId>ai.badmonkey.agentspaces</groupId>
+      <artifactId>agentspaces-springai</artifactId>
+      <version>${agentspaces.version}</version>
+    </dependency>
+
+    <!-- Spring Boot and Spring AI. -->
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter</artifactId></dependency>
+    <dependency><groupId>org.springframework.ai</groupId><artifactId>spring-ai-client-chat</artifactId></dependency>
+    <!-- Claude Haiku on the model-server peer, live only: the auto-configuration is switched on by
+         the haiku-live profile and off (spring.ai.model.chat=none) everywhere else. -->
+    <dependency><groupId>org.springframework.ai</groupId><artifactId>spring-ai-autoconfigure-model-anthropic</artifactId></dependency>
+
+    <!-- TypeSafe Jev: the starter contributes a TypeSafeClient when spring.ai.typesafe.api-key is
+         set; typesafe-spring-ai carries JevJudge and the advisors. -->
+    <dependency>
+      <groupId>org.springaicommunity</groupId>
+      <artifactId>spring-ai-starter-typesafe</artifactId>
+      <version>${typesafe.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.springaicommunity</groupId>
+      <artifactId>typesafe-spring-ai</artifactId>
+      <version>${typesafe.version}</version>
+      <exclusions>
+        <!-- Optional in the library; this example uses neither RAG nor tool search. -->
+        <exclusion><groupId>org.springframework.ai</groupId><artifactId>spring-ai-rag</artifactId></exclusion>
+        <exclusion><groupId>org.springframework.ai</groupId><artifactId>spring-ai-tool-search-tool</artifactId></exclusion>
+      </exclusions>
+    </dependency>
+
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+      <version>${assertj.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.14.0</version>
+        <configuration>
+          <parameters>true</parameters>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.5.4</version>
+        <configuration>
+          <trimStackTrace>false</trimStackTrace>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>3.1.0</version>
+        <configuration>
+          <mainClass>${example.main}</mainClass>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

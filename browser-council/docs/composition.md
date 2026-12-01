@@ -1,0 +1,14 @@
+# The composition
+
+Written for: developers who want to know which runtime realises which piece of the fleet.
+
+| Piece | Realised by |
+| --- | --- |
+| Two Java peers | `CouncilFleet`: two Spring Boot applications on one `application.yml`. The Speaker's peer is the seed, holds the RELAY role, listens on `tcp`, `ws` (for the Archive), and `wss` with `allowed-origins` naming the gallery, serves the model, and seats the Speaker, five scripted senators, and a clerk. The Floor peer seats The Contrarian, the five personas, a clerk, and the Parliamentarian. |
+| The static page (visitor) | `site/index.html` and `site/gallery.ts`, served by the Java launcher on the gallery port (8787 by default, `COUNCIL_GALLERY_PORT`). It joins over `wss` with `joinCouncil`, watches `motions`, `floor`, `decisions`, and `minutes`, and renders the live scoreboard, one line per senator and floor line (the Speaker's opening line and its gavel line both show). |
+| The resident tab | `site/resident.html`, `site/resident-page.ts` (`connect` of `@agentspaces/browser`), and `site/resident-worker.ts`, a custom worker that seeds the host's identity from the key the demo launcher serves at `/citizen-key.json` (demo only, to loopback requests; see [Notes and gaps found](notes-and-gaps.md)) and binds the Citizen, whose `@ballot` runs in the worker. The Citizen's vote is cast from the browser. |
+| The Node voter | `agentspaces-node run clerk.yaml` (`@agentspaces/node` with the voter of `@agentspaces/ordered`): the third voter of the `decisions` ordered log beside the two Java clerks. Each Java clerk's `@OrderedTake` minutes a verdict into `minutes`; the log decides who. |
+| The connector cell on workerd | `archive/`: the `Hansard` Durable Object (the roll of decisions, SQLite, `recordDecision` under `once`) and the `PRECEDENTS` KV table, published by the `Fleet` connector cell as `workers://archive/do/Hansard` and `workers://archive/kv/PRECEDENTS`. `tools/run-archive.mjs` runs it on workerd with a KV service speaking workerd's namespace protocol. The Java Parliamentarian reads the precedent through `DataQueryClient` and records each minute through `AssetInvocations.retry` under `hansard:<motionId>`. |
+| The caucus over WebRTC | `site/caucus.html` and `site/caucus.ts`: two pages join through the Speaker's relay, the dialer opens a `webrtc` channel to the acceptor (`WebRtcBinding` of `@agentspaces/webrtc`), and whip notes cross it. Each page takes STUN and TURN servers from `stun=` and `turn=` page parameters (`turn=` with `turnUser=` and `turnCredential=`) or from the `iceServers` of `/config.json`; with neither, as in the demo and the test, it uses host candidates only. |
+| The Compose recipe | `compose.yaml`, `docker/` (the Java and Node Dockerfiles, the Node one's ignore file, the gallery's nginx configuration), `clerk/clerk.yaml`. |
+| The fleet test | `CouncilSessionTest`; see [Requirements and the tests that prove them](requirements.md). |
