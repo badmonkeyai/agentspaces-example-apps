@@ -68,9 +68,9 @@ jobs:
                          browser-council superfriends decision-rerank; do
             node tools/docs-lint.mjs "$example"
           done
-      # Markdown everywhere; HTML only in reports/. The apps' own pages use root-absolute paths
+      # Markdown everywhere; HTML only in docs/reports/. The apps' own pages use root-absolute paths
       # (/style.css) that their dev servers resolve, which a file-path check can't follow.
       - name: Relative links in the Markdown
         run: node tools/docs-lint.mjs --links --md README.md docs agentspaces-petclinic-fleet agentspaces-code-fleet agentspaces-audit-fleet agentspaces-intake-fleet opscenter agentspaces-springai-jev-eg browser-council superfriends decision-rerank
       - name: Links in the reports site
-        run: node tools/docs-lint.mjs --links reports
+        run: node tools/docs-lint.mjs --links docs/reports

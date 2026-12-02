@@ -1,7 +1,7 @@
 /*
- * A small syntax highlighter for the report's code panels: Java, bash and
- * properties-style text. Reads each <code data-lang> block's text, tokenizes
- * it, and writes it back as escaped spans (tok-k keyword, tok-s string,
+ * A small syntax highlighter for the report's code panels: Java, bash, YAML
+ * and properties-style text. Reads each <code data-lang> block's text, tokenizes
+ * it, and writes it back as escaped spans (tok-k keyword or YAML key, tok-s string,
  * tok-c comment, tok-a annotation, tok-t type, tok-n number, tok-f call,
  * tok-v variable, tok-o flag). No dependencies; the page reads fine without it.
  */
@@ -26,6 +26,14 @@
       ['s', /"(?:\\.|[^"\\])*"|'[^']*'/y],
       ['v', /\$\{[^}]*\}|\$[A-Za-z_]\w*|\b[A-Z_][A-Z0-9_]*(?==)/y],
       ['o', /(?:^|(?<=\s))--?[A-Za-z][\w.=-]*/y],
+      ['w', /[A-Za-z_][\w.-]*/y]
+    ],
+    yaml: [
+      ['c', /#[^\n]*/y],
+      ['s', /"(?:\\.|[^"\\\n])*"|'[^'\n]*'/y],
+      ['v', /\$\{[^}\n]*\}/y],
+      ['k', /[A-Za-z_][\w.-]*(?=[ \t]*:(?:[ \t]|\n|$))/y],
+      ['n', /\b\d+(?:\.\d+)?[a-z]?\b/y],
       ['w', /[A-Za-z_][\w.-]*/y]
     ],
     text: [

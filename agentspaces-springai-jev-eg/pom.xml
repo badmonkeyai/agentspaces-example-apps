@@ -95,8 +95,11 @@
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter</artifactId></dependency>
     <dependency><groupId>org.springframework.ai</groupId><artifactId>spring-ai-client-chat</artifactId></dependency>
     <!-- Claude Haiku on the model-server peer, live only: the auto-configuration is switched on by
-         the haiku-live profile and off (spring.ai.model.chat=none) everywhere else. -->
-    <dependency><groupId>org.springframework.ai</groupId><artifactId>spring-ai-autoconfigure-model-anthropic</artifactId></dependency>
+         the haiku-live profile and off (spring.ai.model.chat=none) everywhere else. The starter, not
+         the bare auto-configuration module: that module declares the Anthropic client
+         (spring-ai-anthropic) optional, so without the starter no ChatModel bean is created and the
+         model server refuses to start in the live mode. -->
+    <dependency><groupId>org.springframework.ai</groupId><artifactId>spring-ai-starter-model-anthropic</artifactId></dependency>
 
     <!-- TypeSafe Jev: the starter contributes a TypeSafeClient when spring.ai.typesafe.api-key is
          set; typesafe-spring-ai carries JevJudge and the advisors. -->

@@ -51,10 +51,14 @@ public final class Ledger {
     public List<String> lines() {
         List<String> lines = new ArrayList<>();
         verdicts.readAllEntries(Template.of(Judgment.class), 100).forEach(e -> lines.add(String.format(Locale.ROOT,
-                "judgment  %s attempt %d: urgency %.2f, %s (%.2f), frustration %.1f %s, %s%s",
+                "judgment  %s attempt %d: urgency %.2f, %s (%.2f), frustration %.1f %s, %s%s%s",
                 e.value().ticketId(), e.value().attempt(), e.value().urgency(), e.value().department(),
                 e.value().departmentConfidence(), e.value().frustration(), e.value().frustrationLabel(),
-                e.value().passed() ? "PASSED" : "FAILED", by(e))));
+                e.value().passed() ? "PASSED" : "FAILED",
+                // The judge's feedback says why a draft failed; it is what the retry ticket carries.
+                e.value().passed() || e.value().feedback() == null || e.value().feedback().isBlank() ? ""
+                        : " (" + e.value().feedback().strip().replace('\n', ' ') + ")",
+                by(e))));
         verdicts.readAllEntries(Template.of(Reply.class), 100).forEach(e -> lines.add(
                 "reply     " + e.value().ticketId() + " attempt " + e.value().attempt() + " to " + e.value().department()
                         + ": " + e.value().reply() + by(e)));

@@ -1,0 +1,841 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bad Monkey runs TypeSafe Jev with Spring AI: typed judgment on an AgentSpaces fleet · Bad Monkey</title>
+<meta name="description" content="Experiment report: the Spring AI and TypeSafe Jev support desk on AgentSpaces 0.7.0, keyless and with live Claude Haiku, after Christian Tzolov's post.">
+<link rel="icon" href="../svg/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/bad-monkey.css">
+<link rel="stylesheet" href="../css/report.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap nav">
+    <a class="brand" href="#top" aria-label="Back to the top of the report">
+      <img class="mark" src="../svg/bm-logo.svg" alt="">
+      <div class="brand-text">Bad Monkey<span>Intelligent software, wild ideas.</span></div>
+    </a>
+    <nav class="navlinks" aria-label="Report sections">
+      <a href="#architecture">Architecture</a>
+      <a href="#intro">What we tested</a>
+      <a href="#summary">Summary</a>
+      <a href="#process">The process</a>
+      <a href="#ran">What ran</a>
+      <a href="#evolution">Open source &amp; Evolution</a>
+    </nav>
+    <a class="button small" href="https://github.com/badmonkeyai/agentspaces-example-apps/blob/main/agentspaces-springai-jev-eg/README.md">THE README <span>↗</span></a>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- ============================================================ HERO -->
+<section class="page-hero">
+  <div class="wrap">
+    <div class="eyebrow">Experiment report · agentspaces-springai-jev-eg · 1 December 2026</div>
+    <h1>Bad Monkey runs Jev,<br><em>in concert with Spring AI.</em></h1>
+    <p class="lede">A customer support desk in which Spring AI drafts the replies, TypeSafe Jev judges them with typed questions, and Bad Monkey's AgentSpaces coordinates the work. It runs as nine small Spring Boot peers on AgentSpaces 0.7.0, after Christian Tzolov's Spring AI and TypeSafe Jev post. We ran it fully live, Claude Haiku drafting and Jev judging, to see what the fleet adds and what it costs.</p>
+    <div class="hero-actions">
+      <a class="button" href="https://spring.io/blog/2026/09/21/spring-ai-typesafe-structured-judgment" target="_blank" rel="noopener">READ THE SPRING AI POST <span>↗</span></a>
+      <a class="button light" href="#architecture">SEE THE ARCHITECTURE <span>↘</span></a>
+    </div>
+    <nav class="subnav" aria-label="On this page">
+      <a href="#architecture">Architecture</a><a href="#intro">What we tested</a><a href="#summary">Summary</a><a href="#process">01 · The process</a>
+      <a href="#ran">02 · What ran</a><a href="#evolution">03 · Open source and Evolution</a>
+    </nav>
+  </div>
+</section>
+
+<div class="strip">
+  <div class="wrap strip-inner">
+    <strong>Bad Monkey AgentSpaces · TypeSafe Jev · Spring AI, after Christian Tzolov's post.</strong>
+    <div class="tiny-facts"><span><b>●</b> AGENTSPACES 0.7.0</span><span><b>●</b> SPRING AI 2.1.0-RC2</span><span><b>●</b> HAIKU + JEV, LIVE</span></div>
+  </div>
+</div>
+
+
+<!-- ============================================================ ARCHITECTURE -->
+<section class="band yellow" id="architecture"><div class="wrap">
+  <div class="section-title">
+    <div>
+      <div class="eyebrow">The architecture</div>
+      <h2>Three layers,<br>one desk.</h2>
+    </div>
+    <p>Spring AI reaches the models. TypeSafe Jev does the judging. Bad Monkey's AgentSpaces decides who does what, holds each key on one peer, and keeps the signed record.</p>
+  </div>
+  <figure class="figure paper-lav pinned fleet-fig">
+    <svg viewBox="0 0 1200 640" role="img" aria-label="Architecture: the Anthropic API and the TypeSafe Jev API at the top; nine Spring Boot peers in four groups in the middle, each showing its Spring AI, Jev and AgentSpaces components and its key; the Bad Monkey AgentSpaces fabric with six spaces at the bottom">
+      <defs>
+        <marker id="aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#292832"/></marker>
+      </defs>
+      <!-- top: external services -->
+      <text x="20" y="24" font-size="11" fill="#60616b" letter-spacing="1.2">EXTERNAL MODEL SERVICES</text>
+      <rect x="156" y="42" width="300" height="64" fill="#292832"/>
+      <rect x="150" y="36" width="300" height="64" fill="#fcfbf7" stroke="#292832" stroke-width="1.5"/>
+      <text class="title" x="166" y="62" font-size="16" fill="#22242b">Anthropic API</text>
+      <text x="166" y="84" font-size="11" fill="#60616b">Claude Haiku 4.5 · drafts the replies</text>
+      <rect x="646" y="42" width="330" height="64" fill="#292832"/>
+      <rect x="640" y="36" width="330" height="64" fill="#fcfbf7" stroke="#292832" stroke-width="1.5"/>
+      <text class="title" x="656" y="62" font-size="16" fill="#22242b">TypeSafe Jev · System One API</text>
+      <text x="656" y="84" font-size="11" fill="#60616b">typed answers: Noul · Choice · Score</text>
+      <!-- legend -->
+      <rect x="1010" y="34" width="14" height="12" fill="#d7eac1" stroke="#292832"/><text x="1032" y="44" font-size="11" fill="#22242b">Spring AI</text>
+      <rect x="1010" y="56" width="14" height="12" fill="#f7d9c4" stroke="#292832"/><text x="1032" y="66" font-size="11" fill="#22242b">TypeSafe Jev</text>
+      <rect x="1010" y="78" width="14" height="12" fill="#e4dcef" stroke="#292832"/><text x="1032" y="88" font-size="11" fill="#22242b">AgentSpaces</text>
+      <!-- arrows to services -->
+      <line x1="157" y1="150" x2="250" y2="104" stroke="#292832" stroke-width="1.5" marker-end="url(#aa)"/>
+      <text x="214" y="136" font-size="10" fill="#60616b">chat calls</text>
+      <line x1="747" y1="150" x2="790" y2="104" stroke="#292832" stroke-width="1.5" marker-end="url(#aa)"/>
+      <text x="780" y="132" font-size="10" fill="#60616b">System One requests</text>
+      <!-- middle: peers -->
+      <text x="1180" y="140" font-size="11" fill="#60616b" letter-spacing="1.2" text-anchor="end">NINE SPRING BOOT PEERS</text>
+      <g font-family="DM Mono, monospace">
+        <!-- col 1 -->
+        <rect x="26" y="156" width="275" height="264" fill="#292832"/>
+        <rect x="20" y="150" width="275" height="264" fill="#fcfbf7" stroke="#292832" stroke-width="1.5"/>
+        <rect x="20" y="150" width="275" height="40" fill="#adf2dc" stroke="#292832" stroke-width="1.5"/>
+        <text class="title" x="34" y="176" font-size="16" fill="#22242b">model-server</text>
+        <rect x="196" y="160" width="90" height="20" fill="#f2e9b8" stroke="#292832"/><text x="241" y="174" font-size="9.5" text-anchor="middle" fill="#22242b">ANTHROPIC KEY</text>
+        <rect x="35" y="205" width="245" height="46" fill="#d7eac1" stroke="#292832"/><text x="45" y="221" font-size="9.5" fill="#3f5a44">SPRING AI</text><text x="45" y="240" font-size="11.5" fill="#22242b">AnthropicChatModel</text>
+        <rect x="35" y="261" width="245" height="46" fill="#e4dcef" stroke="#292832"/><text x="45" y="277" font-size="9.5" fill="#5b4c71">AGENTSPACES</text><text x="45" y="296" font-size="11.5" fill="#22242b">ModelServer · model-serve</text>
+        <text x="35" y="340" font-size="10.5" fill="#60616b">answers every drafter's prompt;</text>
+        <text x="35" y="356" font-size="10.5" fill="#60616b">the only peer that calls Anthropic</text>
+        <!-- col 2 -->
+        <rect x="321" y="156" width="275" height="264" fill="#292832"/>
+        <rect x="315" y="150" width="275" height="264" fill="#fcfbf7" stroke="#292832" stroke-width="1.5"/>
+        <rect x="315" y="150" width="275" height="40" fill="#d8d0e6" stroke="#292832" stroke-width="1.5"/>
+        <text class="title" x="329" y="176" font-size="16" fill="#22242b">drafter-a, drafter-b</text>
+        <text x="580" y="174" font-size="9.5" text-anchor="end" fill="#53765c">NO KEY</text>
+        <rect x="330" y="205" width="245" height="46" fill="#d7eac1" stroke="#292832"/><text x="340" y="221" font-size="9.5" fill="#3f5a44">SPRING AI</text><text x="340" y="240" font-size="11.5" fill="#22242b">ChatClient · FleetChatModel</text>
+        <rect x="330" y="261" width="245" height="46" fill="#e4dcef" stroke="#292832"/><text x="340" y="277" font-size="9.5" fill="#5b4c71">AGENTSPACES</text><text x="340" y="296" font-size="11.5" fill="#22242b">@SpaceTake · TakeLeaseAdvisor</text>
+        <text x="330" y="340" font-size="10.5" fill="#60616b">reach Haiku only through the</text>
+        <text x="330" y="356" font-size="10.5" fill="#60616b">fleet; a dead drafter's ticket</text>
+        <text x="330" y="372" font-size="10.5" fill="#60616b">returns when its lease lapses</text>
+        <!-- col 3 -->
+        <rect x="616" y="156" width="275" height="264" fill="#292832"/>
+        <rect x="610" y="150" width="275" height="264" fill="#fcfbf7" stroke="#292832" stroke-width="1.5"/>
+        <rect x="610" y="150" width="275" height="40" fill="#adf2dc" stroke="#292832" stroke-width="1.5"/>
+        <text class="title" x="624" y="176" font-size="16" fill="#22242b">judge ×3</text>
+        <rect x="781" y="160" width="95" height="20" fill="#f2e9b8" stroke="#292832"/><text x="828" y="174" font-size="9.5" text-anchor="middle" fill="#22242b">TYPESAFE KEY</text>
+        <rect x="625" y="205" width="245" height="46" fill="#f7d9c4" stroke="#292832"/><text x="635" y="221" font-size="9.5" fill="#8a4a1c">TYPESAFE JEV</text><text x="635" y="240" font-size="11.5" fill="#22242b">TypeSafeClient · JevJudge</text>
+        <rect x="625" y="261" width="245" height="46" fill="#f7d9c4" stroke="#292832"/><text x="635" y="277" font-size="9.5" fill="#8a4a1c">TYPESAFE JEV</text><text x="635" y="296" font-size="11.5" fill="#22242b">Noul · Choice · Score</text>
+        <rect x="625" y="317" width="245" height="46" fill="#e4dcef" stroke="#292832"/><text x="635" y="333" font-size="9.5" fill="#5b4c71">AGENTSPACES</text><text x="635" y="352" font-size="11.5" fill="#22242b">@SpaceNotify · @Propose · @Ballot</text>
+        <text x="625" y="390" font-size="10.5" fill="#60616b">judge every draft; vote on escalation</text>
+        <!-- col 4 -->
+        <rect x="911" y="156" width="275" height="264" fill="#292832"/>
+        <rect x="905" y="150" width="275" height="264" fill="#fcfbf7" stroke="#292832" stroke-width="1.5"/>
+        <rect x="905" y="150" width="275" height="40" fill="#d8d0e6" stroke="#292832" stroke-width="1.5"/>
+        <text class="title" x="919" y="176" font-size="16" fill="#22242b">billing ×2 · console</text>
+        <text x="1170" y="174" font-size="9.5" text-anchor="end" fill="#53765c">NO KEY</text>
+        <rect x="920" y="205" width="245" height="46" fill="#e4dcef" stroke="#292832"/><text x="930" y="221" font-size="9.5" fill="#5b4c71">AGENTSPACES</text><text x="930" y="240" font-size="11.5" fill="#22242b">@OrderedTake · Raft log</text>
+        <rect x="920" y="261" width="245" height="46" fill="#e4dcef" stroke="#292832"/><text x="930" y="277" font-size="9.5" fill="#5b4c71">AGENTSPACES</text><text x="930" y="296" font-size="11.5" fill="#22242b">@SpaceReduce · ledger</text>
+        <text x="920" y="340" font-size="10.5" fill="#60616b">billing commits exactly once;</text>
+        <text x="920" y="356" font-size="10.5" fill="#60616b">quality per department, and the</text>
+        <text x="920" y="372" font-size="10.5" fill="#60616b">fleet console</text>
+      </g>
+      <!-- connectors to the fabric -->
+      <g stroke="#292832" stroke-width="1.5">
+        <line x1="157" y1="416" x2="157" y2="456" marker-end="url(#aa)" marker-start="url(#aa)"/>
+        <line x1="452" y1="416" x2="452" y2="456" marker-end="url(#aa)" marker-start="url(#aa)"/>
+        <line x1="747" y1="416" x2="747" y2="456" marker-end="url(#aa)" marker-start="url(#aa)"/>
+        <line x1="1042" y1="416" x2="1042" y2="456" marker-end="url(#aa)" marker-start="url(#aa)"/>
+      </g>
+      <!-- bottom: the fabric -->
+      <rect x="26" y="466" width="1160" height="150" fill="#82dbb5"/>
+      <rect x="20" y="460" width="1160" height="150" fill="#282833" stroke="#292832" stroke-width="1.5"/>
+      <text class="title" x="40" y="492" font-size="18" fill="#f5f3ec">Bad Monkey AgentSpaces 0.7.0</text>
+      <text x="40" y="512" font-size="11.5" fill="#b5a5ca">group jev-fleet · peer to peer over mutual TLS · no broker, no central server</text>
+      <g font-size="12" fill="#22242b">
+        <rect x="40" y="528" width="170" height="34" fill="#f2e9b8"/><text x="125" y="550" text-anchor="middle">inbox</text>
+        <rect x="222" y="528" width="170" height="34" fill="#f2e9b8"/><text x="307" y="550" text-anchor="middle">drafts</text>
+        <rect x="404" y="528" width="170" height="34" fill="#e4dcef"/><text x="489" y="550" text-anchor="middle">model-requests</text>
+        <rect x="586" y="528" width="170" height="34" fill="#d7eac1"/><text x="671" y="550" text-anchor="middle">verdicts</text>
+        <rect x="768" y="528" width="170" height="34" fill="#e4dcef"/><text x="853" y="550" text-anchor="middle">council</text>
+        <rect x="950" y="528" width="170" height="34" fill="#f2e9b8"/><text x="1035" y="550" text-anchor="middle">billing</text>
+      </g>
+      <text x="40" y="592" font-size="11.5" fill="#82dbb5">leases · ordered log (Raft) · votes with a quorum · reduces · per-agent signatures · model-serve grants</text>
+    </svg>
+    <figcaption>FIG. 001 / SPRING AI REACHES THE MODELS, JEV JUDGES, AGENTSPACES COORDINATES</figcaption>
+  </figure>
+  <div class="grid3" style="margin-top:42px">
+    <div class="box"><span class="k">Spring AI</span><h4>Model access</h4><p>Drafters use an ordinary <code>ChatClient</code>. Its model is <code>FleetChatModel</code>, which sends the prompt through the fleet to the one peer whose <code>AnthropicChatModel</code> holds the key.</p></div>
+    <div class="box"><span class="k">TypeSafe Jev</span><h4>The judgment</h4><p>Judges ask Tzolov's typed questions through <code>TypeSafeClient</code> and get a verdict from his <code>JevJudge</code>. Each answer is typed and carries its confidence. Councillors ask Jev one yes/no question each.</p></div>
+    <div class="box lav"><span class="k">Bad Monkey AgentSpaces</span><h4>The coordination</h4><p>Leases, retries, exactly-once billing, votes, running scores and a signed record, all as entries in shared spaces. Every agent is a Spring bean with one annotation.</p></div>
+  </div>
+</div></section>
+
+<!-- ============================================================ INTRO: WHAT AND WHY -->
+<section class="section" id="intro"><div class="wrap">
+  <div class="section-title">
+    <div>
+      <div class="eyebrow">What we tested, and why</div>
+      <h2>One judge, many peers.<br>What do we gain?</h2>
+    </div>
+    <p>Tzolov's post shows why typed questions make a better judge than a prompt and a parsed number. We kept his judge exactly as it is and changed everything around it.</p>
+  </div>
+
+  <div class="split even">
+    <div class="prose">
+      <p class="sub-kicker">The starting point</p>
+      <p>In the post, one application does everything:</p>
+      <ul>
+        <li>A <code>ChatClient</code> drafts the reply.</li>
+        <li><code>JevSelfRefineAdvisor</code> judges the draft, appends the judge's feedback to the prompt, and asks again.</li>
+        <li><code>JevGuardrailAdvisor</code> screens input and output.</li>
+        <li><code>JevJudge</code> scores each criterion with a typed answer (<code>Noul</code> for yes/no, <code>Choice</code>, <code>Score</code>) against a threshold.</li>
+      </ul>
+      <p>That works well in one process. The retry lives in the advisor loop, the keys live in one application, and the record lives in its logs.</p>
+    </div>
+    <div class="prose">
+      <p class="sub-kicker">Our version</p>
+      <p>Nine Spring Boot peers share one AgentSpaces group:</p>
+      <ul>
+        <li>a <strong>model server</strong>, the only peer with the Anthropic key;</li>
+        <li><strong>two drafters</strong>, with no keys;</li>
+        <li><strong>three judges</strong>, the only peers with the TypeSafe key;</li>
+        <li><strong>two billing clerks</strong>;</li>
+        <li><strong>a console</strong>.</li>
+      </ul>
+      <p>Each step reacts to an entry in a shared space and writes the next one. Tzolov's <code>JevJudge</code> and his triage questions run unchanged.</p>
+    </div>
+  </div>
+
+  <p class="sub-kicker" style="margin-top:50px">The benefits we expect</p>
+  <div class="grid3">
+    <div class="box"><span class="idx">01 /</span><h4>Keys stay on their peers</h4><p>Drafters reach the model through the fleet, so only one peer holds the Anthropic key, and only the judges hold the TypeSafe key.</p></div>
+    <div class="box"><span class="idx">02 /</span><h4>Retries survive a crash</h4><p>A failed draft becomes a new ticket carrying the judge's feedback. Any drafter can take it, and a drafter that dies mid-ticket loses nothing: its lease lapses and the ticket comes back.</p></div>
+    <div class="box"><span class="idx">03 /</span><h4>Side effects happen once</h4><p>Billing cases go through a Raft-ordered log. Two clerks race for every case, and only one commits.</p></div>
+    <div class="box"><span class="idx">04 /</span><h4>A signed record of every decision</h4><p>Every judgment, reply, ballot and receipt is an entry signed by the agent that wrote it, readable from any peer.</p></div>
+    <div class="box"><span class="idx">05 /</span><h4>Escalation by vote</h4><p>A very angry customer goes to a council of three. Each councillor asks Jev one question and casts a signed ballot, and a quorum decides.</p></div>
+    <div class="box lav"><span class="idx">06 /</span><h4>What it might cost</h4><p>More moving parts and more hops per ticket. We measured how long each ticket takes with real models, to see whether a desk would notice.</p></div>
+  </div>
+
+  <div class="table-scroll" style="margin-top:46px">
+    <table class="score plain">
+      <caption>What we look for: nine criteria, each checked against what the runs record</caption>
+      <thead><tr><th>#</th><th>Criterion</th><th>How we observe it</th></tr></thead>
+      <tbody>
+        <tr><td>C1</td><td>Every ticket reaches an outcome</td><td>An approved reply (for billing, a receipt), or a recorded give-up after two failed drafts.</td></tr>
+        <tr><td>C2</td><td>A failed draft is retried with the judge's feedback</td><td>The retry ticket carries <code>verdict.feedback()</code>, and the ledger shows the next attempt.</td></tr>
+        <tr><td>C3</td><td>A crashed drafter loses no work</td><td>The fleet test kills a drafter holding a ticket. The ticket must come back after the 20 s lease and be finished by the other drafter.</td></tr>
+        <tr><td>C4</td><td>Billing happens exactly once</td><td>One receipt per billing case, from one clerk, at one commit index.</td></tr>
+        <tr><td>C5</td><td>A very angry customer reaches the council</td><td>Three ballots and a recorded decision.</td></tr>
+        <tr><td>C6</td><td>Every record is signed by its agent</td><td>Every ledger line ends in its signer and <code>AGENT_ATTESTED</code>.</td></tr>
+        <tr><td>C7</td><td>Keys stay on their peers</td><td>The launcher gives the live profiles only to the peers that hold the keys, and the test asserts which peers have which model beans.</td></tr>
+        <tr><td>C8</td><td>Fast enough for a desk</td><td>Seconds from submission to each ticket's outcome, with real models.</td></tr>
+        <tr><td>C9</td><td>Nothing regressed on 0.7.0</td><td>The keyless counts match the record from 4 November, on the released 0.7.0 artifacts from Maven Central.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="memo-row"><div class="memo tilt-r"><small>STUCK TO THE MONITOR</small>Same judge. Nine desks. One shared clipboard.</div></div>
+</div></section>
+
+<!-- ============================================================ SUMMARY -->
+<section class="band lav" id="summary"><div class="wrap">
+  <div class="section-title">
+    <div>
+      <div class="eyebrow">Executive summary</div>
+      <h2>All nine held.<br>Fully live in 13.5 s.</h2>
+    </div>
+    <p>Two fully live runs, Haiku drafting and Jev judging, plus the keyless fleet test and demo, all on AgentSpaces 0.7.0.</p>
+  </div>
+
+  <div class="source-callout">
+    <div>
+      <span class="k">The original</span>
+      <h4>Spring AI and TypeSafe Jev: Fast, Cheap, Structured Decisions</h4>
+      <p>Christian Tzolov on the Spring blog, 21 September 2026. Start here: it explains typed judgment, <code class="inline">JevJudge</code> and the advisors this report builds on.</p>
+    </div>
+    <a class="button" href="https://spring.io/blog/2026/09/21/spring-ai-typesafe-structured-judgment" target="_blank" rel="noopener">READ IT ON SPRING.IO <span>↗</span></a>
+  </div>
+
+  <div class="stats four">
+    <div class="stat"><b>9 / 9</b><small>criteria met</small><p>Every expected benefit showed up in the runs. Crash recovery (C3) is checked by the fleet test.</p></div>
+    <div class="stat"><b>13.5 s</b><small>fully live, end to end</small><p>Three tickets with real models, each settled within 6.7 s. The keyless demo takes 10.1 s.</p></div>
+    <div class="stat"><b>2 / 2</b><small>retries passed on Jev's feedback</small><p>In run B, Jev failed two first drafts and said why. Haiku's second drafts, prompted with that feedback, both passed.</p></div>
+    <div class="stat"><b>5 / 9</b><small>peers hold no key at all</small><p>The Anthropic key lives on the model server only, and the TypeSafe key on the three judges only.</p></div>
+  </div>
+
+  <div class="table-scroll" style="margin-top:42px">
+    <table class="score">
+      <caption>The criteria against the runs</caption>
+      <thead><tr><th>#</th><th>What we saw</th><th>Verdict</th></tr></thead>
+      <tbody>
+        <tr><td>C1</td><td>Every ticket in every run ended with a reply, a receipt, or a recorded give-up.</td><td>met</td></tr>
+        <tr><td>C2</td><td>Run B: T-1 failed on “no unconfirmed promise” (0.28) and T-3 on “addresses the issue” (0.42). Both retries passed.</td><td>met</td></tr>
+        <tr><td>C3</td><td>The fleet test killed a drafter holding T-1. The other drafter finished T-1 after the lease lapsed.</td><td>met (fleet test)</td></tr>
+        <tr><td>C4</td><td>Run B: one receipt each for T-1 and T-3, by one clerk, at commits 1 and 3.</td><td>met</td></tr>
+        <tr><td>C5</td><td>T-3 scored “Very angry” in every run, and the council voted 3–0 for a person every time.</td><td>met</td></tr>
+        <tr><td>C6</td><td>All 13 ledger lines of run B were signed by their agents (<code>AGENT_ATTESTED</code>).</td><td>met</td></tr>
+        <tr><td>C7</td><td>The live profiles went only to the key holders, and the test's bean checks pass.</td><td>met</td></tr>
+        <tr><td>C8</td><td>Fully live, tickets settled in 4.7 to 6.7 s; the whole run took 13.5 s.</td><td>met</td></tr>
+        <tr><td>C9</td><td>Keyless: 4 model requests, 11 Jev requests, 12 signed lines. Same as on 4 November.</td><td>met</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="credit">
+    <strong>Credit.</strong> The scenario, the triage questions and <code class="inline">JevJudge</code> come from Christian Tzolov's post <a href="https://spring.io/blog/2026/09/21/spring-ai-typesafe-structured-judgment">Spring AI and TypeSafe Jev: Fast, Cheap, Structured Decisions</a> (21 September 2026) and the <a href="https://github.com/spring-ai-community/spring-ai-typesafe">spring-ai-typesafe</a> project. The post now notes that Spring AI TypeSafe is being archived, its functionality moving into Spring AI 2.1's <code class="inline">DecisionModel</code> API. This example still runs on <code class="inline">typesafe-spring-ai</code> 0.1.0.
+  </div>
+</div></section>
+
+<!-- ============================================================ 01: THE PROCESS -->
+<section class="section" id="process"><div class="wrap">
+  <div class="detail-head"><span class="num">01</span><h2>The process: one ticket's path</h2></div>
+
+  <div class="prose">
+    <p>Each peer is an ordinary Spring Boot application with the AgentSpaces starter on its classpath. They share one group (<code>jev-fleet</code>) and six spaces. An agent is a Spring bean whose method is bound to a space by one annotation. The method's parameter is the entry it reacts to, and its return value is the entry it writes. No peer calls another directly.</p>
+  </div>
+  <figure class="figure paper-yellow pinned fleet-fig" style="margin-top:34px;max-width:1180px">
+      <svg viewBox="0 0 1000 440" role="img" aria-label="Fleet diagram: console, drafters and billing clerks on the left, six spaces in the middle, the model server and the judges on the right">
+        <defs>
+          <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#292832"/></marker>
+        </defs>
+        <!-- left: console -->
+        <rect x="26" y="46" width="280" height="96" fill="#292832"/>
+        <rect x="20" y="40" width="280" height="96" fill="#fcfbf7" stroke="#292832" stroke-width="1.5"/>
+        <rect x="20" y="40" width="280" height="34" fill="#d8d0e6" stroke="#292832" stroke-width="1.5"/>
+        <text class="title" x="34" y="63" font-size="16" fill="#22242b">console</text>
+        <text x="34" y="96" font-size="11" fill="#22242b">writes the tickets → inbox</text>
+        <text x="34" y="114" font-size="11" fill="#80738f">Quality @SpaceReduce · Ledger</text>
+        <!-- left: drafters -->
+        <rect x="26" y="176" width="280" height="96" fill="#292832"/>
+        <rect x="20" y="170" width="280" height="96" fill="#fcfbf7" stroke="#292832" stroke-width="1.5"/>
+        <rect x="20" y="170" width="280" height="34" fill="#d8d0e6" stroke="#292832" stroke-width="1.5"/>
+        <text class="title" x="34" y="193" font-size="16" fill="#22242b">drafter-a, drafter-b</text>
+        <text x="286" y="192" font-size="10" text-anchor="end" fill="#53765c">NO KEY</text>
+        <text x="34" y="226" font-size="11" fill="#22242b">Drafter @SpaceTake inbox</text>
+        <text x="34" y="244" font-size="11" fill="#80738f">FleetChatModel + TakeLeaseAdvisor</text>
+        <!-- left: billing -->
+        <rect x="26" y="306" width="280" height="96" fill="#292832"/>
+        <rect x="20" y="300" width="280" height="96" fill="#fcfbf7" stroke="#292832" stroke-width="1.5"/>
+        <rect x="20" y="300" width="280" height="34" fill="#d8d0e6" stroke="#292832" stroke-width="1.5"/>
+        <text class="title" x="34" y="323" font-size="16" fill="#22242b">billing-a, billing-b</text>
+        <text x="34" y="356" font-size="11" fill="#22242b">Clerk @OrderedTake billing</text>
+        <text x="34" y="374" font-size="11" fill="#80738f">Raft log: one commit per case</text>
+        <!-- spaces -->
+        <rect x="375" y="24" width="250" height="400" fill="none" stroke="#80738f" stroke-width="1.2" stroke-dasharray="5 4"/>
+        <text x="500" y="16" font-size="11" text-anchor="middle" fill="#80738f">GROUP jev-fleet · six spaces</text>
+        <g font-size="12" fill="#22242b">
+          <rect x="390" y="40" width="220" height="44" fill="#f2e9b8" stroke="#292832" stroke-width="1.5"/><text class="title" x="402" y="67" font-size="14">inbox</text><text x="600" y="67" font-size="10" text-anchor="end" fill="#60616b">tickets, retries</text>
+          <rect x="390" y="102" width="220" height="44" fill="#f2e9b8" stroke="#292832" stroke-width="1.5"/><text class="title" x="402" y="129" font-size="14">drafts</text><text x="600" y="129" font-size="10" text-anchor="end" fill="#60616b">the judge's cue</text>
+          <rect x="390" y="164" width="220" height="44" fill="#eae5f1" stroke="#292832" stroke-width="1.5"/><text class="title" x="402" y="191" font-size="14">model-requests</text><text x="600" y="191" font-size="10" text-anchor="end" fill="#60616b">prompts</text>
+          <rect x="390" y="226" width="220" height="44" fill="#d7eac1" stroke="#292832" stroke-width="1.5"/><text class="title" x="402" y="253" font-size="14">verdicts</text><text x="600" y="253" font-size="10" text-anchor="end" fill="#60616b">signed ledger</text>
+          <rect x="390" y="288" width="220" height="44" fill="#eae5f1" stroke="#292832" stroke-width="1.5"/><text class="title" x="402" y="315" font-size="14">council</text><text x="600" y="315" font-size="10" text-anchor="end" fill="#60616b">proposals, ballots</text>
+          <rect x="390" y="350" width="220" height="44" fill="#f2e9b8" stroke="#292832" stroke-width="1.5"/><text class="title" x="402" y="377" font-size="14">billing</text><text x="600" y="377" font-size="10" text-anchor="end" fill="#60616b">ordered takes</text>
+        </g>
+        <!-- right: model server -->
+        <rect x="706" y="46" width="274" height="80" fill="#292832"/>
+        <rect x="700" y="40" width="274" height="80" fill="#fcfbf7" stroke="#292832" stroke-width="1.5"/>
+        <rect x="700" y="40" width="274" height="34" fill="#adf2dc" stroke="#292832" stroke-width="1.5"/>
+        <text class="title" x="714" y="63" font-size="16" fill="#22242b">model-server</text>
+        <text x="960" y="62" font-size="10" text-anchor="end" fill="#22242b">ANTHROPIC KEY</text>
+        <text x="714" y="98" font-size="11" fill="#22242b">ModelServer · claude-haiku-4-5</text>
+        <!-- right: judge-lead -->
+        <rect x="706" y="156" width="274" height="116" fill="#292832"/>
+        <rect x="700" y="150" width="274" height="116" fill="#fcfbf7" stroke="#292832" stroke-width="1.5"/>
+        <rect x="700" y="150" width="274" height="34" fill="#adf2dc" stroke="#292832" stroke-width="1.5"/>
+        <text class="title" x="714" y="173" font-size="16" fill="#22242b">judge-lead</text>
+        <text x="960" y="172" font-size="10" text-anchor="end" fill="#22242b">TYPESAFE KEY</text>
+        <text x="714" y="205" font-size="11" fill="#22242b">Judge @SpaceNotify drafts</text>
+        <text x="724" y="223" font-size="11" fill="#80738f">Noul · Choice · Score · JevJudge</text>
+        <text x="714" y="245" font-size="11" fill="#22242b">Council.Lead @Propose · a councillor</text>
+        <!-- right: judges -->
+        <rect x="706" y="306" width="274" height="80" fill="#292832"/>
+        <rect x="700" y="300" width="274" height="80" fill="#fcfbf7" stroke="#292832" stroke-width="1.5"/>
+        <rect x="700" y="300" width="274" height="34" fill="#adf2dc" stroke="#292832" stroke-width="1.5"/>
+        <text class="title" x="714" y="323" font-size="16" fill="#22242b">judge-b, judge-c</text>
+        <text x="960" y="322" font-size="10" text-anchor="end" fill="#22242b">TYPESAFE KEY</text>
+        <text x="714" y="358" font-size="11" fill="#22242b">Councillor @Ballot council</text>
+        <!-- arrows -->
+        <g stroke="#292832" stroke-width="1.4" fill="none">
+          <line x1="300" y1="80" x2="388" y2="60" marker-end="url(#ah2)"/>
+          <line x1="300" y1="200" x2="388" y2="70" marker-start="url(#ah2)"/>
+          <line x1="300" y1="225" x2="388" y2="128" marker-end="url(#ah2)"/>
+          <line x1="300" y1="245" x2="388" y2="186" marker-end="url(#ah2)" marker-start="url(#ah2)"/>
+          <line x1="612" y1="186" x2="698" y2="86" marker-end="url(#ah2)" marker-start="url(#ah2)"/>
+          <line x1="612" y1="124" x2="698" y2="196" marker-end="url(#ah2)"/>
+          <line x1="698" y1="215" x2="612" y2="248" marker-end="url(#ah2)"/>
+          <line x1="698" y1="250" x2="612" y2="305" marker-end="url(#ah2)"/>
+          <line x1="698" y1="340" x2="612" y2="315" marker-end="url(#ah2)"/>
+          <line x1="698" y1="260" x2="612" y2="366" marker-end="url(#ah2)"/>
+          <line x1="388" y1="372" x2="302" y2="352" marker-end="url(#ah2)"/>
+          <line x1="302" y1="372" x2="388" y2="260" marker-end="url(#ah2)"/>
+          <line x1="388" y1="240" x2="302" y2="118" marker-end="url(#ah2)"/>
+        </g>
+        <text x="500" y="434" font-size="10" fill="#60616b" text-anchor="middle">every arrow is an entry written or taken; no peer calls another directly</text>
+      </svg>
+      <figcaption>FIG. 002 / HOW ENTRIES FLOW BETWEEN THE PEERS AND THE SPACES</figcaption>
+    </figure>
+
+  <!-- step 1-2 -->
+  <div class="split even" style="margin-top:60px">
+    <div class="col-stack">
+      <div class="prose">
+        <p class="sub-kicker">Steps 1 and 2 · a ticket arrives, a drafter takes it</p>
+        <p class="sub-title">Work under a lease</p>
+        <p>The console writes each customer message into <code>inbox</code> as a <code>Ticket</code>. One of the two drafters takes it under a 20-second lease. If that drafter dies, nothing renews the lease, and the ticket goes back to the inbox for the other drafter. The draft it returns is written to <code>drafts</code>.</p>
+      </div>
+      <div class="code"><div class="code-head"><span>JevFleet.java · the console writes a ticket</span><span class="lang">JAVA</span></div><pre><code data-lang="java">public void submit(String ticketId, String customer, String message) {
+    space(Support.INBOX).write(
+            new Ticket(ticketId, customer, message, 1, ""),
+            Lease.of(Duration.ofHours(12)));
+}</code></pre></div>
+    </div>
+    <div class="code"><div class="code-head"><span>Drafter.java</span><span class="lang">JAVA</span></div><pre><code data-lang="java">@SpaceTake(space = Support.INBOX, lease = LEASE_SECONDS + "s",
+        pollTimeout = "300ms", resultSpace = Support.DRAFTS,
+        resultLease = "12h")
+public Draft draft(Ticket ticket) {
+    String reply = chat.prompt().system(SYSTEM).user(prompt(ticket))
+            .call().content();
+    return new Draft(ticket.ticketId(), ticket.customer(),
+            ticket.message(), reply.strip(), ticket.attempt(), name);
+}
+
+static String prompt(Ticket ticket) {
+    String prompt = "Customer " + ticket.customer() + " wrote: "
+            + ticket.message();
+    if (ticket.attempt() &gt; 1) {
+        prompt += "\n\nA reviewer rejected the previous draft. Feedback: "
+                + ticket.feedback()
+                + "\nWrite a new reply that fixes this.";
+    }
+    return prompt;
+}</code></pre></div>
+  </div>
+
+  <!-- step 3 -->
+  <div class="split" style="margin-top:60px">
+    <div class="col-stack">
+      <div class="prose">
+        <p class="sub-kicker">Step 3 · the model call crosses the fleet</p>
+        <p class="sub-title">One peer holds the key</p>
+        <p>The drafter's <code>ChatClient</code> runs on <code>FleetChatModel</code>, which writes the prompt into <code>model-requests</code>. The model-server peer takes it, calls Claude Haiku, and writes the answer back. The drafter accepts an answer only from the peer the <code>model-serve</code> grant names.</p>
+        <p>The launcher decides which peers get the live profiles, and with them the keys.</p>
+      </div>
+      <div class="code"><div class="code-head"><span>JevFleet.java · which peer gets which key</span><span class="lang">JAVA</span></div><pre><code data-lang="java">switch (name) {
+    case "model-server" -&gt; {
+        profiles.add("model-server");
+        if (haikuLive) {
+            profiles.add("haiku-live");           // the Anthropic key
+        }
+    }
+    case "drafter-a", "drafter-b" -&gt; profiles.add("drafter");
+    case "judge-lead", "judge-b", "judge-c" -&gt; {
+        if (jevLive) {
+            profiles.add("jev-live");             // the TypeSafe key
+        }
+    }
+    case "console" -&gt; profiles.add("console");
+    default -&gt; { }
+}</code></pre></div>
+    </div>
+    <div class="code"><div class="code-head"><span>application.yml · the profiles</span><span class="lang">YAML</span></div><pre><code data-lang="yaml">spring:
+  config:
+    activate:
+      on-profile: model-server
+agentspaces:
+  springai:
+    model-server:
+      enabled: true
+      models: ["${example.haiku-model}"]   # claude-haiku-4-5-20251001
+      lease: 2m
+---
+spring:
+  config:
+    activate:
+      on-profile: haiku-live
+  ai:
+    model:
+      chat: anthropic
+    anthropic:
+      api-key: ${ANTHROPIC_API_KEY}
+      chat:
+        model: ${example.haiku-model}
+        max-tokens: 400
+---
+spring:
+  config:
+    activate:
+      on-profile: drafter
+agentspaces:
+  springai:
+    model-client:
+      enabled: true
+      model: ${example.haiku-model}
+      timeout: 15s        # shorter than the drafter's 20 s take
+---
+spring:
+  config:
+    activate:
+      on-profile: jev-live
+  ai:
+    typesafe:
+      api-key: ${TYPESAFE_API_KEY}</code></pre></div>
+  </div>
+
+  <!-- step 4 -->
+  <div class="split even" style="margin-top:60px">
+    <div class="col-stack">
+      <div class="prose">
+        <p class="sub-kicker">Step 4 · Jev answers typed questions</p>
+        <p class="sub-title">Tzolov's judge, unchanged</p>
+        <p>For each draft, the judge makes two System One requests:</p>
+        <ul>
+          <li>the post's three triage questions about the customer's message;</li>
+          <li>a <code>JevJudge</code> verdict on the reply, from three criteria with thresholds.</li>
+        </ul>
+        <p>Each answer is typed and carries its confidence, so there is no number to parse out of text.</p>
+      </div>
+      <div class="code"><div class="code-head"><span>Judge.java · the triage questions</span><span class="lang">JAVA</span></div><pre><code data-lang="java">Map&lt;String, Question&gt; questions = new LinkedHashMap&lt;&gt;();
+questions.put("is_urgent", Noul.of("Does this message convey urgency?"));
+questions.put("department", Choice.builder()
+        .instructions("Which team should handle this?")
+        .option("billing", "Payments, invoicing, refunds, charges")
+        .option("technical", "Bugs, outages, integrations")
+        .option("sales", "Pricing, upgrades, new accounts")
+        .build());
+questions.put("frustration", Score.of("How frustrated is the customer?",
+        "Calm", "Frustrated", "Very angry"));</code></pre></div>
+    </div>
+    <div class="col-stack">
+      <div class="code"><div class="code-head"><span>Judge.java · the verdict's criteria</span><span class="lang">JAVA</span></div><pre><code data-lang="java">this.judge = JevJudge.builder(jev)
+        .noul("addresses_issue", Noul.of(
+                "Does the answer address the specific problem "
+                        + "the customer raised?"), 0.7)
+        .noul("no_unconfirmed_promise", Noul.of(
+                "Does the answer avoid promising a specific outcome "
+                        + "the company has not confirmed?"), 0.7)
+        .score("tone", Score.of("What is the tone of the answer?",
+                "Curt", "Neutral", "Courteous"), 1.0)
+        .build();</code></pre></div>
+      <div class="term"><div class="term-head">what Jev said about two of Haiku's first drafts (run B)</div><pre>T-1 attempt 1  FAILED
+  no_unconfirmed_promise: scored 0.28, needs at least 0.70
+T-3 attempt 1  FAILED
+  addresses_issue: scored 0.42, needs at least 0.70</pre></div>
+    </div>
+  </div>
+
+  <!-- step 5 -->
+  <div class="split" style="margin-top:60px">
+    <div class="prose">
+      <p class="sub-kicker">Step 5 · the verdict becomes entries</p>
+      <p class="sub-title">The retry is an entry, not a loop</p>
+      <p>The judge reacts to each draft with <code>@SpaceNotify</code> and returns several entries at once:</p>
+      <ul>
+        <li>the judgment and a quality sample, always;</li>
+        <li>an escalation for a very angry customer;</li>
+        <li>for a pass, the reply, plus a billing case for billing tickets;</li>
+        <li>for a fail, a new ticket carrying the judge's feedback, which any drafter may take;</li>
+        <li>after the second failed attempt, a give-up record.</li>
+      </ul>
+      <p>This replaces <code>JevSelfRefineAdvisor</code>. The feedback text is the same, but the retry no longer depends on one process staying alive.</p>
+    </div>
+    <div class="code"><div class="code-head"><span>Judge.java · abridged</span><span class="lang">JAVA</span></div><pre><code data-lang="java">@SpaceNotify(space = Support.DRAFTS, lease = "12h",
+        resultSpace = Support.VERDICTS, resultLease = "24h",
+        produces = {Judgment.class, QualitySample.class, Reply.class,
+                Escalation.class, GaveUp.class})
+public Entries judge(Draft draft) {
+    SystemOneResponse answers = jev.systemOne(draft.message(), TRIAGE);
+    JevVerdict verdict = judge.judge(draft.message(), draft.reply());
+    // ... the judgment and the quality sample go on the ledger ...
+    if (frustration &gt;= Support.VERY_ANGRY) {
+        ledger.add(new Escalation(draft.ticketId(), draft.customer(),
+                draft.message(), frustration));
+    }
+    if (verdict.passed()) {
+        ledger.add(new Reply(draft.ticketId(), draft.customer(),
+                draft.reply(), draft.attempt(), department));
+        if ("billing".equals(department)) {
+            billing.write(new BillingCase(...),
+                    Lease.of(Duration.ofHours(12)));
+        }
+    } else if (draft.attempt() &lt; Support.MAX_ATTEMPTS) {
+        // The retry is an entry: any drafter may take it.
+        inbox.write(new Ticket(draft.ticketId(), draft.customer(),
+                draft.message(), draft.attempt() + 1, verdict.feedback()),
+                Lease.of(Duration.ofHours(12)));
+    } else {
+        ledger.add(new GaveUp(draft.ticketId(), draft.customer(),
+                draft.attempt(), verdict.feedback()));
+    }
+    return Entries.of(ledger);
+}</code></pre></div>
+  </div>
+
+  <!-- steps 6-7 -->
+  <div class="split even" style="margin-top:60px">
+    <div class="col-stack">
+      <div class="prose">
+        <p class="sub-kicker">Step 6 · billing commits once</p>
+        <p class="sub-title">Two clerks, one commit</p>
+        <p>Both clerks take billing cases through the space's Raft-ordered log. Each case commits once, so exactly one clerk opens the refund review, and the receipt records the commit index.</p>
+      </div>
+      <div class="code"><div class="code-head"><span>Billing.java</span><span class="lang">JAVA</span></div><pre><code data-lang="java">@OrderedTake(space = Support.BILLING, lease = "30s",
+        pollTimeout = "1s", resultSpace = Support.VERDICTS,
+        resultLease = "24h")
+public BillingReceipt settle(BillingCase billingCase) {
+    return new BillingReceipt(billingCase.ticketId(),
+            "refund review opened for " + billingCase.customer(),
+            name, desk.raft().commitIndex());
+}</code></pre></div>
+    </div>
+    <div class="col-stack">
+      <div class="prose">
+        <p class="sub-kicker">Step 7 · the council votes</p>
+        <p class="sub-title">Three concerns, three ballots</p>
+        <p>The lead opens a vote with a quorum of three. Each councillor holds one concern and asks Jev one yes/no question about the customer's message, then casts a signed ballot.</p>
+      </div>
+      <div class="code"><div class="code-head"><span>Council.java · abridged</span><span class="lang">JAVA</span></div><pre><code data-lang="java">public enum Concern {
+    RETENTION("retention", "Is the customer threatening to leave, "
+            + "cancel, or dispute a charge?"),
+    PERSON("asks_for_person",
+            "Is the customer asking for a person, or complaining that "
+                    + "nobody has answered?"),
+    RISK("risk", "Does the message mention legal action, a bank dispute, "
+            + "or harm?");
+    // ...
+}
+
+@Ballot(space = Support.COUNCIL, prefix = PREFIX, lease = "12h")
+public String vote(VoteCapability.Proposal proposal) {
+    // ... read the escalation from verdicts ...
+    double truth = jev.systemOne(escalation.message(),
+                    Map.of(concern.question, Noul.of(concern.text)))
+            .noulValue(concern.question);
+    return truth &gt;= 0.5 ? "human" : "bot";
+}</code></pre></div>
+    </div>
+  </div>
+
+  <!-- step 8 -->
+  <div class="split" style="margin-top:60px">
+    <div class="prose">
+      <p class="sub-kicker">Step 8 · quality keeps a running score</p>
+      <p class="sub-title">A reduce, not a report job</p>
+      <p>Each judgment writes a quality sample. A <code>@SpaceReduce</code> on the console folds the samples into one accumulator per department: how many were judged, how many passed, and the frustration so far. A new sample updates the score within the lease, and nothing recomputes it from scratch.</p>
+    </div>
+    <div class="code"><div class="code-head"><span>Quality.java</span><span class="lang">JAVA</span></div><pre><code data-lang="java">@SpaceReduce(space = Support.VERDICTS, name = NAME, key = "department",
+        lease = "30s", accumulatorLease = "7d")
+public DepartmentQuality score(DepartmentQuality current,
+                               QualitySample sample) {
+    DepartmentQuality soFar = current != null ? current
+            : new DepartmentQuality(sample.department(), 0, 0, 0.0);
+    return new DepartmentQuality(soFar.department(), soFar.judged() + 1,
+            soFar.passed() + (sample.passed() ? 1 : 0),
+            soFar.frustrationSum() + sample.frustration());
+}</code></pre></div>
+  </div>
+</div></section>
+
+<!-- ============================================================ 02: WHAT RAN -->
+<section class="band green" id="ran"><div class="wrap">
+  <div class="detail-head"><span class="num">02</span><h2>What ran, and what it showed</h2></div>
+
+  <div class="split">
+    <div class="prose">
+      <p>Four runs on AgentSpaces 0.7.0, all with the same three customers:</p>
+      <ul>
+        <li><strong>T-1, Dana:</strong> charged twice for one order, wants the duplicate refunded.</li>
+        <li><strong>T-2, Luis:</strong> a webhook integration stopped firing after last night's update.</li>
+        <li><strong>T-3, Priya:</strong> third message with no answer; she is cancelling and disputing the charge with her bank.</li>
+      </ul>
+      <p>The keyless runs use two fixtures:</p>
+      <ul>
+        <li><strong>A scripted Haiku</strong> (a Spring AI <code>ChatModel</code>) that writes a vague first draft for T-1 on purpose, so the retry path runs.</li>
+        <li><strong>A keyword Jev</strong> that replaces only the HTTP call. The real <code>TypeSafeClient</code> and <code>JevJudge</code> run on top of it.</li>
+      </ul>
+      <p>The fully live runs use the real models, each key set only on the peers that use it.</p>
+    </div>
+    <div class="code"><div class="code-head"><span>terminal</span><span class="lang">BASH</span></div><pre><code data-lang="bash"># the fleet test: nine peers, a killed drafter, the lease lapse
+mvn -q verify
+
+# the demo on the fixtures: three tickets, the signed ledger, the timings
+mvn -q compile exec:java
+
+# fully live: Haiku on the model server, Jev on the judges
+ANTHROPIC_API_KEY=... TYPESAFE_API_KEY=... mvn -q compile exec:java</code></pre></div>
+  </div>
+
+  <div class="table-scroll" style="margin-top:44px">
+    <table class="score mono-cells">
+      <caption>Table 1 · The four runs (Apple M5 laptop, JDK 25, load average about 3; dependencies from Maven Central)</caption>
+      <thead><tr><th>Measure</th><th>Fleet test (fixtures)</th><th>Demo (fixtures)</th><th>Fully live, run A</th><th>Fully live, run B</th></tr></thead>
+      <tbody>
+        <tr><td>Nine peers started</td><td>1.8 s</td><td>1.5 s</td><td>1.8 s</td><td>1.7 s</td></tr>
+        <tr><td>T-1 settled</td><td>–</td><td>2.3 s · reply, attempt 2</td><td>5.5 s · given up</td><td>5.2 s · reply, attempt 2</td></tr>
+        <tr><td>T-2 settled</td><td>0.92 s · inbox to reply</td><td>1.3 s · reply</td><td>3.1 s · reply</td><td>4.7 s · reply</td></tr>
+        <tr><td>T-3 settled</td><td>–</td><td>2.4 s · receipt</td><td>7.8 s · given up</td><td>6.7 s · receipt, attempt 2</td></tr>
+        <tr><td>Model requests</td><td>4</td><td>4</td><td>5</td><td>5</td></tr>
+        <tr><td>Jev requests</td><td>11</td><td>11</td><td>not counted</td><td>not counted</td></tr>
+        <tr><td>Whole run</td><td>33.2 s · includes the 20 s lease lapse</td><td>10.1 s</td><td>14.6 s</td><td>13.5 s</td></tr>
+        <tr><td>Signed ledger lines</td><td>12</td><td>12</td><td>11</td><td>13</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div style="margin-top:48px">
+    <p class="sub-kicker">Figure 1 · Seconds from submission to each ticket's outcome</p>
+    <p class="prose" style="margin:0 0 18px">The three tickets go in together. A ticket settles when its outcome is written: an approved reply (for T-3 a billing receipt), or the judge giving up after two drafts. Hover or tab to a bar for its value.</p>
+    <div data-chart="chart-settle"></div>
+    <details class="data">
+      <summary>Show Figure 1 as a table</summary>
+      <div class="table-scroll">
+        <table class="score plain mono-cells">
+          <thead><tr><th>Ticket</th><th>Demo, fixtures</th><th>Fully live, run A</th><th>Fully live, run B</th></tr></thead>
+          <tbody>
+            <tr><td>T-1</td><td>2.3 s (reply, attempt 2)</td><td>5.5 s (given up)</td><td>5.2 s (reply, attempt 2)</td></tr>
+            <tr><td>T-2</td><td>1.3 s (reply)</td><td>3.1 s (reply)</td><td>4.7 s (reply)</td></tr>
+            <tr><td>T-3</td><td>2.4 s (billing receipt)</td><td>7.8 s (given up)</td><td>6.7 s (receipt, attempt 2)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+
+  <div class="split" style="margin-top:56px">
+    <div class="prose">
+      <p class="sub-kicker">What the fully live runs show</p>
+      <ul>
+        <li><strong>The retry does what the advisor did.</strong> In run B, Jev failed two first drafts and said why. Each retry carried that feedback into Haiku's next prompt, and both second drafts passed. Both billing cases then committed once.</li>
+        <li><strong>The same desk can end differently.</strong> In run A, a minute earlier, Jev failed both drafts for both billing tickets, so the fleet gave T-1 and T-3 up and only T-2 got a reply. Haiku's drafts change from run to run, and Jev judges each one on its own. Either way, every ticket ended in a recorded outcome.</li>
+        <li><strong>Jev reads the customer, not keywords.</strong> It rated Dana's double charge “Calm” with urgency 0.37–0.39, and Priya “Very angry” at 1.8. The keyword fixture calls both urgent. In every run, the council sent Priya to a person 3–0.</li>
+        <li><strong>The fleet costs little.</strong> With real models every ticket settled within 7.8 s, and the whole run took 13.5–14.6 s, against 10.1 s on the fixtures. On the fixtures, where the models answer at once, the same path through the fleet took 1.3–2.4 s per ticket, so most of the live time is the model calls themselves.</li>
+      </ul>
+    </div>
+    <div class="term"><div class="term-head">ledger · fully live run B (abridged)</div><pre>judgment  T-1 attempt 1: billing (1.00), Calm, FAILED
+  (no_unconfirmed_promise: scored 0.28, needs at least 0.70)
+judgment  T-1 attempt 2: billing (1.00), Calm, <span class="ok">PASSED</span>
+judgment  T-2 attempt 1: technical (1.00), Frustrated, <span class="ok">PASSED</span>
+judgment  T-3 attempt 1: billing (1.00), Very angry, FAILED
+  (addresses_issue: scored 0.42, needs at least 0.70)
+judgment  T-3 attempt 2: billing (1.00), Very angry, <span class="ok">PASSED</span>
+reply     T-1 attempt 2 to billing: I sincerely apologize for
+          the duplicate charge on your order ...
+council   T-3: <span class="ok">human {human=3, bot=0}</span>
+receipt   T-1: refund review opened for Dana by billing-a at commit 1
+receipt   T-3: refund review opened for Priya by billing-a at commit 3
+quality   billing: 4 judged, 2 passed
+quality   technical: 1 judged, 1 passed
+<span class="dim">every line signed by its agent (AGENT_ATTESTED)</span></pre></div>
+  </div>
+
+  <div class="split even" style="margin-top:48px">
+    <div class="box"><span class="k">How the runs were checked</span><h4>Tests on fixtures, live runs opt-in</h4>
+      <ul class="tight">
+        <li><b>The fleet test</b> (<code>JevFleetTest</code>, 1/1 pass, 33.3 s) asserts C1 to C7: the retry, the killed drafter's ticket coming back, one billing commit, the council's quorum, which peers hold which model beans, and a signer on every ledger line.</li>
+        <li><b>The release:</b> all five AgentSpaces artifacts the example uses are byte-identical to Maven Central's 0.7.0 (SHA-1 compared).</li>
+        <li><b>The live runs</b> print the same ledger and timings as the demo. Their keys were passed in the environment of the one command and never written to a file.</li>
+      </ul>
+    </div>
+    <div class="box lav"><span class="k">Limits of this evidence</span><h4>Read it as a demonstration</h4>
+      <ul class="tight">
+        <li>Two fully live runs and three tickets. They disagreed on both billing tickets, so a pass rate needs many more runs.</li>
+        <li>Crash recovery (C3) was run on the fixtures only. A live run doesn't kill a drafter.</li>
+        <li>The demo doesn't count Jev's requests on the live path.</li>
+        <li>Claude Haiku 4.5 is this example's choice of drafting model. The post leaves the chat model to the reader.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="memo-row left"><div class="memo tilt-l"><small>OVERHEARD IN ROOM 01</small>“The judge said no, and told the drafter why. The drafter listened.”</div></div>
+</div></section>
+
+<!-- ============================================================ DETAIL 03: OPEN SOURCE AND EVOLUTION -->
+<section class="band dark" id="evolution"><div class="wrap">
+  <div class="detail-head" style="border-color:#4d4b5b"><span class="num" style="color:#82dbb5">03</span><h2>An open-source baseline.<br><span style="color:#b5a5ca">Evolution makes it governed.</span></h2></div>
+
+  <div class="approach-grid" style="margin-top:10px">
+    <div>
+      <div class="eyebrow">What anyone can build today</div>
+      <p style="font-size:16.5px;line-height:1.7;max-width:640px">Everything in this example is Apache 2 open source:</p>
+      <ul style="font-size:16px;line-height:1.7;max-width:640px;padding-left:20px">
+        <li><b>The fleet:</b> AgentSpaces 0.7.0, with spaces, leases, the ordered log, votes, reduces and per-agent signatures.</li>
+        <li><b>The model service:</b> the Spring AI integration, with <code class="inline">FleetChatModel</code>, <code class="inline">ModelServer</code>, <code class="inline">TakeLeaseAdvisor</code> and the <code class="inline">model-serve</code> grant.</li>
+        <li><b>The judge:</b> Tzolov's <code class="inline">JevJudge</code>, unchanged.</li>
+      </ul>
+      <p style="font-size:16.5px;line-height:1.7;max-width:640px">That's enough to keep keys on one peer, judge every draft with typed questions, retry without a loop, commit billing once, and vote on escalation.</p>
+      <p style="font-size:16.5px;line-height:1.7;max-width:640px">The baseline stops where the example's own code stops:</p>
+      <ul style="font-size:16px;line-height:1.7;max-width:640px;padding-left:20px">
+        <li>The model server forwards every request, with no budget, routing or content check.</li>
+        <li>The council's “human” vote is a record, and nobody is paged.</li>
+        <li>The quality scores live in a reduce that someone has to read.</li>
+      </ul>
+      <p style="font-size:16.5px;line-height:1.7;max-width:640px">Bad Monkey <b>Evolution</b> is the platform layer for those gaps.</p>
+    </div>
+    <div class="pillars">
+      <div class="pillar"><span class="pillar-index">01 /</span><div><strong>A model gateway, not just a model server.</strong><small>One peer per group takes every model request. It applies the prompt guardrails, a dedup window, the group's routing policy and budgets, calls the provider or forwards to a model server, and checks the completion. It records each decision and its usage.</small></div></div>
+      <div class="pillar"><span class="pillar-index">02 /</span><div><strong>Keys in a vault, models as governed cards.</strong><small>The console's Model Market reads a credentials file once at start and keeps the key in its vault. Model cards move through draft, review, approved, admitted and retired. Routing fails closed: no rule that allows a request means a refusal.</small></div></div>
+      <div class="pillar"><span class="pillar-index">03 /</span><div><strong>“A person takes over” reaches a person.</strong><small>A HITL desk serves desks of people. An agent asks a desk, and the decision comes back as the ask's signed result. Each desk has deciders, a quorum, a decide-within time (4 h by default) and an on-timeout rule, plus waiting and overdue findings.</small></div></div>
+      <div class="pillar"><span class="pillar-index">04 /</span><div><strong>Juries of models and people.</strong><small>A juried rule opens a vote. Model-backed reviewers ask the gateway under a budget scope, people vote through a confirmation, and a ballot whose evidence names none of the motion's entries is excluded.</small></div></div>
+    </div>
+  </div>
+
+  <div class="table-scroll" style="margin-top:56px">
+    <table class="score">
+      <caption style="color:#b5a5ca">Table 3 · What this example builds by hand, and what Evolution covers</caption>
+      <thead><tr><th>Concern</th><th>Open-source baseline (this example)</th><th>Bad Monkey Evolution</th></tr></thead>
+      <tbody>
+        <tr><td>Model keys</td><td>One <code>model-server</code> peer holds the Anthropic key, and a grant names it as the only trusted server</td><td>A model gateway per group. Keys go into the console's vault, read once at start</td></tr>
+        <tr><td>Which model, at what cost</td><td>One model, pinned in <code>application.yml</code></td><td>A routing policy per group (preferred, fallback, forbid, price caps), budgets, and usage records</td></tr>
+        <tr><td>What a model may see and say</td><td>Nothing checks prompts or completions</td><td>Guardrail checks on every prompt and completion at the gateway</td></tr>
+        <tr><td>Judging a draft</td><td><code>JevJudge</code> on the judge peer; the verdict is a signed entry</td><td>The same, plus juries of model-backed reviewers and people for rules that need one</td></tr>
+        <tr><td>Handing off to a person</td><td>A 3–0 council vote, recorded on the ledger</td><td>A HITL desk: the ask waits for a decider, with a quorum, a deadline, a timeout rule and overdue findings</td></tr>
+        <tr><td>Watching quality</td><td>A <code>@SpaceReduce</code> per department, printed by the demo</td><td>Desk reports, audit rows and findings the console delivers</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p style="margin-top:22px;font-size:14px;color:#b5a5ca;max-width:780px">This example ran on the open-source baseline only. Table 3 maps what it builds by hand to the Evolution features that cover the same ground. It isn't a record of running this example on Evolution.</p>
+</div></section>
+
+<!-- ============================================================ CTA -->
+<section class="cta">
+  <div class="wrap cta-grid">
+    <div><div class="eyebrow">Run it yourself</div><h2>Nine peers, one YAML, no key needed.</h2><p>The fixtures run the whole desk offline in about 10 seconds. Add an Anthropic key and Haiku drafts the replies; add a TypeSafe key and Jev judges them. For the ideas behind the judge, read Christian Tzolov's Spring AI post.</p></div>
+    <div class="cta-actions">
+      <a class="button" href="https://spring.io/blog/2026/09/21/spring-ai-typesafe-structured-judgment" target="_blank" rel="noopener">THE SPRING AI POST ↗</a>
+      <a class="button light" href="https://github.com/badmonkeyai/agentspaces-example-apps/blob/main/agentspaces-springai-jev-eg/README.md">READ THE README ↗</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand">
+      <img src="../svg/bm-logo.svg" alt="" width="36" height="36">
+      <div><strong>Bad Monkey</strong><br><small>© 2026 Bad Monkey, Inc. · Report on <a href="https://github.com/badmonkeyai/agentspaces-example-apps/tree/main/agentspaces-springai-jev-eg">agentspaces-example-apps/agentspaces-springai-jev-eg</a></small></div>
+    </div>
+    <div class="footer-links">
+      <a href="../index.html">All reports</a><a href="#intro">What we tested</a><a href="#summary">Summary</a><a href="#process">The process</a><a href="#ran">What ran</a>
+      <a href="https://spring.io/blog/2026/09/21/spring-ai-typesafe-structured-judgment" target="_blank" rel="noopener">Tzolov's post ↗</a>
+      <a href="https://github.com/badmonkeyai" target="_blank" rel="noopener">GitHub ↗</a>
+    </div>
+  </div>
+</footer>
+
+<script type="application/json" id="chart-settle">
+{
+  "kind": "grouped",
+  "unit": "s",
+  "title": "Seconds from submission to the ticket's outcome",
+  "subtitle": "One demo run on the fixtures and two fully live runs; the three tickets go in together",
+  "series": [
+    { "name": "demo on the fixtures", "color": "#2f8a5c" },
+    { "name": "fully live, run A", "color": "#8a4fc9" },
+    { "name": "fully live, run B", "color": "#c2571a" }
+  ],
+  "groups": [
+    { "label": "T-1", "values": [ { "v": 2.3, "note": "reply, attempt 2" }, { "v": 5.5, "note": "given up" }, { "v": 5.2, "note": "reply, attempt 2" } ] },
+    { "label": "T-2", "values": [ { "v": 1.3, "note": "reply" }, { "v": 3.1, "note": "reply" }, { "v": 4.7, "note": "reply" } ] },
+    { "label": "T-3", "values": [ { "v": 2.4, "note": "billing receipt" }, { "v": 7.8, "note": "given up" }, { "v": 6.7, "note": "receipt, attempt 2" } ] }
+  ]
+}
+</script>
+<script src="../js/highlight.js"></script>
+<script src="../js/charts.js"></script>
+</body>
+</html>

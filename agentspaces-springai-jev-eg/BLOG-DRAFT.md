@@ -12,7 +12,7 @@ state on a rubric, and every answer carries a confidence. The post wraps those p
 This post keeps the judge and moves everything around it. The questions stay typed. The model
 that drafts, the model that judges, the retry, the routing, and the audit trail now run on
 several small Spring Boot peers that share one tuple space, with [AgentSpaces](https://github.com/badmonkeyai/AgentSpaces)
-0.5.0 as the fabric. The example is `agentspaces-springai-jev-eg` in the
+0.7.0 as the fabric. The example is `agentspaces-springai-jev-eg` in the
 [agentspaces-example-apps](https://github.com/badmonkeyai/agentspaces-example-apps) repository; every code block below is cut from it, with the file named. It runs with no keys
 on two fixtures, and with `ANTHROPIC_API_KEY` and `TYPESAFE_API_KEY` set it runs live.
 
@@ -294,5 +294,5 @@ the README maps each requirement to what it asserts.
 
 - The original post: [Spring AI and TypeSafe Jev: Fast, Cheap, Structured Decisions](https://spring.io/blog/2026/09/21/spring-ai-typesafe-structured-judgment)
 - [spring-ai-typesafe](https://github.com/spring-ai-community/spring-ai-typesafe) and its [reference documentation](https://spring-ai-community.github.io/spring-ai-typesafe/latest/)
-- [AgentSpaces](https://github.com/badmonkeyai/AgentSpaces), [RELEASES.md](https://github.com/badmonkeyai/AgentSpaces/blob/main/RELEASES.md) for 0.5.0, and the [`agentspaces-springai`](https://github.com/badmonkeyai/AgentSpaces/tree/main/agentspaces-springai) library
+- [AgentSpaces](https://github.com/badmonkeyai/AgentSpaces), [RELEASES.md](https://github.com/badmonkeyai/AgentSpaces/blob/main/RELEASES.md) for 0.7.0, and the [`agentspaces-springai`](https://github.com/badmonkeyai/AgentSpaces/tree/main/agentspaces-springai) library
 - This example: [`agentspaces-springai-jev-eg`](https://github.com/badmonkeyai/agentspaces-example-apps/tree/main/agentspaces-springai-jev-eg)

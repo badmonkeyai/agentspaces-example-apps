@@ -97,8 +97,86 @@
     host.appendChild(svg);
   }
 
+  /*
+   * Grouped horizontal bars: one group per category, one bar per series, a shared axis, the
+   * value (and an optional note) at each bar's tip, a legend above. Data:
+   * { kind: "grouped", unit: "s", title, subtitle, series: [{name, color}], groups: [{label, values: [{v, note}]}] }
+   */
+  function renderGrouped(host, data) {
+    var series = data.series, groups = data.groups, unit = data.unit || '';
+    var GW = 640, GL = 64, GX0 = 70, BAR_H = 16, GAP = 4, GROUP_GAP = 18, TOPG = 6;
+    var max = 0;
+    groups.forEach(function (g) { g.values.forEach(function (x) { max = Math.max(max, x.v); }); });
+    var axisMax = Math.ceil(max / 2) * 2 || 1;
+    var scale = (GW - GX0 - 150) / axisMax;
+    var groupH = series.length * BAR_H + (series.length - 1) * GAP;
+    var height = TOPG + groups.length * groupH + (groups.length - 1) * GROUP_GAP + 26;
+
+    var legend = document.createElement('div');
+    legend.className = 'chart-legend';
+    series.forEach(function (sr) {
+      var sp = document.createElement('span');
+      var i = document.createElement('i');
+      i.style.background = sr.color;
+      sp.appendChild(i);
+      sp.appendChild(document.createTextNode(sr.name));
+      legend.appendChild(sp);
+    });
+    var card = document.createElement('div');
+    card.className = 'chart-card';
+    card.style.maxWidth = '860px';   // the SVG scales with its card; past this its text grows too large
+    if (data.title) {
+      var h = document.createElement('h4');
+      h.textContent = data.title;
+      card.appendChild(h);
+    }
+    if (data.subtitle) {
+      var q = document.createElement('p');
+      q.className = 'q';
+      q.style.minHeight = '0';
+      q.textContent = data.subtitle;
+      card.appendChild(q);
+    }
+    var svg = el('svg', { viewBox: '0 0 ' + GW + ' ' + height, role: 'img', 'aria-label': data.title || 'chart' });
+    var plotBottom = height - 22;
+    for (var t = 0; t <= axisMax; t += 2) {
+      var x = GX0 + t * scale;
+      svg.appendChild(el('line', { x1: x, x2: x, y1: TOPG - 4, y2: plotBottom, stroke: '#e1dde4', 'stroke-width': 1 }));
+      svg.appendChild(el('text', { x: x, y: plotBottom + 14, 'font-size': 9.5, 'text-anchor': 'middle', fill: '#6c6a74' },
+        t + (t === axisMax ? ' ' + unit : '')));
+    }
+    groups.forEach(function (g, gi) {
+      var y0 = TOPG + gi * (groupH + GROUP_GAP);
+      svg.appendChild(el('text', { x: GL, y: y0 + groupH / 2 + 4, 'font-size': 11, 'font-weight': 700,
+        'text-anchor': 'end' }, g.label));
+      g.values.forEach(function (val, si) {
+        var y = y0 + si * (BAR_H + GAP);
+        var w = Math.max(2, val.v * scale);
+        var text = g.label + ' · ' + series[si].name + ' · ' + val.v.toFixed(1) + ' ' + unit + (val.note ? ' · ' + val.note : '');
+        var bar = el('g', { class: 'bar', tabindex: 0 });
+        bar.setAttribute('aria-label', text);
+        bar.appendChild(el('path', { class: 'mark', d: barPath(GX0, y, w, BAR_H), fill: series[si].color }));
+        bar.appendChild(el('rect', { x: 0, y: y - 2, width: GW, height: BAR_H + 4, fill: 'transparent' }));
+        bar.appendChild(el('text', { x: GX0 + w + 5, y: y + BAR_H / 2 + 3.5, 'font-size': 10, stroke: '#fcfbf7',
+          'stroke-width': 3, 'paint-order': 'stroke' }, val.v.toFixed(1) + ' ' + unit + (val.note ? '  ' + val.note : '')));
+        bar.addEventListener('mousemove', function (e) { showTip(e, text); });
+        bar.addEventListener('mouseleave', hideTip);
+        bar.addEventListener('focus', function (e) { showTip(e, text); });
+        bar.addEventListener('blur', hideTip);
+        svg.appendChild(bar);
+      });
+    });
+    card.appendChild(svg);
+    host.appendChild(legend);
+    host.appendChild(card);
+  }
+
   document.querySelectorAll('[data-chart]').forEach(function (host) {
     var data = JSON.parse(document.getElementById(host.getAttribute('data-chart')).textContent);
+    if (data.kind === 'grouped') {
+      renderGrouped(host, data);
+      return;
+    }
     var cutoff = data.cutoff;
     var grid = document.createElement('div');
     grid.className = 'charts';

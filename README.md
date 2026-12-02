@@ -19,7 +19,7 @@ A nurse, two schedulers, and two vets coordinate only through one shared space, 
 - Four **teaching fleets**, read in order, each adding one idea: petclinic (choreography), code (auctions), audit (signed quorum votes), intake (evidence as ballots).
 - Five **showcase apps** on real model frameworks and runtimes: opscenter, agentspaces-springai-jev-eg, superfriends, browser-council, and decision-rerank.
 - All nine run on a laptop with no API keys: scripted or fixture models stand in for the real ones.
-- [The examples](docs/the-examples.md) describes each one; [experiment reports](https://badmonkeyai.github.io/agentspaces-example-apps/) are published from [`reports/`](reports).
+- [The examples](docs/the-examples.md) describes each one; [experiment reports](https://badmonkeyai.github.io/agentspaces-example-apps/) are published from [`docs/reports/`](docs/reports).
 
 ## Add it to your build
 

@@ -2,6 +2,18 @@
 
 Written for: developers adapting this example to a deployment.
 
+- **The live Haiku path, fixed 2026-12-01.** The pom named `spring-ai-autoconfigure-model-anthropic`,
+  which declares the Anthropic client (`spring-ai-anthropic`) optional, so with
+  `ANTHROPIC_API_KEY` set no `ChatModel` bean existed and the model server refused to start. The
+  pom now uses `spring-ai-starter-model-anthropic`. The demo also waited up to 240 s for T-3's
+  billing receipt even after the judge gave T-3 up; it now waits for whichever outcome comes.
+- **The fixture judge with a live model.** With only `ANTHROPIC_API_KEY` set, the keyword rules of
+  `FixtureJev` judge Haiku's real text. They are built to make the fixture story reproducible,
+  not to judge free text well: a run on 2026-12-01 failed both of Haiku's T-3 drafts and passed a
+  T-2 reply that held a `[support contact]` placeholder. Set `TYPESAFE_API_KEY` for real judgment;
+  the fully live runs of 2026-12-01 are in [the measurements](measurements.md).
+- **The ledger shows why a draft failed.** Since 2026-12-01 a failed judgment's line carries the
+  judge's feedback, the same text the retry ticket carries to the next drafter.
 - The ordered log's member set is fixed and the starter cannot infer it, so `Billing.formDesk`
   registers the coordinator on each billing peer once all peers are up, under the clerk's own
   attested identity, and then binds the clerk. Everything else binds as an ordinary Spring bean.

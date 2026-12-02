@@ -41,7 +41,7 @@ an example into production, or that is unsafe as shipped. For example:
   more authority than the example claims, such as a reranker or guardrail
   example whose stated protection doesn't hold;
 - a dependency with a known vulnerability that a release of the example pins;
-- a page in `reports/` that loads script from a source other than this
+- a page in `docs/reports/` that loads script from a source other than this
   repository.
 
 Out of scope: the fixed demo operator tokens (such as `opscenter-operator`)

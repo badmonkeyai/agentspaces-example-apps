@@ -147,7 +147,7 @@ code.inline,
   white-space: pre
 }
 
-.tok-k { color: #c9b6ec }
+.tok-k { color: #b597f2 }
 .tok-s { color: #82dbb5 }
 .tok-c { color: #8f8a9e; font-style: italic }
 .tok-a { color: #f0c987 }
@@ -419,4 +419,59 @@ details.data[open] summary {
 
 .pillar-index {
   white-space: nowrap
+}
+
+/* a prominent link to a report's source post */
+.source-callout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+  border: 1.5px solid #292832;
+  background: #fcfbf7;
+  box-shadow: 6px 7px 0 #80738f;
+  padding: 22px 26px;
+  margin: 0 0 34px
+}
+
+.source-callout .k {
+  font: 11px var(--mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #80738f
+}
+
+.source-callout h4 {
+  font: 700 22px/1.2 var(--display);
+  letter-spacing: -.03em;
+  margin: 6px 0 8px
+}
+
+.source-callout p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #52515b;
+  max-width: 720px
+}
+
+.source-callout .button {
+  white-space: nowrap
+}
+
+.cta-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 260px
+}
+
+.cta-actions .button {
+  justify-content: center;
+  text-align: center
+}
+
+@media (max-width: 900px) {
+  .source-callout { display: block }
+  .source-callout .button { margin-top: 16px; display: inline-block }
 }

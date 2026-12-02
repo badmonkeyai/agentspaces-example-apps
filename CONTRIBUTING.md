@@ -6,7 +6,7 @@ stays Apache 2.0.
 
 This repository holds standalone example applications built on the released
 AgentSpaces libraries: four teaching fleets, five showcase apps, and the
-experiment reports in `reports/`. The libraries themselves live elsewhere:
+experiment reports in `docs/reports/`. The libraries themselves live elsewhere:
 the coordination fabric in the
 [AgentSpaces core repository](https://github.com/badmonkeyai/AgentSpaces), and
 the framework integrations in their own repositories (for example
@@ -70,9 +70,9 @@ being free.
 
 ## Experiment reports
 
-`reports/` is a static site published to GitHub Pages by
+`docs/reports/` is a static site published to GitHub Pages by
 `.github/workflows/pages.yml`. A report keeps to the Bad Monkey look, with its
-assets inside `reports/`, and states what was measured, how, and how often.
+assets inside `docs/reports/`, and states what was measured, how, and how often.
 Numbers in a report come from a recorded run, not an estimate.
 
 ## Pull requests

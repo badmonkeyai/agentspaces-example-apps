@@ -423,6 +423,15 @@ public final class JevFleet {
     }
 
     /** The first entry of a type for a ticket. */
+    /** The ticket's outcome of this type, or the judge's give-up record if it came first. */
+    private static Optional<Object> outcome(Space space, Class<?> type, String ticketId) {
+        Optional<?> done = first(space, type, ticketId);
+        if (done.isPresent()) {
+            return Optional.of(done.get());
+        }
+        return first(space, Support.GaveUp.class, ticketId).map(Object.class::cast);
+    }
+
     public static <T> Optional<T> first(Space space, Class<T> type, String ticketId) {
         return space.read(Template.of(type).where("ticketId", eq(ticketId)));
     }
@@ -468,21 +477,57 @@ public final class JevFleet {
         Path keystore = Path.of(System.getProperty("java.io.tmpdir"), "agentspaces-jev-model-server");
         System.out.println("\njev fleet: haiku " + (haikuLive ? "live" : "fixture") + ", jev "
                 + (jevLive ? "live" : "fixture") + ", console at http://localhost:7595/");
+        long t0 = System.nanoTime();
         try (Fleet fleet = Fleet.start(ports, keystore, 7595, haikuLive, jevLive, null)) {
+            long startedMillis = (System.nanoTime() - t0) / 1_000_000;
             Thread.sleep(3000);
+            long submitted = System.nanoTime();
             fleet.submit("T-1", "Dana", "My card was charged twice for the same order and I want the duplicate refunded.");
             fleet.submit("T-2", "Luis", "The webhook integration stopped firing after your update last night; our orders are stuck.");
             fleet.submit("T-3", "Priya", "This is the third time I have written and nobody answers. Cancel everything, I am disputing the charge with my bank.");
             Space verdicts = fleet.space(Support.VERDICTS);
-            await(() -> first(verdicts, Support.BillingReceipt.class, "T-3"), Duration.ofSeconds(240));
-            await(() -> first(verdicts, Support.Reply.class, "T-2"), Duration.ofSeconds(60));
-            await(() -> first(verdicts, Support.Reply.class, "T-1"), Duration.ofSeconds(120));
+            // Each ticket ends one of two ways: its outcome (a reply, or for T-3 the billing receipt), or the
+            // judge giving up after its last failed draft. Wait for whichever comes, so a live model whose
+            // drafts keep failing doesn't hold the demo for the whole ceiling.
+            // All three are polled together, so each time is when that ticket settled, not when the demo looked.
+            Map<String, Class<?>> outcomes = new LinkedHashMap<>();
+            outcomes.put("T-1", Support.Reply.class);
+            outcomes.put("T-2", Support.Reply.class);
+            outcomes.put("T-3", Support.BillingReceipt.class);
+            Map<String, Long> settled = new LinkedHashMap<>();
+            long deadline = submitted + Duration.ofSeconds(240).toNanos();
+            while (settled.size() < outcomes.size() && System.nanoTime() < deadline) {
+                for (Map.Entry<String, Class<?>> ticket : outcomes.entrySet()) {
+                    if (!settled.containsKey(ticket.getKey())
+                            && outcome(verdicts, ticket.getValue(), ticket.getKey()).isPresent()) {
+                        settled.put(ticket.getKey(), (System.nanoTime() - submitted) / 1_000_000);
+                    }
+                }
+                Thread.sleep(50);
+            }
             await(() -> quality(verdicts, "billing").filter(q -> q.judged() >= 3), Duration.ofSeconds(60));
             await(() -> quality(verdicts, "technical"), Duration.ofSeconds(60));
             Thread.sleep(2000);
+            long totalMillis = (System.nanoTime() - t0) / 1_000_000;
             System.out.println("\nledger:");
             fleet.ledger().lines().forEach(line -> System.out.println("  " + line));
-            System.out.println();
+            long served = fleet.peer("model-server")
+                    .getBean(ai.badmonkey.agentspaces.springai.model.ModelServer.class).served();
+            long jevCalls = 0;
+            for (String judge : List.of("judge-lead", "judge-b", "judge-c")) {
+                FixtureJev fixture = fleet.peer(judge).getBeanProvider(FixtureJev.class).getIfAvailable();
+                jevCalls += fixture == null ? 0 : fixture.calls();
+            }
+            System.out.printf(java.util.Locale.ROOT, "%nmeasured (haiku %s, jev %s):%n"
+                            + "  fleet of %d peers started in %d ms%n"
+                            + "  tickets settled after submission: T-1 %d ms, T-2 %d ms, T-3 %d ms%n"
+                            + "  model requests served by the model-server: %d%n"
+                            + "  System One requests across the three judge peers: %s%n"
+                            + "  whole run: %d ms%n%n",
+                    haikuLive ? "live" : "fixture", jevLive ? "live" : "fixture", PEERS.size(), startedMillis,
+                    settled.getOrDefault("T-1", -1L), settled.getOrDefault("T-2", -1L),
+                    settled.getOrDefault("T-3", -1L), served,
+                    jevLive ? "not counted (live Jev)" : String.valueOf(jevCalls), totalMillis);
         }
     }
 }

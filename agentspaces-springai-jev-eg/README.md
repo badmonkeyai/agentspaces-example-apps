@@ -8,7 +8,7 @@ You need JDK 21 or newer and Maven; every dependency resolves from Maven Central
 
 ```
 mvn -q verify             # the fleet test: nine peers on free ports, about 35 s on an idle laptop
-mvn -q compile exec:java  # the demo: three tickets, then the signed ledger; exits when done
+mvn -q compile exec:java  # the demo: three tickets, the signed ledger and its timings; exits when done
 ```
 
 The demo binds ports 7711 to 7719 and serves the console on `http://localhost:7595/` while it runs. [Run the fleet](docs/running.md) covers live Claude Haiku and TypeSafe keys and what the fixtures do.
@@ -40,14 +40,15 @@ The example imports the AgentSpaces BOM from Maven Central and pins `agentspaces
 </dependency>
 ```
 
-Spring Boot 4.1.1, Spring AI 2.1.0-RC2 (`spring-ai-client-chat`, `spring-ai-autoconfigure-model-anthropic`), and `org.springaicommunity:spring-ai-starter-typesafe` with `typesafe-spring-ai` 0.1.0. [Key dependencies](docs/dependencies.md) has the version notes.
+Spring Boot 4.1.1, Spring AI 2.1.0-RC2 (`spring-ai-client-chat`, `spring-ai-starter-model-anthropic`), and `org.springaicommunity:spring-ai-starter-typesafe` with `typesafe-spring-ai` 0.1.0. [Key dependencies](docs/dependencies.md) has the version notes.
 
 ## Where to read next
 
 1. **[The developer guide](https://www.badmonkey.ai/agentspaces/developer-guide.html)**: spaces, leases, votes, ordered takes, reduces, and the Spring Boot starter.
 2. **[AgentSpaces](https://github.com/badmonkeyai/AgentSpaces)**: the core libraries, the protocol, and the numbered examples.
 3. **[agentspaces-springai](https://github.com/badmonkeyai/agentspaces-springai)**: `FleetChatModel`, `ModelServer`, and `TakeLeaseAdvisor`, the Spring AI pieces this example runs on.
-4. **[The documents](docs/README.md)**: the fleet, the requirement to test map, the measured numbers, and the notes, one topic per document.
+4. **[The experiment report](https://badmonkeyai.github.io/agentspaces-example-apps/springai-jev/)**: this example on AgentSpaces 0.7.0, keyless and fully live with Claude Haiku and Jev, written up with the numbers.
+5. **[The documents](docs/README.md)**: the fleet, the requirement to test map, the measured numbers, and the notes, one topic per document.
 
 ## License
 

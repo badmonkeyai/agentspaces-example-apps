@@ -1,12 +1,12 @@
-# Publishes reports/ to GitHub Pages. Branch-based Pages can only serve the repository root
-# or /docs, so this workflow uploads reports/ as the site instead.
+# Publishes docs/reports/ to GitHub Pages as the site root, so a report's URL is
+# https://badmonkeyai.github.io/agentspaces-example-apps/<report>/.
 # One-time setup: Settings > Pages > Build and deployment > Source: "GitHub Actions".
 name: Publish reports
 
 on:
   push:
     branches: [main]
-    paths: ['reports/**', '.github/workflows/pages.yml']
+    paths: ['docs/reports/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -29,6 +29,6 @@ jobs:
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:
-          path: reports
+          path: docs/reports
       - id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

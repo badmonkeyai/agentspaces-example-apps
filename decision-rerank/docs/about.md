@@ -30,7 +30,7 @@ reranker runs**:
 The [experiment report](https://badmonkeyai.github.io/agentspaces-example-apps/decision-rerank/)
 covers the same run as a styled page: an executive summary, the results with charts, how
 it works, how we tested it, and where Bad Monkey Evolution takes the guardrails further.
-Its source is [`reports/decision-rerank/`](../../reports/decision-rerank/index.html).
+Its source is [`docs/reports/decision-rerank/`](../../docs/reports/decision-rerank/index.html).
 
 ## Thanks
 
