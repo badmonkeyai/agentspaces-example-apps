@@ -2,9 +2,9 @@
 <!--
   opscenter: an autonomous operations center on AgentSpaces, Spring AI and Embabel.
 
-  A standalone project outside the core reactor. The AgentSpaces 0.7.0 artifacts
+  A standalone project outside the core reactor. The AgentSpaces 0.8.0-SNAPSHOT artifacts
   resolve through the agentspaces-dependencies BOM, and agentspaces-springai at the same
-  version; until 0.7.0 is released both come from ~/.m2 (mvn install in each).
+  version; until 0.8.0 is released both come from ~/.m2 (mvn install in each).
 -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -13,7 +13,7 @@
 
   <groupId>ai.badmonkey.agentspaces.examples</groupId>
   <artifactId>opscenter</artifactId>
-  <version>0.7.0</version>
+  <version>0.8.0-SNAPSHOT</version>
   <packaging>jar</packaging>
   <name>AgentSpaces example: autonomous operations center</name>
   <description>Incidents land on a shared board; triage, asset, remediation, risk-panel and execution agents work them; an operator keeps authority; the consequential step runs exactly once.</description>
@@ -21,7 +21,7 @@
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <agentspaces.version>0.7.0</agentspaces.version>
+    <agentspaces.version>0.8.0-SNAPSHOT</agentspaces.version>
     <spring-ai.version>2.1.0-RC2</spring-ai.version>
     <spring-boot.version>4.1.1</spring-boot.version>
     <embabel-agent.version>1.5.2</embabel-agent.version>

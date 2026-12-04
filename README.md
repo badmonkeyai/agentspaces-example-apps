@@ -1,6 +1,6 @@
 # AgentSpaces Example Apps
 
-Nine standalone example applications from Bad Monkey AI, each a complete fleet of coordinating agents built on the shipped AgentSpaces libraries, with no orchestrator, no broker, and no central queue. They are written for Java developers learning AgentSpaces: each is a self-contained Maven project with a live demo and a flow test over real TCP, so any of them can be lifted into its own repository as-is.
+Ten example projects from Bad Monkey AI: four teaching fleets, five framework showcase apps, and **ScienceLab**, a four-notebook Groovy/Clojure data science tour. They demonstrate coordinating agents on AgentSpaces without a central work queue. The Java fleets are self-contained Maven projects; ScienceLab runs in agentspaces-groovy-console.
 
 ## Quick start: run the first teaching fleet
 
@@ -18,12 +18,25 @@ A nurse, two schedulers, and two vets coordinate only through one shared space, 
 
 - Four **teaching fleets**, read in order, each adding one idea: petclinic (choreography), code (auctions), audit (signed quorum votes), intake (evidence as ballots).
 - Five **showcase apps** on real model frameworks and runtimes: opscenter, agentspaces-springai-jev-eg, superfriends, browser-council, and decision-rerank.
-- All nine run on a laptop with no API keys: scripted or fixture models stand in for the real ones.
+- **[ScienceLab](ScienceLab/)** adds two Groovy and two Clojure notebooks: synthetic data, quality checks, model evaluation, remote inference and a published report.
+- All ten run on a laptop with no API keys. ScienceLab fits its own numerical model; the framework showcases offer scripted or fixture-model paths.
 - [The examples](docs/the-examples.md) describes each one; [experiment reports](https://badmonkeyai.github.io/agentspaces-example-apps/) are published from [`docs/reports/`](docs/reports).
+
+## Try the notebook data science tour
+
+With the current agentspaces-groovy-console built in the sibling checkout:
+
+```sh
+cd ScienceLab
+./run.sh          # open all four notebook tabs
+./run.sh --check  # execute their real TCP flow in four worker JVMs
+```
+
+See [ScienceLab](ScienceLab/README.md) for console prerequisites, run order and the notebook-feature tour.
 
 ## Add it to your build
 
-Every example builds on AgentSpaces 0.7.0 from Maven Central, `groupId` `ai.badmonkey.agentspaces`. The teaching fleets need only the core libraries:
+The original Java teaching examples build on AgentSpaces 0.7.0 from Maven Central, `groupId` `ai.badmonkey.agentspaces`. The teaching fleets need only the core libraries:
 
 ```xml
 <dependency>

@@ -1,0 +1,92 @@
+{
+  "formatVersion": 1,
+  "id": "791c1e46-a9c7-504c-b3b4-2fd0a12dbc2e",
+  "title": "ScienceLab · Groovy · Report desk",
+  "session": {
+    "configRef": "04-report.yaml",
+    "defaultGroup": "sciencelab"
+  },
+  "blocks": [
+    {
+      "id": "f9f2ed0b-6e0a-5ac5-a6ac-71a55e058cf4",
+      "kind": "markdown",
+      "title": "Compose services from another tab",
+      "enabled": true,
+      "source": "# ScienceLab · 4 of 4: Report desk (Groovy)\nRun Model first and leave upstream Publish cells active. This peer has no fitted coefficients and no training state. It discovers the features AssetCard and regression ModelCard, queries the dataset and asks the remote Clojure model about 18, 24 and 30°C.\n\nRequests have unique IDs and replies must match. The report checks that the feature revision matches the version used to train the model, rather than silently mixing experiments."
+    },
+    {
+      "id": "0c6cbb6b-c173-52f1-9c45-d5759016f608",
+      "kind": "code",
+      "title": "Shared wire contracts",
+      "enabled": true,
+      "role": "setup",
+      "language": "groovy",
+      "source": "// Copyright 2026 Bad Monkey, Inc. Apache-2.0.\n// A small shared wire contract, compiled independently in every notebook worker.\npackage sciencelab\nrecord Reading(int hour, double temperature, double energy, String quality) {}\nrecord Feature(int hour, double temperature, double energy, String split) {}\nrecord Evaluation(int hour, double actual, double predicted, double residual) {}\nrecord Predict(String requestId, double temperature) {}\nrecord Prediction(String requestId, String model, double energy, String status) {}\n"
+    },
+    {
+      "id": "3bb6c4f2-2eeb-5fb7-addc-326f875f18da",
+      "kind": "code",
+      "title": "Discover, query and call the remote model",
+      "enabled": true,
+      "role": "action",
+      "language": "groovy",
+      "source": "import ai.badmonkey.agentspaces.api.ad.ModelCard\nimport ai.badmonkey.agentspaces.api.ad.AssetCard\nimport ai.badmonkey.agentspaces.groovy.console.publication.PublicationProtocol.*\nimport ai.badmonkey.agentspaces.groovy.console.ReadinessExamples\nimport groovy.json.JsonSlurper\nimport sciencelab.Predict\nimport sciencelab.Prediction\nimport java.time.Duration\nlab = group('sciencelab')\nmodelCard = ReadinessExamples.awaitAvailable('ScienceLab model: run Model Publish', Duration.ofSeconds(10)) {\n    def cards = lab.discovery().find(ModelCard) { it.name() == 'science-energy-ols' }\n    if (cards.size() > 1) throw new IllegalStateException('Multiple model providers: stop the extra suite')\n    cards.find()\n}\nfeatureCard = ReadinessExamples.awaitAvailable('ScienceLab features: run Features Publish', Duration.ofSeconds(10)) {\n    def cards = lab.discovery().find(AssetCard) { it.asset() == 'science-features' }\n    if (cards.size() > 1) throw new IllegalStateException('Multiple feature providers: stop the extra suite')\n    cards.find()\n}\ndef dataReply = console.request('sciencelab', featureCard,\n    new DatasetQuery(UUID.randomUUID().toString(), featureCard.asset()), DatasetReply, Duration.ofSeconds(5))\nif (dataReply.empty) throw new IllegalStateException('Feature reply timed out; inspect Publish and retry')\nreportRows = new JsonSlurper().parseText(dataReply.get().rowsJson())\nif (dataReply.get().revision() != modelCard.evals().get('featureRevision'))\n    throw new IllegalStateException('Feature revision changed after training; rerun Model, then Report')\n// These requests cross the space to the Clojure notebook's managed model provider.\nscenarios = [18d, 24d, 30d].collect { temperature ->\n    String id = UUID.randomUUID().toString()\n    def response = console.request('sciencelab', modelCard, new Predict(id, temperature), Prediction, Duration.ofSeconds(5))\n    if (response.empty) throw new IllegalStateException('Model reply timed out; rediscover before retrying')\n    def result = response.get()\n    if (result.requestId() != id || result.status() != 'ok') throw new IllegalStateException('Unexpected prediction reply')\n    [temperatureC: temperature, predictedKwh: result.energy(), requestId: id]\n}\nreportSummary = [featureRows: reportRows.size(), assetIssuer: featureCard.issuer().toString(),\n    modelIssuer: modelCard.issuer().toString(), model: modelCard.name(), metrics: modelCard.evals(), scenarios: scenarios]\nreportSummary\n"
+    },
+    {
+      "id": "82a88f7a-c2e8-5d87-b58a-79f422bb4e73",
+      "kind": "code",
+      "title": "Render the scenario chart with XChart",
+      "enabled": true,
+      "role": "action",
+      "language": "groovy",
+      "source": "import ai.badmonkey.agentspaces.groovy.console.NotebookCharts\nreportChart = NotebookCharts.plot('bar', 'Remote model: synthetic hourly energy (kWh)',\n    scenarios.collect { \"${it.temperatureC} C\".toString() }, scenarios.collect { it.predictedKwh })\nreportChart.renderer = 'xchart'\nreportChart\n"
+    },
+    {
+      "id": "dbe65dbe-b5d8-5efb-99c8-96b47f7cb1fa",
+      "kind": "code",
+      "title": "Publish the HTML report AppCard",
+      "enabled": true,
+      "role": "publish",
+      "language": "groovy",
+      "source": "import ai.badmonkey.agentspaces.groovy.console.NotebookCharts\nimport ai.badmonkey.agentspaces.groovy.console.MarkdownView\n// This is an escaped snapshot. Reassemble and republish to show a new model revision.\ndef escape = { value -> MarkdownView.escape(String.valueOf(value)) }\ndef scenarioRows = scenarios.collect { r -> \"<tr><td>${escape(r.temperatureC)}</td><td>${escape(String.format(Locale.ROOT, '%.2f', r.predictedKwh))}</td></tr>\" }.join('')\nreportHtml = \"\"\"<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>ScienceLab: from readings to a shared model</title>\n<style>body{font:18px/1.6 system-ui;max-width:900px;margin:40px auto;padding:0 20px;color:#192e3c}table{border-collapse:collapse}td,th{padding:10px;border:1px solid #ccc}img{max-width:100%}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style>\n<h1>ScienceLab</h1><p>Four independent notebook peers: Groovy data, Clojure features, Clojure model, Groovy report.</p>\n<p>Synthetic building-energy study, seed 42. The model uses a chronological holdout and a training-mean baseline. This demonstrates the workflow; it does not establish a useful real-world energy forecast.</p>\n${NotebookCharts.html(reportChart)}\n<table><tr><th>Temperature (C)</th><th>Predicted hourly energy (kWh)</th></tr>${scenarioRows}</table>\n<h2>Evaluation and provenance</h2><pre>${escape(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(reportSummary)))}</pre>\n<p>Results are a snapshot. The AppCard records its artifact hash and serving peer.</p></html>\"\"\".toString()\nconsole.publishApp([name: 'science-lab-report', version: 'synthetic-v1', group: 'sciencelab', html: reportHtml])\n"
+    },
+    {
+      "id": "c6674f7b-9c04-5e7f-9495-61a37fe61f7e",
+      "kind": "markdown",
+      "title": "Finish the notebook tour",
+      "enabled": true,
+      "source": "## Keep exploring\n- Open the Publish result’s loopback URL to see the escaped HTML snapshot. It embeds its chart and provider/evaluation provenance.\n- Use **Print / export all notebooks as HTML** for a four-chapter presentation. **Project ZIP** preserves source, languages and peer configurations, not a running heap.\n- Watch **Events** while re-running remote inference. Local Variables are not a cross-tab communication channel; Clojure values appear in Result/Objects.\n- Stop Model’s Publish cell, then try assembly. A stale card or timeout is not a successful result. Restart Publish and rerun Report after discovery settles.\n- Re-run Data → Features → Model → Report to replace snapshots consistently. Refreshing Data or Features alone intentionally makes Report reject a mismatched model.\n- **Share / Join share** can share notebook source; **Follow author** follows edits. Source sharing and data-group connection are separate states; receiving source never runs it.\n- Close or force-stop a worker to explore tab isolation. Sibling workers survive, but the closed notebook’s providers stop. Reset Context requires rerunning its setup and preparation cells."
+    }
+  ],
+  "publication": {
+    "kind": "app"
+  },
+  "layout": {
+    "mode": "stack",
+    "language": "groovy",
+    "explorerVisible": true,
+    "workbenchVisible": true,
+    "browser": {
+      "group": "sciencelab",
+      "space": "evaluation",
+      "type": "sciencelab.Evaluation"
+    },
+    "spaceTypes": {
+      "evaluation": "sciencelab.Evaluation"
+    },
+    "serve": {
+      "waitFor": [
+        {
+          "group": "sciencelab",
+          "timeoutSeconds": 30,
+          "asset": "science-features"
+        },
+        {
+          "group": "sciencelab",
+          "timeoutSeconds": 30,
+          "model": "science-energy-ols"
+        }
+      ]
+    }
+  }
+}

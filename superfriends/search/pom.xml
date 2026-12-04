@@ -2,8 +2,8 @@
 <!--
   superfriends: the search peer. Plain Java on agentspaces-runtime, no model of its own: the
   late-joining web-search service the chair picks up while an inquiry is running (PLAN.md 7.4).
-  Standalone pom in the shape of opscenter; AgentSpaces 0.7.0 resolves from ~/.m2
-  until 0.7.0 is released.
+  Standalone pom in the shape of opscenter; AgentSpaces 0.8.0-SNAPSHOT resolves from ~/.m2
+  until 0.8.0 is released.
 -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -11,14 +11,14 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>ai.badmonkey.agentspaces.examples</groupId>
   <artifactId>superfriends-search</artifactId>
-  <version>0.7.0</version>
+  <version>0.8.0-SNAPSHOT</version>
   <packaging>jar</packaging>
   <name>superfriends: search peer (web-search, the newcomer)</name>
   <description>The web-search service on a plain-Java FleetRuntime; fixtures at level 0, an MCP server when configured.</description>
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <agentspaces.version>0.7.0</agentspaces.version>
+    <agentspaces.version>0.8.0-SNAPSHOT</agentspaces.version>
     <jackson.version>2.21.7</jackson.version>
     <!-- The line the Micronaut 5.2 platform resolves; the MCP module of that line is a beta. -->
     <langchain4j.version>1.20.0</langchain4j.version>
@@ -50,12 +50,12 @@
     <dependency>
       <groupId>ai.badmonkey.agentspaces.examples</groupId>
       <artifactId>superfriends-wire</artifactId>
-      <version>0.7.0</version>
+      <version>0.8.0-SNAPSHOT</version>
     </dependency>
     <dependency>
       <groupId>ai.badmonkey.agentspaces.examples</groupId>
       <artifactId>superfriends-common</artifactId>
-      <version>0.7.0</version>
+      <version>0.8.0-SNAPSHOT</version>
     </dependency>
     <!-- FleetRuntime: a peer in plain Java from the starter's agentspaces.* keys. Not in the BOM, so pinned. -->
     <dependency>

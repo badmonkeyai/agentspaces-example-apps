@@ -1,0 +1,573 @@
+{
+  "projectVersion": 1,
+  "title": "ScienceLab",
+  "workspaceLocation": ".",
+  "notebooks": [
+    {
+      "path": "01-data.agconsole.json",
+      "document": {
+        "formatVersion": 1,
+        "id": "bda7c434-3430-59a6-b876-fb8ecf0f7d6d",
+        "title": "ScienceLab · Groovy · Data desk",
+        "session": {
+          "configRef": "01-data.yaml",
+          "defaultGroup": "sciencelab"
+        },
+        "blocks": [
+          {
+            "id": "1f149de4-272d-58d3-a1a3-31722a5377bb",
+            "kind": "markdown",
+            "title": "Welcome to ScienceLab",
+            "enabled": true,
+            "source": "# ScienceLab · 1 of 4: Data desk (Groovy)\nCan temperature explain a building’s hourly energy use? Run this notebook first. It generates 120 deterministic synthetic readings, including six labelled sensor faults. No external data or API keys.\n\nOpen all four tabs with `project.json`, then use **Run notebook** in order: Data → Features → Model → Report. Each tab owns a separate worker JVM and peer; they exchange data and requests over AgentSpaces, not shared variables. Opening the project executes nothing."
+          },
+          {
+            "id": "5049ba9c-e414-5a66-9f06-ac0b7ea5b3e5",
+            "kind": "code",
+            "title": "Shared wire contracts",
+            "enabled": true,
+            "role": "setup",
+            "language": "groovy",
+            "source": "// Copyright 2026 Bad Monkey, Inc. Apache-2.0.\n// A small shared wire contract, compiled independently in every notebook worker.\npackage sciencelab\nrecord Reading(int hour, double temperature, double energy, String quality) {}\nrecord Feature(int hour, double temperature, double energy, String split) {}\nrecord Evaluation(int hour, double actual, double predicted, double residual) {}\nrecord Predict(String requestId, double temperature) {}\nrecord Prediction(String requestId, String model, double energy, String status) {}\n"
+          },
+          {
+            "id": "41b77def-3ca2-582f-8cb0-0e93d1a3a1f9",
+            "kind": "markdown",
+            "title": "Objects and SQL",
+            "enabled": true,
+            "source": "## Observe the data\nRun the generator and inspect its returned map in **Result/Objects**. Select **sciencelab → raw → Reading** to browse the typed rows. The next cell uses the already-bundled DuckDB engine for a quality-count table. Its database is local to this cell, and closes after the query. The faulty 999°C readings should be conspicuous in the chart."
+          },
+          {
+            "id": "396d4e9f-8754-5a31-a31c-38d99b2d6a0a",
+            "kind": "code",
+            "title": "Generate seeded readings",
+            "enabled": true,
+            "role": "action",
+            "language": "groovy",
+            "source": "import sciencelab.Reading\nimport ai.badmonkey.agentspaces.api.space.Lease\nimport java.time.Duration\n// Seeded synthetic observations. Neither utility data nor a forecast of real energy use.\nrandom = new Random(42)\nreadings = (0..<120).collect { hour ->\n    double temperature = 20d + 8d * Math.sin(hour * Math.PI / 12d) + random.nextGaussian()\n    double energy = 12d + 1.8d * temperature + 1.5d * random.nextGaussian()\n    boolean fault = hour % 21 == 5\n    new Reading(hour, fault ? 999d : temperature, energy, fault ? 'sensor-fault' : 'ok')\n}\n// Replace this demonstration's browsable snapshot, rather than accumulate rerun duplicates.\nraw = group('sciencelab').space('raw')\nraw.readAll(Template.of(Reading), 200).each { row ->\n    def claim = raw.take(Template.of(Reading).where('hour', ai.badmonkey.agentspaces.api.space.Matchers.eq(row.hour())),\n        Lease.of(Duration.ofSeconds(5)), Duration.ofMillis(100))\n    if (claim.present) raw.complete(claim.get())\n}\nreadings.each { raw.write(it, Lease.of(Duration.ofMinutes(20))) }\n[rows: readings.size(), seed: 42, injectedFaults: readings.count { it.quality() != 'ok' },\n firstRows: readings.take(6).collect { [hour: it.hour(), temperature: it.temperature(), energy: it.energy(), quality: it.quality()] }]\n"
+          },
+          {
+            "id": "fc3a3ee9-4be8-5c31-8953-845664af4a5e",
+            "kind": "code",
+            "title": "Audit with DuckDB SQL",
+            "enabled": true,
+            "role": "action",
+            "language": "groovy",
+            "source": "import groovy.sql.Sql\n// DuckDB is already bundled with the console. The connection belongs to this cell.\ndef connection = java.sql.DriverManager.getConnection('jdbc:duckdb:')\ndef sql = new Sql(connection)\ntry {\n    sql.execute('create table readings (hour integer, temperature double, energy double, quality varchar)')\n    readings.each { r -> sql.executeUpdate('insert into readings values (?, ?, ?, ?)',\n        [r.hour(), r.temperature(), r.energy(), r.quality()]) }\n    audit = sql.rows('select quality, count(*) as n, min(temperature) as min_temp, max(temperature) as max_temp from readings group by quality order by quality')\n        .collect { row -> row.collectEntries { k, v -> [(k.toString()): v] } }\n} finally { sql.close() }\naudit\n"
+          },
+          {
+            "id": "001650e5-f9e5-5d74-b8f5-d675204ea40a",
+            "kind": "code",
+            "title": "Plot the raw readings",
+            "enabled": true,
+            "role": "action",
+            "language": "groovy",
+            "source": "import ai.badmonkey.agentspaces.groovy.console.NotebookCharts\n// Show why the quality filter matters: 999 is an injected sensor fault, not a hot building.\nNotebookCharts.plot('line', 'Raw temperature: six injected sensor faults (C)',\n    readings.collect { it.hour() }, readings.collect { it.temperature() })\n"
+          },
+          {
+            "id": "accf5292-01dd-5918-a939-0c775548f45a",
+            "kind": "markdown",
+            "title": "Publish a dataset",
+            "enabled": true,
+            "source": "## Make the dataset available\nThe **Publish** cell hosts a managed query worker and signed **AssetCard**. Keep it active while the next notebook runs. Inspect it in **Fleet → Cards** and **Space Details → Publications**. A request returns a frozen snapshot with a revision; browsing the raw space is separate from querying this service. Stop the Publish cell to release its worker; cached cards expire by lease."
+          },
+          {
+            "id": "defed879-028c-57d1-ab8d-00d1f03046ad",
+            "kind": "code",
+            "title": "Publish readings AssetCard",
+            "enabled": true,
+            "role": "publish",
+            "language": "groovy",
+            "source": "console.publishAsset([name: 'science-readings', version: 'synthetic-v1', group: 'sciencelab',\n    space: 'data', shape: 'sciencelab.reading.v1', schema: sciencelab.Reading,\n    description: '120 seeded synthetic hourly readings, including six labelled sensor faults',\n    snapshot: readings, entrySpace: 'raw', entryType: sciencelab.Reading])\n"
+          }
+        ],
+        "publication": {
+          "kind": "asset"
+        },
+        "layout": {
+          "mode": "stack",
+          "language": "groovy",
+          "explorerVisible": true,
+          "workbenchVisible": true,
+          "browser": {
+            "group": "sciencelab",
+            "space": "raw",
+            "type": "sciencelab.Reading"
+          },
+          "spaceTypes": {
+            "raw": "sciencelab.Reading"
+          },
+          "serve": {
+            "waitFor": []
+          }
+        }
+      },
+      "configuration": {
+        "agentspaces": {
+          "bind": "127.0.0.1:7921",
+          "tick-millis": 200,
+          "security": {
+            "profile": "dev-local"
+          },
+          "groups": [
+            {
+              "name": "sciencelab",
+              "founding": "science-lab-synthetic-v1",
+              "spaces": [
+                {
+                  "name": "raw",
+                  "settle-window-millis": 100
+                },
+                {
+                  "name": "features",
+                  "settle-window-millis": 100
+                },
+                {
+                  "name": "evaluation",
+                  "settle-window-millis": 100
+                },
+                {
+                  "name": "requests",
+                  "settle-window-millis": 100
+                },
+                {
+                  "name": "data",
+                  "settle-window-millis": 100
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "path": "02-features.agconsole.json",
+      "document": {
+        "formatVersion": 1,
+        "id": "7d2da1aa-cd5b-5113-83bf-87b6caabd242",
+        "title": "ScienceLab · Clojure · Feature bench",
+        "session": {
+          "configRef": "02-features.yaml",
+          "defaultGroup": "sciencelab"
+        },
+        "blocks": [
+          {
+            "id": "953f3904-5336-594e-9dfe-5c0bef2211b8",
+            "kind": "markdown",
+            "title": "Functional data preparation",
+            "enabled": true,
+            "source": "# ScienceLab · 2 of 4: Feature bench (Clojure)\nRun Data first and leave its Publish cell active. This notebook discovers the raw AssetCard, sends a correlated request, rejects the six faulty readings and assigns a chronological train/holdout split.\n\nThe first setup cell is Groovy because it declares the same wire records independently in each worker. All analysis and publication cells here are Clojure. The **Language** menu shows the language of each cell; switching it does not translate code."
+          },
+          {
+            "id": "79035387-4a09-5d29-b6b3-e40dfb72381b",
+            "kind": "code",
+            "title": "Shared wire contracts (Groovy setup)",
+            "enabled": true,
+            "role": "setup",
+            "language": "groovy",
+            "source": "// Copyright 2026 Bad Monkey, Inc. Apache-2.0.\n// A small shared wire contract, compiled independently in every notebook worker.\npackage sciencelab\nrecord Reading(int hour, double temperature, double energy, String quality) {}\nrecord Feature(int hour, double temperature, double energy, String split) {}\nrecord Evaluation(int hour, double actual, double predicted, double residual) {}\nrecord Predict(String requestId, double temperature) {}\nrecord Prediction(String requestId, String model, double energy, String status) {}\n"
+          },
+          {
+            "id": "c28b9a22-442b-5065-b120-4c4f20d3c300",
+            "kind": "code",
+            "title": "Query, validate and prepare features",
+            "enabled": true,
+            "role": "action",
+            "language": "clojure",
+            "source": "(import '(ai.badmonkey.agentspaces.api.ad AssetCard)\n        '(ai.badmonkey.agentspaces.api.space Template Lease Matchers)\n        '(ai.badmonkey.agentspaces.groovy.console.publication PublicationProtocol$DatasetQuery PublicationProtocol$DatasetReply)\n        '(java.time Duration) '(java.util UUID)\n        '(sciencelab Feature))\n(def g (aspace-group \"sciencelab\"))\n;; Discover an actual provider. Namespaces and local variables are private to each notebook.\n(def source-card\n  (loop [left 100]\n    (let [cards (filter #(= \"science-readings\" (.asset %)) (.find (.discovery g) AssetCard (reify java.util.function.Predicate (test [_ card] true))))]\n      (cond (= 1 (count cards)) (first cards)\n            (> (count cards) 1) (throw (ex-info \"Multiple raw providers: stop the extra ScienceLab suite\" {}))\n            (zero? left) (throw (ex-info \"Run Data's Publish cell, then retry\" {}))\n            :else (do (Thread/sleep 100) (recur (dec left)))))))\n(def reply (.request console \"sciencelab\" source-card\n             (PublicationProtocol$DatasetQuery. (str (UUID/randomUUID)) (.asset source-card))\n             PublicationProtocol$DatasetReply (Duration/ofSeconds 5)))\n(when (.isEmpty reply) (throw (ex-info \"Data provider did not reply; inspect Publish and retry\" {})))\n(def raw-rows (mapv (fn [row] (into {} (map (fn [[k v]] [(keyword k) v]) row)))\n               (.readValue (com.fasterxml.jackson.databind.ObjectMapper.) (.rowsJson (.get reply)) java.util.List)))\n(def source-revision (.revision (.get reply)))\n(defn valid-row? [r]\n  (and (= \"ok\" (:quality r)) (<= -20.0 (:temperature r) 60.0)\n       (Double/isFinite (double (:energy r))) (pos? (:energy r))))\n(def accepted (filterv valid-row? raw-rows))\n(def rejected (filterv (complement valid-row?) raw-rows))\n;; Chronological split: the boundary is fixed before fitting or evaluating any model.\n(def features (mapv #(Feature. (int (:hour %)) (double (:temperature %)) (double (:energy %))\n                     (if (< (:hour %) 80) \"train\" \"holdout\")) (sort-by :hour accepted)))\n(def feature-lane (.space g \"features\"))\n(doseq [old (.readAll feature-lane (Template/of Feature) 200)]\n  (let [claim (.take feature-lane (.where (Template/of Feature) \"hour\" (Matchers/eq (.hour old)))\n                     (Lease/of (Duration/ofSeconds 5)) (Duration/ofMillis 100))]\n    (when (.isPresent claim) (.complete feature-lane (.get claim)))))\n(doseq [r features] (.write feature-lane r (Lease/of (Duration/ofMinutes 20))))\n{:source-rows (count raw-rows) :accepted (count accepted) :rejected (count rejected)\n :split (frequencies (map #(.split %) features)) :source-revision source-revision\n :rejected-hours (mapv :hour rejected)}\n"
+          },
+          {
+            "id": "5053ff66-77a4-583f-a213-baff10922818",
+            "kind": "markdown",
+            "title": "Inspect acceptance and rejection",
+            "enabled": true,
+            "source": "## Make the transformation visible\nExpect **114 accepted**, **6 rejected**, **76 training** and **38 holdout** rows. `filterv`, `mapv`, `sort-by` and `frequencies` express the transformation directly. Use **Shift+Enter** to run a cell and advance. Insert a Markdown cell to note why a record was rejected.\n\nBrowse the typed `features` space and inspect a row. The split uses hour < 80 for training; no target or fitted statistic from holdout goes into training."
+          },
+          {
+            "id": "5475e805-a91b-51f6-b322-d819cb016d46",
+            "kind": "code",
+            "title": "Plot valid temperature against energy",
+            "enabled": true,
+            "role": "action",
+            "language": "clojure",
+            "source": "(import '(ai.badmonkey.agentspaces.groovy.console NotebookCharts))\n(NotebookCharts/plot \"scatter\" \"Valid readings: temperature (C) vs hourly energy (kWh)\"\n  (mapv #(.temperature %) features) (mapv #(.energy %) features))\n"
+          },
+          {
+            "id": "73bd325b-26bd-5b79-9bb5-b279060ff808",
+            "kind": "code",
+            "title": "Publish features AssetCard",
+            "enabled": true,
+            "role": "publish",
+            "language": "clojure",
+            "source": "(.publishAsset console\n  {:name \"science-features\" :version \"synthetic-v1\" :group \"sciencelab\" :space \"data\"\n   :shape \"sciencelab.feature.v1\" :schema Feature :snapshot features\n   :description (str \"Quality-checked features; source publication \" source-revision)\n   :entrySpace \"features\" :entryType Feature})\n"
+          }
+        ],
+        "publication": {
+          "kind": "asset"
+        },
+        "layout": {
+          "mode": "stack",
+          "language": "clojure",
+          "explorerVisible": true,
+          "workbenchVisible": true,
+          "browser": {
+            "group": "sciencelab",
+            "space": "features",
+            "type": "sciencelab.Feature"
+          },
+          "spaceTypes": {
+            "features": "sciencelab.Feature"
+          },
+          "serve": {
+            "waitFor": [
+              {
+                "group": "sciencelab",
+                "timeoutSeconds": 30,
+                "asset": "science-readings"
+              }
+            ]
+          }
+        }
+      },
+      "configuration": {
+        "agentspaces": {
+          "bind": "127.0.0.1:7922",
+          "tick-millis": 200,
+          "security": {
+            "profile": "dev-local"
+          },
+          "groups": [
+            {
+              "name": "sciencelab",
+              "founding": "science-lab-synthetic-v1",
+              "seeds": [
+                "127.0.0.1:7921"
+              ],
+              "spaces": [
+                {
+                  "name": "raw",
+                  "settle-window-millis": 100
+                },
+                {
+                  "name": "features",
+                  "settle-window-millis": 100
+                },
+                {
+                  "name": "evaluation",
+                  "settle-window-millis": 100
+                },
+                {
+                  "name": "requests",
+                  "settle-window-millis": 100
+                },
+                {
+                  "name": "data",
+                  "settle-window-millis": 100
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "path": "03-model.agconsole.json",
+      "document": {
+        "formatVersion": 1,
+        "id": "e182c23f-c09a-5ccf-901a-550fdf31a6a6",
+        "title": "ScienceLab · Clojure · Model bench",
+        "session": {
+          "configRef": "03-model.yaml",
+          "defaultGroup": "sciencelab"
+        },
+        "blocks": [
+          {
+            "id": "8d163b19-c4c7-5760-80b7-9f1e5bd6eba3",
+            "kind": "markdown",
+            "title": "Train, evaluate, serve",
+            "enabled": true,
+            "source": "# ScienceLab · 3 of 4: Model bench (Clojure)\nRun Features first. Fit **energy = intercept + slope × temperature** using training rows only. Compare chronological holdout RMSE with a baseline that always predicts the training mean. All fitting arithmetic is visible; no hidden model service or vendor API.\n\nThis one-building synthetic study is a teaching experiment, not evidence that the relationship generalizes to other buildings, seasons or operating conditions."
+          },
+          {
+            "id": "92085b6e-31ab-56e0-aa5e-f3f497bcb11f",
+            "kind": "code",
+            "title": "Shared wire contracts (Groovy setup)",
+            "enabled": true,
+            "role": "setup",
+            "language": "groovy",
+            "source": "// Copyright 2026 Bad Monkey, Inc. Apache-2.0.\n// A small shared wire contract, compiled independently in every notebook worker.\npackage sciencelab\nrecord Reading(int hour, double temperature, double energy, String quality) {}\nrecord Feature(int hour, double temperature, double energy, String split) {}\nrecord Evaluation(int hour, double actual, double predicted, double residual) {}\nrecord Predict(String requestId, double temperature) {}\nrecord Prediction(String requestId, String model, double energy, String status) {}\n"
+          },
+          {
+            "id": "ef7a8fdb-4cbf-58fb-a934-a3c940358b14",
+            "kind": "code",
+            "title": "Fit OLS and evaluate the untouched holdout",
+            "enabled": true,
+            "role": "action",
+            "language": "clojure",
+            "source": "(import '(ai.badmonkey.agentspaces.api.ad AssetCard)\n        '(ai.badmonkey.agentspaces.api.space Template Lease Matchers)\n        '(ai.badmonkey.agentspaces.groovy.console.publication PublicationProtocol$DatasetQuery PublicationProtocol$DatasetReply)\n        '(java.time Duration) '(java.util UUID) '(sciencelab Evaluation Predict Prediction))\n(def g (aspace-group \"sciencelab\"))\n(def feature-card\n  (loop [left 100]\n    (let [cards (filter #(= \"science-features\" (.asset %)) (.find (.discovery g) AssetCard (reify java.util.function.Predicate (test [_ card] true))))]\n      (cond (= 1 (count cards)) (first cards)\n            (> (count cards) 1) (throw (ex-info \"Multiple feature providers: stop the extra suite\" {}))\n            (zero? left) (throw (ex-info \"Run Features' Publish cell, then retry\" {}))\n            :else (do (Thread/sleep 100) (recur (dec left)))))))\n(def reply (.request console \"sciencelab\" feature-card\n             (PublicationProtocol$DatasetQuery. (str (UUID/randomUUID)) (.asset feature-card))\n             PublicationProtocol$DatasetReply (Duration/ofSeconds 5)))\n(when (.isEmpty reply) (throw (ex-info \"Feature provider did not reply; retry after checking Publish\" {})))\n(def rows (mapv (fn [row] (into {} (map (fn [[k v]] [(keyword k) v]) row)))\n            (.readValue (com.fasterxml.jackson.databind.ObjectMapper.) (.rowsJson (.get reply)) java.util.List)))\n(def training (filterv #(= \"train\" (:split %)) rows))\n(def holdout (filterv #(= \"holdout\" (:split %)) rows))\n(when (or (< (count training) 2) (empty? holdout)) (throw (ex-info \"Need training and holdout rows\" {})))\n(defn mean [xs] (/ (reduce + xs) (double (count xs))))\n(def mx (mean (map :temperature training)))\n(def my (mean (map :energy training)))\n;; Ordinary least squares is deliberately visible: no hidden trainer, model API or API key.\n(def denominator (reduce + (map #(let [d (- (:temperature %) mx)] (* d d)) training)))\n(when (< denominator 1.0e-12) (throw (ex-info \"Temperature has no training variance\" {})))\n(def slope (/ (reduce + (map #(* (- (:temperature %) mx) (- (:energy %) my)) training)) denominator))\n(def intercept (- my (* slope mx)))\n(defn predict-energy [temperature] (+ intercept (* slope temperature)))\n(def evaluation (mapv #(Evaluation. (int (:hour %)) (double (:energy %))\n                        (predict-energy (:temperature %)) (- (:energy %) (predict-energy (:temperature %)))) holdout))\n(defn rmse [errors] (Math/sqrt (mean (map #(* % %) errors))))\n(def metrics {\"trainingRows\" (count training) \"holdoutRows\" (count holdout)\n              \"rmseKwh\" (rmse (map #(.residual %) evaluation))\n              \"baselineRmseKwh\" (rmse (map #(- (:energy %) my) holdout))\n              \"slope\" slope \"intercept\" intercept\n              \"featureRevision\" (.revision (.get reply))})\n(def eval-lane (.space g \"evaluation\"))\n(doseq [old (.readAll eval-lane (Template/of Evaluation) 200)]\n  (let [claim (.take eval-lane (.where (Template/of Evaluation) \"hour\" (Matchers/eq (.hour old)))\n                     (Lease/of (Duration/ofSeconds 5)) (Duration/ofMillis 100))]\n    (when (.isPresent claim) (.complete eval-lane (.get claim)))))\n(doseq [r evaluation] (.write eval-lane r (Lease/of (Duration/ofMinutes 20))))\nmetrics\n"
+          },
+          {
+            "id": "e2f6da25-8330-54e6-b5bc-3987cdefe46e",
+            "kind": "code",
+            "title": "Compare model and baseline RMSE",
+            "enabled": true,
+            "role": "action",
+            "language": "clojure",
+            "source": "(import '(ai.badmonkey.agentspaces.groovy.console NotebookCharts))\n;; Both errors use the untouched chronological holdout and the same kWh units.\n(NotebookCharts/plot \"bar\" \"Holdout RMSE (kWh): lower is better\"\n  [\"Training-mean baseline\" \"Temperature OLS\"]\n  [(get metrics \"baselineRmseKwh\") (get metrics \"rmseKwh\")])\n"
+          },
+          {
+            "id": "a88e4d81-162a-5782-bf9d-b5aacc27fac1",
+            "kind": "markdown",
+            "title": "Publish a non-LLM model",
+            "enabled": true,
+            "source": "## A ModelCard can describe numerical inference\nPublish captures the fitted coefficients and starts the console’s existing managed typed request handler. The card advertises the input/output types and revision route. Only temperature is an inference input; observed energy remains a training/evaluation target.\n\nInspect `evaluation` for every actual value, prediction and residual. Inspect **Publications** to find the running provider. Rerunning training replaces browsable evaluation rows; rerun Publish explicitly to activate the new fit. Editing source alone never changes a live model."
+          },
+          {
+            "id": "d243c1ce-203a-5342-a493-b6ae4e7b1224",
+            "kind": "code",
+            "title": "Publish temperature regression ModelCard",
+            "enabled": true,
+            "role": "publish",
+            "language": "clojure",
+            "source": ";; Capture coefficients, rather than consulting mutable namespace globals on each request.\n(let [a intercept b slope frozen-metrics metrics]\n  (.publishModel console\n    {:name \"science-energy-ols\" :version \"synthetic-v1\" :group \"sciencelab\" :space \"requests\"\n     :requestType Predict :responseType Prediction :tasks [\"regress\"] :modality \"tabular\"\n     :engine \"clojure-ols\" :licence \"Apache-2.0\" :features \"temperature\"\n     :upstream \"Seeded synthetic energy observations; chronological holdout, not a production forecast\"\n     :metrics frozen-metrics\n     :predict (fn [request]\n                (let [x (.temperature request)]\n                  (if (and (Double/isFinite x) (<= -20.0 x 60.0))\n                    (Prediction. (.requestId request) \"science-energy-ols\" (+ a (* b x)) \"ok\")\n                    (Prediction. (.requestId request) \"science-energy-ols\" 0.0 \"outside-domain\"))))}))\n"
+          }
+        ],
+        "publication": {
+          "kind": "model"
+        },
+        "layout": {
+          "mode": "stack",
+          "language": "clojure",
+          "explorerVisible": true,
+          "workbenchVisible": true,
+          "browser": {
+            "group": "sciencelab",
+            "space": "evaluation",
+            "type": "sciencelab.Evaluation"
+          },
+          "spaceTypes": {
+            "evaluation": "sciencelab.Evaluation"
+          },
+          "serve": {
+            "waitFor": [
+              {
+                "group": "sciencelab",
+                "timeoutSeconds": 30,
+                "asset": "science-features"
+              }
+            ]
+          }
+        }
+      },
+      "configuration": {
+        "agentspaces": {
+          "bind": "127.0.0.1:7923",
+          "tick-millis": 200,
+          "security": {
+            "profile": "dev-local"
+          },
+          "groups": [
+            {
+              "name": "sciencelab",
+              "founding": "science-lab-synthetic-v1",
+              "seeds": [
+                "127.0.0.1:7921"
+              ],
+              "spaces": [
+                {
+                  "name": "raw",
+                  "settle-window-millis": 100
+                },
+                {
+                  "name": "features",
+                  "settle-window-millis": 100
+                },
+                {
+                  "name": "evaluation",
+                  "settle-window-millis": 100
+                },
+                {
+                  "name": "requests",
+                  "settle-window-millis": 100
+                },
+                {
+                  "name": "data",
+                  "settle-window-millis": 100
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "path": "04-report.agconsole.json",
+      "document": {
+        "formatVersion": 1,
+        "id": "791c1e46-a9c7-504c-b3b4-2fd0a12dbc2e",
+        "title": "ScienceLab · Groovy · Report desk",
+        "session": {
+          "configRef": "04-report.yaml",
+          "defaultGroup": "sciencelab"
+        },
+        "blocks": [
+          {
+            "id": "f9f2ed0b-6e0a-5ac5-a6ac-71a55e058cf4",
+            "kind": "markdown",
+            "title": "Compose services from another tab",
+            "enabled": true,
+            "source": "# ScienceLab · 4 of 4: Report desk (Groovy)\nRun Model first and leave upstream Publish cells active. This peer has no fitted coefficients and no training state. It discovers the features AssetCard and regression ModelCard, queries the dataset and asks the remote Clojure model about 18, 24 and 30°C.\n\nRequests have unique IDs and replies must match. The report checks that the feature revision matches the version used to train the model, rather than silently mixing experiments."
+          },
+          {
+            "id": "0c6cbb6b-c173-52f1-9c45-d5759016f608",
+            "kind": "code",
+            "title": "Shared wire contracts",
+            "enabled": true,
+            "role": "setup",
+            "language": "groovy",
+            "source": "// Copyright 2026 Bad Monkey, Inc. Apache-2.0.\n// A small shared wire contract, compiled independently in every notebook worker.\npackage sciencelab\nrecord Reading(int hour, double temperature, double energy, String quality) {}\nrecord Feature(int hour, double temperature, double energy, String split) {}\nrecord Evaluation(int hour, double actual, double predicted, double residual) {}\nrecord Predict(String requestId, double temperature) {}\nrecord Prediction(String requestId, String model, double energy, String status) {}\n"
+          },
+          {
+            "id": "3bb6c4f2-2eeb-5fb7-addc-326f875f18da",
+            "kind": "code",
+            "title": "Discover, query and call the remote model",
+            "enabled": true,
+            "role": "action",
+            "language": "groovy",
+            "source": "import ai.badmonkey.agentspaces.api.ad.ModelCard\nimport ai.badmonkey.agentspaces.api.ad.AssetCard\nimport ai.badmonkey.agentspaces.groovy.console.publication.PublicationProtocol.*\nimport ai.badmonkey.agentspaces.groovy.console.ReadinessExamples\nimport groovy.json.JsonSlurper\nimport sciencelab.Predict\nimport sciencelab.Prediction\nimport java.time.Duration\nlab = group('sciencelab')\nmodelCard = ReadinessExamples.awaitAvailable('ScienceLab model: run Model Publish', Duration.ofSeconds(10)) {\n    def cards = lab.discovery().find(ModelCard) { it.name() == 'science-energy-ols' }\n    if (cards.size() > 1) throw new IllegalStateException('Multiple model providers: stop the extra suite')\n    cards.find()\n}\nfeatureCard = ReadinessExamples.awaitAvailable('ScienceLab features: run Features Publish', Duration.ofSeconds(10)) {\n    def cards = lab.discovery().find(AssetCard) { it.asset() == 'science-features' }\n    if (cards.size() > 1) throw new IllegalStateException('Multiple feature providers: stop the extra suite')\n    cards.find()\n}\ndef dataReply = console.request('sciencelab', featureCard,\n    new DatasetQuery(UUID.randomUUID().toString(), featureCard.asset()), DatasetReply, Duration.ofSeconds(5))\nif (dataReply.empty) throw new IllegalStateException('Feature reply timed out; inspect Publish and retry')\nreportRows = new JsonSlurper().parseText(dataReply.get().rowsJson())\nif (dataReply.get().revision() != modelCard.evals().get('featureRevision'))\n    throw new IllegalStateException('Feature revision changed after training; rerun Model, then Report')\n// These requests cross the space to the Clojure notebook's managed model provider.\nscenarios = [18d, 24d, 30d].collect { temperature ->\n    String id = UUID.randomUUID().toString()\n    def response = console.request('sciencelab', modelCard, new Predict(id, temperature), Prediction, Duration.ofSeconds(5))\n    if (response.empty) throw new IllegalStateException('Model reply timed out; rediscover before retrying')\n    def result = response.get()\n    if (result.requestId() != id || result.status() != 'ok') throw new IllegalStateException('Unexpected prediction reply')\n    [temperatureC: temperature, predictedKwh: result.energy(), requestId: id]\n}\nreportSummary = [featureRows: reportRows.size(), assetIssuer: featureCard.issuer().toString(),\n    modelIssuer: modelCard.issuer().toString(), model: modelCard.name(), metrics: modelCard.evals(), scenarios: scenarios]\nreportSummary\n"
+          },
+          {
+            "id": "82a88f7a-c2e8-5d87-b58a-79f422bb4e73",
+            "kind": "code",
+            "title": "Render the scenario chart with XChart",
+            "enabled": true,
+            "role": "action",
+            "language": "groovy",
+            "source": "import ai.badmonkey.agentspaces.groovy.console.NotebookCharts\nreportChart = NotebookCharts.plot('bar', 'Remote model: synthetic hourly energy (kWh)',\n    scenarios.collect { \"${it.temperatureC} C\".toString() }, scenarios.collect { it.predictedKwh })\nreportChart.renderer = 'xchart'\nreportChart\n"
+          },
+          {
+            "id": "dbe65dbe-b5d8-5efb-99c8-96b47f7cb1fa",
+            "kind": "code",
+            "title": "Publish the HTML report AppCard",
+            "enabled": true,
+            "role": "publish",
+            "language": "groovy",
+            "source": "import ai.badmonkey.agentspaces.groovy.console.NotebookCharts\nimport ai.badmonkey.agentspaces.groovy.console.MarkdownView\n// This is an escaped snapshot. Reassemble and republish to show a new model revision.\ndef escape = { value -> MarkdownView.escape(String.valueOf(value)) }\ndef scenarioRows = scenarios.collect { r -> \"<tr><td>${escape(r.temperatureC)}</td><td>${escape(String.format(Locale.ROOT, '%.2f', r.predictedKwh))}</td></tr>\" }.join('')\nreportHtml = \"\"\"<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>ScienceLab: from readings to a shared model</title>\n<style>body{font:18px/1.6 system-ui;max-width:900px;margin:40px auto;padding:0 20px;color:#192e3c}table{border-collapse:collapse}td,th{padding:10px;border:1px solid #ccc}img{max-width:100%}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style>\n<h1>ScienceLab</h1><p>Four independent notebook peers: Groovy data, Clojure features, Clojure model, Groovy report.</p>\n<p>Synthetic building-energy study, seed 42. The model uses a chronological holdout and a training-mean baseline. This demonstrates the workflow; it does not establish a useful real-world energy forecast.</p>\n${NotebookCharts.html(reportChart)}\n<table><tr><th>Temperature (C)</th><th>Predicted hourly energy (kWh)</th></tr>${scenarioRows}</table>\n<h2>Evaluation and provenance</h2><pre>${escape(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(reportSummary)))}</pre>\n<p>Results are a snapshot. The AppCard records its artifact hash and serving peer.</p></html>\"\"\".toString()\nconsole.publishApp([name: 'science-lab-report', version: 'synthetic-v1', group: 'sciencelab', html: reportHtml])\n"
+          },
+          {
+            "id": "c6674f7b-9c04-5e7f-9495-61a37fe61f7e",
+            "kind": "markdown",
+            "title": "Finish the notebook tour",
+            "enabled": true,
+            "source": "## Keep exploring\n- Open the Publish result’s loopback URL to see the escaped HTML snapshot. It embeds its chart and provider/evaluation provenance.\n- Use **Print / export all notebooks as HTML** for a four-chapter presentation. **Project ZIP** preserves source, languages and peer configurations, not a running heap.\n- Watch **Events** while re-running remote inference. Local Variables are not a cross-tab communication channel; Clojure values appear in Result/Objects.\n- Stop Model’s Publish cell, then try assembly. A stale card or timeout is not a successful result. Restart Publish and rerun Report after discovery settles.\n- Re-run Data → Features → Model → Report to replace snapshots consistently. Refreshing Data or Features alone intentionally makes Report reject a mismatched model.\n- **Share / Join share** can share notebook source; **Follow author** follows edits. Source sharing and data-group connection are separate states; receiving source never runs it.\n- Close or force-stop a worker to explore tab isolation. Sibling workers survive, but the closed notebook’s providers stop. Reset Context requires rerunning its setup and preparation cells."
+          }
+        ],
+        "publication": {
+          "kind": "app"
+        },
+        "layout": {
+          "mode": "stack",
+          "language": "groovy",
+          "explorerVisible": true,
+          "workbenchVisible": true,
+          "browser": {
+            "group": "sciencelab",
+            "space": "evaluation",
+            "type": "sciencelab.Evaluation"
+          },
+          "spaceTypes": {
+            "evaluation": "sciencelab.Evaluation"
+          },
+          "serve": {
+            "waitFor": [
+              {
+                "group": "sciencelab",
+                "timeoutSeconds": 30,
+                "asset": "science-features"
+              },
+              {
+                "group": "sciencelab",
+                "timeoutSeconds": 30,
+                "model": "science-energy-ols"
+              }
+            ]
+          }
+        }
+      },
+      "configuration": {
+        "agentspaces": {
+          "bind": "127.0.0.1:7924",
+          "tick-millis": 200,
+          "security": {
+            "profile": "dev-local"
+          },
+          "groups": [
+            {
+              "name": "sciencelab",
+              "founding": "science-lab-synthetic-v1",
+              "seeds": [
+                "127.0.0.1:7921"
+              ],
+              "spaces": [
+                {
+                  "name": "raw",
+                  "settle-window-millis": 100
+                },
+                {
+                  "name": "features",
+                  "settle-window-millis": 100
+                },
+                {
+                  "name": "evaluation",
+                  "settle-window-millis": 100
+                },
+                {
+                  "name": "requests",
+                  "settle-window-millis": 100
+                },
+                {
+                  "name": "data",
+                  "settle-window-millis": 100
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "activeNotebook": 0,
+  "layout": {
+    "left": true,
+    "right": true,
+    "bottom": true
+  },
+  "files": [
+    "01-data.agconsole.json",
+    "01-data.yaml",
+    "02-features.agconsole.json",
+    "02-features.yaml",
+    "03-model.agconsole.json",
+    "03-model.yaml",
+    "04-report.agconsole.json",
+    "04-report.yaml",
+    "README.md",
+    "cells/data/audit.groovy",
+    "cells/data/chart.groovy",
+    "cells/data/generate.groovy",
+    "cells/data/publish.groovy",
+    "cells/features/chart.clj",
+    "cells/features/prepare.clj",
+    "cells/features/publish.clj",
+    "cells/model/chart.clj",
+    "cells/model/publish.clj",
+    "cells/model/train.clj",
+    "cells/protocol.groovy",
+    "cells/report/assemble.groovy",
+    "cells/report/chart.groovy",
+    "cells/report/publish.groovy",
+    "run.sh",
+    "tools/build_notebooks.py",
+    "tools/verify.groovy"
+  ]
+}

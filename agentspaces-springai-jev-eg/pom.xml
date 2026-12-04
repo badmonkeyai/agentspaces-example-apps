@@ -2,8 +2,8 @@
 <!--
   agentspaces-springai-jev-eg: typed judgment (TypeSafe Jev) over a fleet of model agents.
 
-  A standalone project outside the core reactor, on the AgentSpaces 0.7.0
-  artifacts through the agentspaces-dependencies BOM. Until 0.7.0 is released, the core and
+  A standalone project outside the core reactor, on the AgentSpaces 0.8.0-SNAPSHOT
+  artifacts through the agentspaces-dependencies BOM. Until 0.8.0 is released, the core and
   agentspaces-springai at the snapshot come from ~/.m2 (mvn install in each); the
   org.springaicommunity artifacts resolve from Maven Central.
 -->
@@ -14,7 +14,7 @@
 
   <groupId>ai.badmonkey.agentspaces.examples</groupId>
   <artifactId>agentspaces-springai-jev-eg</artifactId>
-  <version>0.7.0</version>
+  <version>0.8.0-SNAPSHOT</version>
   <packaging>jar</packaging>
   <name>AgentSpaces example: typed judgment on a fleet (Spring AI TypeSafe Jev)</name>
   <description>Customer messages are drafted by Claude Haiku through a fleet model server that alone holds the key, judged by TypeSafe Jev's typed questions on a judge peer that alone holds that key, retried through the space, routed to billing exactly once, scored per department, and escalated to a person by a council vote.</description>
@@ -22,7 +22,7 @@
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <agentspaces.version>0.7.0</agentspaces.version>
+    <agentspaces.version>0.8.0-SNAPSHOT</agentspaces.version>
     <spring-ai.version>2.1.0-RC2</spring-ai.version>
     <spring-boot.version>4.1.1</spring-boot.version>
     <typesafe.version>0.1.0</typesafe.version>

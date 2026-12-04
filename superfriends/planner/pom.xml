@@ -12,7 +12,7 @@
 
   <groupId>ai.badmonkey.agentspaces.examples</groupId>
   <artifactId>superfriends-planner</artifactId>
-  <version>0.7.0</version>
+  <version>0.8.0-SNAPSHOT</version>
   <packaging>jar</packaging>
   <name>Superfriends: planner (the chair)</name>
   <description>Opens inquiries, asks the fleet's services, joins the evidence, puts the motion, gates the trade and keeps the ledger.</description>
@@ -20,7 +20,7 @@
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <agentspaces.version>0.7.0</agentspaces.version>
+    <agentspaces.version>0.8.0-SNAPSHOT</agentspaces.version>
     <spring-ai.version>2.1.0-RC2</spring-ai.version>
     <spring-boot.version>4.1.1</spring-boot.version>
     <jackson.version>2.21.7</jackson.version>
@@ -77,12 +77,12 @@
     <dependency>
       <groupId>ai.badmonkey.agentspaces.examples</groupId>
       <artifactId>superfriends-wire</artifactId>
-      <version>0.7.0</version>
+      <version>0.8.0-SNAPSHOT</version>
     </dependency>
     <dependency>
       <groupId>ai.badmonkey.agentspaces.examples</groupId>
       <artifactId>superfriends-common</artifactId>
-      <version>0.7.0</version>
+      <version>0.8.0-SNAPSHOT</version>
     </dependency>
 
     <!-- AgentSpaces: the starter, the console, the capabilities, the connector client. Versions from the BOM. -->

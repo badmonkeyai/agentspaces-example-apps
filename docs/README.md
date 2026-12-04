@@ -6,8 +6,8 @@ The README is short by design: what the collection is, the fastest example to ru
 
 | Document | Written for | What it holds |
 |---|---|---|
-| [About the example apps](about.md) | Developers who want the big picture first | Nine standalone fleets in two groups, and why each can move to its own repository. |
-| [The examples](the-examples.md) | Java developers who pick an example | The four teaching fleets in reading order and the five showcase apps, one description each. |
+| [About the example apps](about.md) | Developers who want the big picture first | Nine fleet apps plus the ScienceLab notebook project, and why each can move to its own repository. |
+| [The examples](the-examples.md) | Java developers who pick an example | The four teaching fleets in reading order and the five showcase apps and ScienceLab, one description each. |
 | [How the agents are written](how-the-agents-are-written.md) | Java developers new to the annotations | What the binder does for every agent of the teaching fleets. |
 | [Building](building.md) | Developers who build or move an example | Versions, prerequisites per app, the workspace gate, the commands, and pinned plugins. |
 | [Experiment reports](experiment-reports.md) | Readers who want measured results | The `docs/reports/` site on GitHub Pages: decision-rerank and springai-jev. |

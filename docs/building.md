@@ -2,11 +2,11 @@
 
 Written for: developers who build, test, or move one of the examples into a repository of its own.
 
-Every app is on AgentSpaces `0.7.0`, which is on Maven Central (`agentspaces-clj` on Clojars).
-That includes the Spring AI, LangChain4j and Micronaut bridges. So each app builds on its own
-with no checkout of the core, which is the point: each is written to move to its own repository
-as-is. The one exception for now is decision-rerank, which needs `agentspaces-langchain4j` 0.8.0:
-install it locally until it is released.
+Each Maven app pins its AgentSpaces and framework versions in its own `pom.xml`.
+The original teaching release uses AgentSpaces `0.7.0` from Maven Central; apps using
+`0.8.0-SNAPSHOT` need the matching libraries installed locally until that version is released.
+Consult each app's README for its current prerequisites. ScienceLab uses the existing
+console runtime instead of a separate Maven build; see its section below.
 
 Each teaching fleet needs JDK 21 and Maven. The showcase apps list their own prerequisites
 in their READMEs. superfriends needs JDK 25 and the Clojure CLI. browser-council needs
@@ -29,3 +29,13 @@ Or run `./run-demo.sh` in an app directory.
 
 Every app's `pom.xml` pins its lifecycle plugin versions in a `pluginManagement`
 block, so a build uses the same plugins whatever Maven version runs it.
+
+
+## ScienceLab notebook project
+
+ScienceLab uses the existing agentspaces-groovy-console 0.8.0-SNAPSHOT, with JDK 25 and its
+bundled Clojure, DuckDB and chart runtimes. Build that sibling repository with
+`mvn -B -ntp package -DskipTests`, then run `ScienceLab/run.sh` for the desktop tour or
+`ScienceLab/run.sh --check` for four isolated notebook workers over TCP. This example has no
+independent Maven build. Set `SCIENCELAB_CONSOLE_DIR` if the console checkout is elsewhere.
+See [ScienceLab](../ScienceLab/README.md) for source regeneration and serving commands.

@@ -1,0 +1,41 @@
+# Local development only: unencrypted loopback TCP.
+{
+  "agentspaces": {
+    "bind": "127.0.0.1:7922",
+    "tick-millis": 200,
+    "security": {
+      "profile": "dev-local"
+    },
+    "groups": [
+      {
+        "name": "sciencelab",
+        "founding": "science-lab-synthetic-v1",
+        "seeds": [
+          "127.0.0.1:7921"
+        ],
+        "spaces": [
+          {
+            "name": "raw",
+            "settle-window-millis": 100
+          },
+          {
+            "name": "features",
+            "settle-window-millis": 100
+          },
+          {
+            "name": "evaluation",
+            "settle-window-millis": 100
+          },
+          {
+            "name": "requests",
+            "settle-window-millis": 100
+          },
+          {
+            "name": "data",
+            "settle-window-millis": 100
+          }
+        ]
+      }
+    ]
+  }
+}

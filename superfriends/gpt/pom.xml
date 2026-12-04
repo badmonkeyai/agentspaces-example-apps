@@ -11,13 +11,13 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>ai.badmonkey.agentspaces.examples</groupId>
   <artifactId>superfriends-gpt</artifactId>
-  <version>0.7.0</version>
+  <version>0.8.0-SNAPSHOT</version>
   <name>superfriends: gpt (Spring Boot + Spring AI)</name>
 
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <agentspaces.version>0.7.0</agentspaces.version>
+    <agentspaces.version>0.8.0-SNAPSHOT</agentspaces.version>
     <spring-boot.version>4.1.1</spring-boot.version>
     <spring-ai.version>2.1.0-RC2</spring-ai.version>
     <jackson.version>2.21.7</jackson.version>
@@ -73,12 +73,12 @@
     <dependency>
       <groupId>ai.badmonkey.agentspaces.examples</groupId>
       <artifactId>superfriends-wire</artifactId>
-      <version>0.7.0</version>
+      <version>0.8.0-SNAPSHOT</version>
     </dependency>
     <dependency>
       <groupId>ai.badmonkey.agentspaces.examples</groupId>
       <artifactId>superfriends-common</artifactId>
-      <version>0.7.0</version>
+      <version>0.8.0-SNAPSHOT</version>
     </dependency>
 
     <!-- AgentSpaces: the Spring Boot starter and the Spring AI bridge. -->

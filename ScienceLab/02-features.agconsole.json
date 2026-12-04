@@ -1,0 +1,87 @@
+{
+  "formatVersion": 1,
+  "id": "7d2da1aa-cd5b-5113-83bf-87b6caabd242",
+  "title": "ScienceLab · Clojure · Feature bench",
+  "session": {
+    "configRef": "02-features.yaml",
+    "defaultGroup": "sciencelab"
+  },
+  "blocks": [
+    {
+      "id": "953f3904-5336-594e-9dfe-5c0bef2211b8",
+      "kind": "markdown",
+      "title": "Functional data preparation",
+      "enabled": true,
+      "source": "# ScienceLab · 2 of 4: Feature bench (Clojure)\nRun Data first and leave its Publish cell active. This notebook discovers the raw AssetCard, sends a correlated request, rejects the six faulty readings and assigns a chronological train/holdout split.\n\nThe first setup cell is Groovy because it declares the same wire records independently in each worker. All analysis and publication cells here are Clojure. The **Language** menu shows the language of each cell; switching it does not translate code."
+    },
+    {
+      "id": "79035387-4a09-5d29-b6b3-e40dfb72381b",
+      "kind": "code",
+      "title": "Shared wire contracts (Groovy setup)",
+      "enabled": true,
+      "role": "setup",
+      "language": "groovy",
+      "source": "// Copyright 2026 Bad Monkey, Inc. Apache-2.0.\n// A small shared wire contract, compiled independently in every notebook worker.\npackage sciencelab\nrecord Reading(int hour, double temperature, double energy, String quality) {}\nrecord Feature(int hour, double temperature, double energy, String split) {}\nrecord Evaluation(int hour, double actual, double predicted, double residual) {}\nrecord Predict(String requestId, double temperature) {}\nrecord Prediction(String requestId, String model, double energy, String status) {}\n"
+    },
+    {
+      "id": "c28b9a22-442b-5065-b120-4c4f20d3c300",
+      "kind": "code",
+      "title": "Query, validate and prepare features",
+      "enabled": true,
+      "role": "action",
+      "language": "clojure",
+      "source": "(import '(ai.badmonkey.agentspaces.api.ad AssetCard)\n        '(ai.badmonkey.agentspaces.api.space Template Lease Matchers)\n        '(ai.badmonkey.agentspaces.groovy.console.publication PublicationProtocol$DatasetQuery PublicationProtocol$DatasetReply)\n        '(java.time Duration) '(java.util UUID)\n        '(sciencelab Feature))\n(def g (aspace-group \"sciencelab\"))\n;; Discover an actual provider. Namespaces and local variables are private to each notebook.\n(def source-card\n  (loop [left 100]\n    (let [cards (filter #(= \"science-readings\" (.asset %)) (.find (.discovery g) AssetCard (reify java.util.function.Predicate (test [_ card] true))))]\n      (cond (= 1 (count cards)) (first cards)\n            (> (count cards) 1) (throw (ex-info \"Multiple raw providers: stop the extra ScienceLab suite\" {}))\n            (zero? left) (throw (ex-info \"Run Data's Publish cell, then retry\" {}))\n            :else (do (Thread/sleep 100) (recur (dec left)))))))\n(def reply (.request console \"sciencelab\" source-card\n             (PublicationProtocol$DatasetQuery. (str (UUID/randomUUID)) (.asset source-card))\n             PublicationProtocol$DatasetReply (Duration/ofSeconds 5)))\n(when (.isEmpty reply) (throw (ex-info \"Data provider did not reply; inspect Publish and retry\" {})))\n(def raw-rows (mapv (fn [row] (into {} (map (fn [[k v]] [(keyword k) v]) row)))\n               (.readValue (com.fasterxml.jackson.databind.ObjectMapper.) (.rowsJson (.get reply)) java.util.List)))\n(def source-revision (.revision (.get reply)))\n(defn valid-row? [r]\n  (and (= \"ok\" (:quality r)) (<= -20.0 (:temperature r) 60.0)\n       (Double/isFinite (double (:energy r))) (pos? (:energy r))))\n(def accepted (filterv valid-row? raw-rows))\n(def rejected (filterv (complement valid-row?) raw-rows))\n;; Chronological split: the boundary is fixed before fitting or evaluating any model.\n(def features (mapv #(Feature. (int (:hour %)) (double (:temperature %)) (double (:energy %))\n                     (if (< (:hour %) 80) \"train\" \"holdout\")) (sort-by :hour accepted)))\n(def feature-lane (.space g \"features\"))\n(doseq [old (.readAll feature-lane (Template/of Feature) 200)]\n  (let [claim (.take feature-lane (.where (Template/of Feature) \"hour\" (Matchers/eq (.hour old)))\n                     (Lease/of (Duration/ofSeconds 5)) (Duration/ofMillis 100))]\n    (when (.isPresent claim) (.complete feature-lane (.get claim)))))\n(doseq [r features] (.write feature-lane r (Lease/of (Duration/ofMinutes 20))))\n{:source-rows (count raw-rows) :accepted (count accepted) :rejected (count rejected)\n :split (frequencies (map #(.split %) features)) :source-revision source-revision\n :rejected-hours (mapv :hour rejected)}\n"
+    },
+    {
+      "id": "5053ff66-77a4-583f-a213-baff10922818",
+      "kind": "markdown",
+      "title": "Inspect acceptance and rejection",
+      "enabled": true,
+      "source": "## Make the transformation visible\nExpect **114 accepted**, **6 rejected**, **76 training** and **38 holdout** rows. `filterv`, `mapv`, `sort-by` and `frequencies` express the transformation directly. Use **Shift+Enter** to run a cell and advance. Insert a Markdown cell to note why a record was rejected.\n\nBrowse the typed `features` space and inspect a row. The split uses hour < 80 for training; no target or fitted statistic from holdout goes into training."
+    },
+    {
+      "id": "5475e805-a91b-51f6-b322-d819cb016d46",
+      "kind": "code",
+      "title": "Plot valid temperature against energy",
+      "enabled": true,
+      "role": "action",
+      "language": "clojure",
+      "source": "(import '(ai.badmonkey.agentspaces.groovy.console NotebookCharts))\n(NotebookCharts/plot \"scatter\" \"Valid readings: temperature (C) vs hourly energy (kWh)\"\n  (mapv #(.temperature %) features) (mapv #(.energy %) features))\n"
+    },
+    {
+      "id": "73bd325b-26bd-5b79-9bb5-b279060ff808",
+      "kind": "code",
+      "title": "Publish features AssetCard",
+      "enabled": true,
+      "role": "publish",
+      "language": "clojure",
+      "source": "(.publishAsset console\n  {:name \"science-features\" :version \"synthetic-v1\" :group \"sciencelab\" :space \"data\"\n   :shape \"sciencelab.feature.v1\" :schema Feature :snapshot features\n   :description (str \"Quality-checked features; source publication \" source-revision)\n   :entrySpace \"features\" :entryType Feature})\n"
+    }
+  ],
+  "publication": {
+    "kind": "asset"
+  },
+  "layout": {
+    "mode": "stack",
+    "language": "clojure",
+    "explorerVisible": true,
+    "workbenchVisible": true,
+    "browser": {
+      "group": "sciencelab",
+      "space": "features",
+      "type": "sciencelab.Feature"
+    },
+    "spaceTypes": {
+      "features": "sciencelab.Feature"
+    },
+    "serve": {
+      "waitFor": [
+        {
+          "group": "sciencelab",
+          "timeoutSeconds": 30,
+          "asset": "science-readings"
+        }
+      ]
+    }
+  }
+}

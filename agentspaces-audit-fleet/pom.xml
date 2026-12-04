@@ -21,7 +21,7 @@
 
   <groupId>ai.badmonkey.agentspaces.flagship</groupId>
   <artifactId>agentspaces-audit-fleet</artifactId>
-  <version>0.7.0</version>
+  <version>0.8.0-SNAPSHOT</version>
   <name>AgentSpaces Flagship :: Multi-Disciplinary Audit Fleet</name>
   <description>
     A release audited by a panel of discipline specialists — security,
@@ -38,7 +38,7 @@
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <agentspaces.version>0.7.0</agentspaces.version>
+    <agentspaces.version>0.8.0-SNAPSHOT</agentspaces.version>
     <junit.version>5.13.4</junit.version>
     <assertj.version>3.27.7</assertj.version>
   </properties>

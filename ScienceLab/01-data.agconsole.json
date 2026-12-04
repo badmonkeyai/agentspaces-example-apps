@@ -1,0 +1,97 @@
+{
+  "formatVersion": 1,
+  "id": "bda7c434-3430-59a6-b876-fb8ecf0f7d6d",
+  "title": "ScienceLab · Groovy · Data desk",
+  "session": {
+    "configRef": "01-data.yaml",
+    "defaultGroup": "sciencelab"
+  },
+  "blocks": [
+    {
+      "id": "1f149de4-272d-58d3-a1a3-31722a5377bb",
+      "kind": "markdown",
+      "title": "Welcome to ScienceLab",
+      "enabled": true,
+      "source": "# ScienceLab · 1 of 4: Data desk (Groovy)\nCan temperature explain a building’s hourly energy use? Run this notebook first. It generates 120 deterministic synthetic readings, including six labelled sensor faults. No external data or API keys.\n\nOpen all four tabs with `project.json`, then use **Run notebook** in order: Data → Features → Model → Report. Each tab owns a separate worker JVM and peer; they exchange data and requests over AgentSpaces, not shared variables. Opening the project executes nothing."
+    },
+    {
+      "id": "5049ba9c-e414-5a66-9f06-ac0b7ea5b3e5",
+      "kind": "code",
+      "title": "Shared wire contracts",
+      "enabled": true,
+      "role": "setup",
+      "language": "groovy",
+      "source": "// Copyright 2026 Bad Monkey, Inc. Apache-2.0.\n// A small shared wire contract, compiled independently in every notebook worker.\npackage sciencelab\nrecord Reading(int hour, double temperature, double energy, String quality) {}\nrecord Feature(int hour, double temperature, double energy, String split) {}\nrecord Evaluation(int hour, double actual, double predicted, double residual) {}\nrecord Predict(String requestId, double temperature) {}\nrecord Prediction(String requestId, String model, double energy, String status) {}\n"
+    },
+    {
+      "id": "41b77def-3ca2-582f-8cb0-0e93d1a3a1f9",
+      "kind": "markdown",
+      "title": "Objects and SQL",
+      "enabled": true,
+      "source": "## Observe the data\nRun the generator and inspect its returned map in **Result/Objects**. Select **sciencelab → raw → Reading** to browse the typed rows. The next cell uses the already-bundled DuckDB engine for a quality-count table. Its database is local to this cell, and closes after the query. The faulty 999°C readings should be conspicuous in the chart."
+    },
+    {
+      "id": "396d4e9f-8754-5a31-a31c-38d99b2d6a0a",
+      "kind": "code",
+      "title": "Generate seeded readings",
+      "enabled": true,
+      "role": "action",
+      "language": "groovy",
+      "source": "import sciencelab.Reading\nimport ai.badmonkey.agentspaces.api.space.Lease\nimport java.time.Duration\n// Seeded synthetic observations. Neither utility data nor a forecast of real energy use.\nrandom = new Random(42)\nreadings = (0..<120).collect { hour ->\n    double temperature = 20d + 8d * Math.sin(hour * Math.PI / 12d) + random.nextGaussian()\n    double energy = 12d + 1.8d * temperature + 1.5d * random.nextGaussian()\n    boolean fault = hour % 21 == 5\n    new Reading(hour, fault ? 999d : temperature, energy, fault ? 'sensor-fault' : 'ok')\n}\n// Replace this demonstration's browsable snapshot, rather than accumulate rerun duplicates.\nraw = group('sciencelab').space('raw')\nraw.readAll(Template.of(Reading), 200).each { row ->\n    def claim = raw.take(Template.of(Reading).where('hour', ai.badmonkey.agentspaces.api.space.Matchers.eq(row.hour())),\n        Lease.of(Duration.ofSeconds(5)), Duration.ofMillis(100))\n    if (claim.present) raw.complete(claim.get())\n}\nreadings.each { raw.write(it, Lease.of(Duration.ofMinutes(20))) }\n[rows: readings.size(), seed: 42, injectedFaults: readings.count { it.quality() != 'ok' },\n firstRows: readings.take(6).collect { [hour: it.hour(), temperature: it.temperature(), energy: it.energy(), quality: it.quality()] }]\n"
+    },
+    {
+      "id": "fc3a3ee9-4be8-5c31-8953-845664af4a5e",
+      "kind": "code",
+      "title": "Audit with DuckDB SQL",
+      "enabled": true,
+      "role": "action",
+      "language": "groovy",
+      "source": "import groovy.sql.Sql\n// DuckDB is already bundled with the console. The connection belongs to this cell.\ndef connection = java.sql.DriverManager.getConnection('jdbc:duckdb:')\ndef sql = new Sql(connection)\ntry {\n    sql.execute('create table readings (hour integer, temperature double, energy double, quality varchar)')\n    readings.each { r -> sql.executeUpdate('insert into readings values (?, ?, ?, ?)',\n        [r.hour(), r.temperature(), r.energy(), r.quality()]) }\n    audit = sql.rows('select quality, count(*) as n, min(temperature) as min_temp, max(temperature) as max_temp from readings group by quality order by quality')\n        .collect { row -> row.collectEntries { k, v -> [(k.toString()): v] } }\n} finally { sql.close() }\naudit\n"
+    },
+    {
+      "id": "001650e5-f9e5-5d74-b8f5-d675204ea40a",
+      "kind": "code",
+      "title": "Plot the raw readings",
+      "enabled": true,
+      "role": "action",
+      "language": "groovy",
+      "source": "import ai.badmonkey.agentspaces.groovy.console.NotebookCharts\n// Show why the quality filter matters: 999 is an injected sensor fault, not a hot building.\nNotebookCharts.plot('line', 'Raw temperature: six injected sensor faults (C)',\n    readings.collect { it.hour() }, readings.collect { it.temperature() })\n"
+    },
+    {
+      "id": "accf5292-01dd-5918-a939-0c775548f45a",
+      "kind": "markdown",
+      "title": "Publish a dataset",
+      "enabled": true,
+      "source": "## Make the dataset available\nThe **Publish** cell hosts a managed query worker and signed **AssetCard**. Keep it active while the next notebook runs. Inspect it in **Fleet → Cards** and **Space Details → Publications**. A request returns a frozen snapshot with a revision; browsing the raw space is separate from querying this service. Stop the Publish cell to release its worker; cached cards expire by lease."
+    },
+    {
+      "id": "defed879-028c-57d1-ab8d-00d1f03046ad",
+      "kind": "code",
+      "title": "Publish readings AssetCard",
+      "enabled": true,
+      "role": "publish",
+      "language": "groovy",
+      "source": "console.publishAsset([name: 'science-readings', version: 'synthetic-v1', group: 'sciencelab',\n    space: 'data', shape: 'sciencelab.reading.v1', schema: sciencelab.Reading,\n    description: '120 seeded synthetic hourly readings, including six labelled sensor faults',\n    snapshot: readings, entrySpace: 'raw', entryType: sciencelab.Reading])\n"
+    }
+  ],
+  "publication": {
+    "kind": "asset"
+  },
+  "layout": {
+    "mode": "stack",
+    "language": "groovy",
+    "explorerVisible": true,
+    "workbenchVisible": true,
+    "browser": {
+      "group": "sciencelab",
+      "space": "raw",
+      "type": "sciencelab.Reading"
+    },
+    "spaceTypes": {
+      "raw": "sciencelab.Reading"
+    },
+    "serve": {
+      "waitFor": []
+    }
+  }
+}

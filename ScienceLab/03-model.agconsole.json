@@ -1,0 +1,87 @@
+{
+  "formatVersion": 1,
+  "id": "e182c23f-c09a-5ccf-901a-550fdf31a6a6",
+  "title": "ScienceLab · Clojure · Model bench",
+  "session": {
+    "configRef": "03-model.yaml",
+    "defaultGroup": "sciencelab"
+  },
+  "blocks": [
+    {
+      "id": "8d163b19-c4c7-5760-80b7-9f1e5bd6eba3",
+      "kind": "markdown",
+      "title": "Train, evaluate, serve",
+      "enabled": true,
+      "source": "# ScienceLab · 3 of 4: Model bench (Clojure)\nRun Features first. Fit **energy = intercept + slope × temperature** using training rows only. Compare chronological holdout RMSE with a baseline that always predicts the training mean. All fitting arithmetic is visible; no hidden model service or vendor API.\n\nThis one-building synthetic study is a teaching experiment, not evidence that the relationship generalizes to other buildings, seasons or operating conditions."
+    },
+    {
+      "id": "92085b6e-31ab-56e0-aa5e-f3f497bcb11f",
+      "kind": "code",
+      "title": "Shared wire contracts (Groovy setup)",
+      "enabled": true,
+      "role": "setup",
+      "language": "groovy",
+      "source": "// Copyright 2026 Bad Monkey, Inc. Apache-2.0.\n// A small shared wire contract, compiled independently in every notebook worker.\npackage sciencelab\nrecord Reading(int hour, double temperature, double energy, String quality) {}\nrecord Feature(int hour, double temperature, double energy, String split) {}\nrecord Evaluation(int hour, double actual, double predicted, double residual) {}\nrecord Predict(String requestId, double temperature) {}\nrecord Prediction(String requestId, String model, double energy, String status) {}\n"
+    },
+    {
+      "id": "ef7a8fdb-4cbf-58fb-a934-a3c940358b14",
+      "kind": "code",
+      "title": "Fit OLS and evaluate the untouched holdout",
+      "enabled": true,
+      "role": "action",
+      "language": "clojure",
+      "source": "(import '(ai.badmonkey.agentspaces.api.ad AssetCard)\n        '(ai.badmonkey.agentspaces.api.space Template Lease Matchers)\n        '(ai.badmonkey.agentspaces.groovy.console.publication PublicationProtocol$DatasetQuery PublicationProtocol$DatasetReply)\n        '(java.time Duration) '(java.util UUID) '(sciencelab Evaluation Predict Prediction))\n(def g (aspace-group \"sciencelab\"))\n(def feature-card\n  (loop [left 100]\n    (let [cards (filter #(= \"science-features\" (.asset %)) (.find (.discovery g) AssetCard (reify java.util.function.Predicate (test [_ card] true))))]\n      (cond (= 1 (count cards)) (first cards)\n            (> (count cards) 1) (throw (ex-info \"Multiple feature providers: stop the extra suite\" {}))\n            (zero? left) (throw (ex-info \"Run Features' Publish cell, then retry\" {}))\n            :else (do (Thread/sleep 100) (recur (dec left)))))))\n(def reply (.request console \"sciencelab\" feature-card\n             (PublicationProtocol$DatasetQuery. (str (UUID/randomUUID)) (.asset feature-card))\n             PublicationProtocol$DatasetReply (Duration/ofSeconds 5)))\n(when (.isEmpty reply) (throw (ex-info \"Feature provider did not reply; retry after checking Publish\" {})))\n(def rows (mapv (fn [row] (into {} (map (fn [[k v]] [(keyword k) v]) row)))\n            (.readValue (com.fasterxml.jackson.databind.ObjectMapper.) (.rowsJson (.get reply)) java.util.List)))\n(def training (filterv #(= \"train\" (:split %)) rows))\n(def holdout (filterv #(= \"holdout\" (:split %)) rows))\n(when (or (< (count training) 2) (empty? holdout)) (throw (ex-info \"Need training and holdout rows\" {})))\n(defn mean [xs] (/ (reduce + xs) (double (count xs))))\n(def mx (mean (map :temperature training)))\n(def my (mean (map :energy training)))\n;; Ordinary least squares is deliberately visible: no hidden trainer, model API or API key.\n(def denominator (reduce + (map #(let [d (- (:temperature %) mx)] (* d d)) training)))\n(when (< denominator 1.0e-12) (throw (ex-info \"Temperature has no training variance\" {})))\n(def slope (/ (reduce + (map #(* (- (:temperature %) mx) (- (:energy %) my)) training)) denominator))\n(def intercept (- my (* slope mx)))\n(defn predict-energy [temperature] (+ intercept (* slope temperature)))\n(def evaluation (mapv #(Evaluation. (int (:hour %)) (double (:energy %))\n                        (predict-energy (:temperature %)) (- (:energy %) (predict-energy (:temperature %)))) holdout))\n(defn rmse [errors] (Math/sqrt (mean (map #(* % %) errors))))\n(def metrics {\"trainingRows\" (count training) \"holdoutRows\" (count holdout)\n              \"rmseKwh\" (rmse (map #(.residual %) evaluation))\n              \"baselineRmseKwh\" (rmse (map #(- (:energy %) my) holdout))\n              \"slope\" slope \"intercept\" intercept\n              \"featureRevision\" (.revision (.get reply))})\n(def eval-lane (.space g \"evaluation\"))\n(doseq [old (.readAll eval-lane (Template/of Evaluation) 200)]\n  (let [claim (.take eval-lane (.where (Template/of Evaluation) \"hour\" (Matchers/eq (.hour old)))\n                     (Lease/of (Duration/ofSeconds 5)) (Duration/ofMillis 100))]\n    (when (.isPresent claim) (.complete eval-lane (.get claim)))))\n(doseq [r evaluation] (.write eval-lane r (Lease/of (Duration/ofMinutes 20))))\nmetrics\n"
+    },
+    {
+      "id": "e2f6da25-8330-54e6-b5bc-3987cdefe46e",
+      "kind": "code",
+      "title": "Compare model and baseline RMSE",
+      "enabled": true,
+      "role": "action",
+      "language": "clojure",
+      "source": "(import '(ai.badmonkey.agentspaces.groovy.console NotebookCharts))\n;; Both errors use the untouched chronological holdout and the same kWh units.\n(NotebookCharts/plot \"bar\" \"Holdout RMSE (kWh): lower is better\"\n  [\"Training-mean baseline\" \"Temperature OLS\"]\n  [(get metrics \"baselineRmseKwh\") (get metrics \"rmseKwh\")])\n"
+    },
+    {
+      "id": "a88e4d81-162a-5782-bf9d-b5aacc27fac1",
+      "kind": "markdown",
+      "title": "Publish a non-LLM model",
+      "enabled": true,
+      "source": "## A ModelCard can describe numerical inference\nPublish captures the fitted coefficients and starts the console’s existing managed typed request handler. The card advertises the input/output types and revision route. Only temperature is an inference input; observed energy remains a training/evaluation target.\n\nInspect `evaluation` for every actual value, prediction and residual. Inspect **Publications** to find the running provider. Rerunning training replaces browsable evaluation rows; rerun Publish explicitly to activate the new fit. Editing source alone never changes a live model."
+    },
+    {
+      "id": "d243c1ce-203a-5342-a493-b6ae4e7b1224",
+      "kind": "code",
+      "title": "Publish temperature regression ModelCard",
+      "enabled": true,
+      "role": "publish",
+      "language": "clojure",
+      "source": ";; Capture coefficients, rather than consulting mutable namespace globals on each request.\n(let [a intercept b slope frozen-metrics metrics]\n  (.publishModel console\n    {:name \"science-energy-ols\" :version \"synthetic-v1\" :group \"sciencelab\" :space \"requests\"\n     :requestType Predict :responseType Prediction :tasks [\"regress\"] :modality \"tabular\"\n     :engine \"clojure-ols\" :licence \"Apache-2.0\" :features \"temperature\"\n     :upstream \"Seeded synthetic energy observations; chronological holdout, not a production forecast\"\n     :metrics frozen-metrics\n     :predict (fn [request]\n                (let [x (.temperature request)]\n                  (if (and (Double/isFinite x) (<= -20.0 x 60.0))\n                    (Prediction. (.requestId request) \"science-energy-ols\" (+ a (* b x)) \"ok\")\n                    (Prediction. (.requestId request) \"science-energy-ols\" 0.0 \"outside-domain\"))))}))\n"
+    }
+  ],
+  "publication": {
+    "kind": "model"
+  },
+  "layout": {
+    "mode": "stack",
+    "language": "clojure",
+    "explorerVisible": true,
+    "workbenchVisible": true,
+    "browser": {
+      "group": "sciencelab",
+      "space": "evaluation",
+      "type": "sciencelab.Evaluation"
+    },
+    "spaceTypes": {
+      "evaluation": "sciencelab.Evaluation"
+    },
+    "serve": {
+      "waitFor": [
+        {
+          "group": "sciencelab",
+          "timeoutSeconds": 30,
+          "asset": "science-features"
+        }
+      ]
+    }
+  }
+}

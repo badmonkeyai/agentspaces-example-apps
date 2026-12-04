@@ -1,7 +1,7 @@
 ;; Superfriends `graph`: the knowledge-graph asset, a Clojure peer on the
 ;; AgentSpaces Clojure bindings + the connector SDK + DataScript, plus the
 ;; analyst UI's http-kit server (superfriends.graph.web).
-;; The AgentSpaces artifacts are 0.7.0 from ~/.m2 (`mvn install` in agentspaces/, and
+;; The AgentSpaces artifacts are 0.8.0-SNAPSHOT from ~/.m2 (`mvn install` in agentspaces/, and
 ;; `clojure -T:build install` in agentspaces-clj/ and agentspaces-datascript/) until they
 ;; reach Maven Central and Clojars; superfriends-wire comes from ~/.m2 after `mvn install`
 ;; in the root. The database lives on a db ref (PDT 2 phase 2, P2-D-07) through
@@ -9,12 +9,12 @@
 {:paths ["src" "resources"]
 
  :deps {org.clojure/clojure {:mvn/version "1.11.1"}
-        ai.badmonkey.agentspaces/agentspaces-clj {:mvn/version "0.7.0"}
-        ai.badmonkey.agentspaces/agentspaces-datascript {:mvn/version "0.7.0"}
-        ai.badmonkey.agentspaces/agentspaces-connect-core {:mvn/version "0.7.0"}
+        ai.badmonkey.agentspaces/agentspaces-clj {:mvn/version "0.8.0-SNAPSHOT"}
+        ai.badmonkey.agentspaces/agentspaces-datascript {:mvn/version "0.8.0-SNAPSHOT"}
+        ai.badmonkey.agentspaces/agentspaces-connect-core {:mvn/version "0.8.0-SNAPSHOT"}
         ;; VoteCapability$Proposal/$Ballot/$Decision (agentspaces-clj brings it too)
-        ai.badmonkey.agentspaces/agentspaces-capabilities {:mvn/version "0.7.0"}
-        ai.badmonkey.agentspaces.examples/superfriends-wire {:mvn/version "0.7.0"}
+        ai.badmonkey.agentspaces/agentspaces-capabilities {:mvn/version "0.8.0-SNAPSHOT"}
+        ai.badmonkey.agentspaces.examples/superfriends-wire {:mvn/version "0.8.0-SNAPSHOT"}
         datascript/datascript {:mvn/version "1.8.1"}
         ;; The analyst UI: HTTP + SSE, the db as transit, JSON for the small routes.
         http-kit/http-kit {:mvn/version "2.8.1"}
@@ -27,7 +27,7 @@
 
  :aliases
  {:test {:extra-paths ["test"]
-         :extra-deps {ai.badmonkey.agentspaces/agentspaces-test-support {:mvn/version "0.7.0"}}
+         :extra-deps {ai.badmonkey.agentspaces/agentspaces-test-support {:mvn/version "0.8.0-SNAPSHOT"}}
          :main-opts ["-m" "superfriends.graph.run-tests"]}
   ;; A seeded observer fleet + the graph peer + the UI server, for a manual look (README).
   :dev {:main-opts ["-m" "superfriends.graph.dev"]}}}

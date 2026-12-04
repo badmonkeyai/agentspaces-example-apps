@@ -30,7 +30,7 @@
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <agentspaces.version>0.7.0</agentspaces.version>
+    <agentspaces.version>0.8.0-SNAPSHOT</agentspaces.version>
     <agentspaces-langchain4j.version>0.8.0-SNAPSHOT</agentspaces-langchain4j.version>
     <jackson.version>2.21.7</jackson.version>
     <langchain4j.version>1.24.1</langchain4j.version>

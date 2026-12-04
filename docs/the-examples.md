@@ -2,7 +2,7 @@
 
 Written for: Java developers who pick which AgentSpaces example to read or run next.
 
-There are nine examples in two groups. The four teaching fleets each add one coordination idea to the one before. The five showcase apps combine many of those ideas with real model frameworks and runtimes beyond the JVM.
+There are ten examples: two groups of fleet applications plus the ScienceLab notebook project. The four teaching fleets each add one coordination idea to the one before. The five showcase apps combine many of those ideas with real model frameworks and runtimes beyond the JVM.
 
 ## The teaching fleets
 
@@ -119,3 +119,14 @@ leaves. A guardrail policy in the fleet refuses planted ranker-steering pages be
 are scored, and the README records what `gemini-decision-1` did with them when nothing
 screened them. Needs `agentspaces-langchain4j` 0.8.0 (install it locally until it is
 released).
+
+
+## ScienceLab: four collaborating notebooks
+
+[ScienceLab](../ScienceLab/) is a synthetic building-energy study in agentspaces-groovy-console:
+Groovy generates and audits readings, Clojure prepares features, a second Clojure notebook fits and
+evaluates regression, and a second Groovy notebook calls the remote model and publishes a report.
+The tour covers Markdown/code cells, SQL, charts, typed spaces, AssetCard/ModelCard/AppCard publication,
+correlated requests, worker lifecycle and project exports. Its headless check executes the actual
+notebook sources in four isolated JVMs over TCP. It needs the current console checkout, not a separate
+Maven app or API key. See its README for run order and prerequisites.

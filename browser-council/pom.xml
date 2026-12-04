@@ -2,8 +2,8 @@
 <!--
   browser-council: the Senate Committee on Keeping It Real (srad/agentspaces-js.md JS-K-06).
 
-  A standalone project outside the core reactor, on the AgentSpaces 0.7.0 artifacts through
-  the agentspaces-dependencies BOM. Until 0.7.0 is released, the core and agentspaces-springai
+  A standalone project outside the core reactor, on the AgentSpaces 0.8.0-SNAPSHOT artifacts through
+  the agentspaces-dependencies BOM. Until 0.8.0 is released, the core and agentspaces-springai
   at the snapshot come from ~/.m2 (mvn install in each). The TypeScript side (the gallery, the resident tab, the caucus pages, the Archive
   Worker, the Node clerk) resolves from the already built agentspaces-typescript workspace two
   directories up; see package.json and tools/paths.mjs.
@@ -15,7 +15,7 @@
 
   <groupId>ai.badmonkey.agentspaces.examples</groupId>
   <artifactId>browser-council</artifactId>
-  <version>0.7.0</version>
+  <version>0.8.0-SNAPSHOT</version>
   <packaging>jar</packaging>
   <name>AgentSpaces example: the Senate Committee on Keeping It Real</name>
   <description>Two Java peers, a public gallery page, a resident browser senator, a Node clerk, an Archive on workerd, and a caucus over WebRTC vote on a slate of motions; every decision is minuted exactly once and recorded in the Hansard once.</description>
@@ -23,7 +23,7 @@
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <agentspaces.version>0.7.0</agentspaces.version>
+    <agentspaces.version>0.8.0-SNAPSHOT</agentspaces.version>
     <spring-ai.version>2.1.0-RC2</spring-ai.version>
     <spring-boot.version>4.1.1</spring-boot.version>
     <jackson.version>2.21.7</jackson.version>

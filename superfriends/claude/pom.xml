@@ -12,14 +12,14 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>ai.badmonkey.agentspaces.examples</groupId>
   <artifactId>superfriends-claude</artifactId>
-  <version>0.7.0</version>
+  <version>0.8.0-SNAPSHOT</version>
   <name>superfriends: claude (Micronaut, Anthropic)</name>
 
   <properties>
     <!-- Micronaut 5.2 is Java 25 bytecode. -->
     <maven.compiler.release>25</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <agentspaces.version>0.7.0</agentspaces.version>
+    <agentspaces.version>0.8.0-SNAPSHOT</agentspaces.version>
     <micronaut.version>5.2.1</micronaut.version>
     <!-- Micronaut 5 is on Jackson 3; the AgentSpaces core and superfriends-common are on
          Jackson 2.21.7. Different packages, both on the path. Micronaut 5 reads Jackson 2
@@ -101,12 +101,12 @@
     <dependency>
       <groupId>ai.badmonkey.agentspaces.examples</groupId>
       <artifactId>superfriends-wire</artifactId>
-      <version>0.7.0</version>
+      <version>0.8.0-SNAPSHOT</version>
     </dependency>
     <dependency>
       <groupId>ai.badmonkey.agentspaces.examples</groupId>
       <artifactId>superfriends-common</artifactId>
-      <version>0.7.0</version>
+      <version>0.8.0-SNAPSHOT</version>
     </dependency>
 
     <!-- The fleet on Micronaut: the LangChain4j bridge (model server, client, memory, usage)
