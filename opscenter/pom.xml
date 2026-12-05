@@ -22,11 +22,11 @@
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <agentspaces.version>0.8.0-SNAPSHOT</agentspaces.version>
-    <spring-ai.version>2.1.0-RC2</spring-ai.version>
-    <spring-boot.version>4.1.1</spring-boot.version>
+    <spring-ai.version>2.1.0</spring-ai.version>
+    <spring-boot.version>4.2.0</spring-boot.version>
     <embabel-agent.version>1.5.2</embabel-agent.version>
-    <jackson.version>2.21.7</jackson.version>
-    <jackson3.version>3.1.7</jackson3.version>
+    <jackson.version>2.21.8</jackson.version>
+    <jackson3.version>3.1.8</jackson3.version>
     <junit.version>5.13.4</junit.version>
     <assertj.version>3.27.7</assertj.version>
     <opscenter.main>ai.badmonkey.agentspaces.opscenter.OpsCenter</opscenter.main>

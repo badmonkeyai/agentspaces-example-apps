@@ -1,7 +1,7 @@
 package ai.badmonkey.agentspaces.superfriends.gpt;
 
 import ai.badmonkey.agentspaces.agent.AgentSpaces;
-import ai.badmonkey.agentspaces.springai.memory.FleetChatMemoryAdvisor;
+import ai.badmonkey.agentspaces.springai.memory.FleetSessionAdvisors;
 import ai.badmonkey.agentspaces.springai.worker.TakeLeaseAdvisor;
 import ai.badmonkey.agentspaces.superfriends.common.Assets;
 import ai.badmonkey.agentspaces.superfriends.common.Keys;
@@ -70,16 +70,16 @@ public class GptConfig {
 
     /**
      * The hall agents' client over the provider model: the take-lease advisor renews a service's
-     * take lease on every model round trip, and the fleet memory advisor keeps one conversation per
+     * take lease on every model round trip, and the fleet's session advisors keep one conversation per
      * inquiry in the {@code conversations} space when a call names its conversation id.
      */
     @Bean
     public ChatClient hallChatClient(@Qualifier("gptChatModel") ChatModel model,
                                      ObjectProvider<TakeLeaseAdvisor> takeLease,
-                                     ObjectProvider<FleetChatMemoryAdvisor> memory) {
+                                     ObjectProvider<FleetSessionAdvisors> memory) {
         List<Advisor> advisors = new ArrayList<>();
         takeLease.ifAvailable(advisors::add);
-        memory.ifAvailable(advisors::add);
+        memory.ifAvailable(sessions -> advisors.addAll(sessions.advisors()));
         return ChatClient.builder(model).defaultAdvisors(advisors).build();
     }
 
