@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="AgentSpaces mark">
+  <title>AgentSpaces</title>
+    <!-- four peers holding an open perimeter: no center, partitions merge -->
+  <g fill="none" stroke="#666699" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 27 V13 Q9 9 13 9 H19"/>
+    <path d="M37 9 H51 Q55 9 55 13 V19"/>
+    <path d="M55 37 V51 Q55 55 51 55 H45"/>
+    <path d="M27 55 H13 Q9 55 9 51 V45"/>
+  </g>
+  <!-- one leased entry in the shared space -->
+  <rect x="24" y="24" width="16" height="16" rx="3.5" fill="#9999CC"/>
+</svg>

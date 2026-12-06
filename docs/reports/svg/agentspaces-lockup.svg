@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 64" width="420" height="64" role="img" aria-label="AgentSpaces">
+  <title>AgentSpaces</title>
+    <g fill="none" stroke="#666699" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 27 V13 Q9 9 13 9 H19"/>
+    <path d="M37 9 H51 Q55 9 55 13 V19"/>
+    <path d="M55 37 V51 Q55 55 51 55 H45"/>
+    <path d="M27 55 H13 Q9 55 9 51 V45"/>
+  </g>
+  <rect x="24" y="24" width="16" height="16" rx="3.5" fill="#9999CC"/>
+  <text x="78" y="44" font-family="'Liberation Sans','Helvetica Neue',Helvetica,Arial,sans-serif" font-weight="700" font-size="32" letter-spacing="0" fill="#000000">AgentSpaces</text>
+</svg>

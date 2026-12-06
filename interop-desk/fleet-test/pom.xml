@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The interop desk end to end: starts the Spring JVM and the Micronaut JVM as their own processes, each on its own
+  classpath (written by their packages), joins the group as a customer, and checks one case through all six frameworks.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>ai.badmonkey.agentspaces</groupId>
+    <artifactId>agentspaces-springai-parent</artifactId>
+    <version>0.8.0-SNAPSHOT</version>
+    <relativePath/>
+  </parent>
+  <groupId>ai.badmonkey.agentspaces.examples</groupId>
+  <artifactId>interop-desk-fleet-test</artifactId>
+  <version>0.8.0-SNAPSHOT</version>
+  <name>Interop desk :: fleet test</name>
+  <dependencies>
+    <dependency>
+      <groupId>ai.badmonkey.agentspaces.examples</groupId>
+      <artifactId>interop-desk-wire</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <!-- The customer: a plain peer that calls the desk as a Spring AI Agent fleet agent. -->
+    <dependency>
+      <groupId>ai.badmonkey.agentspaces</groupId>
+      <artifactId>agentspaces-springai-agent</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>ai.badmonkey.agentspaces</groupId>
+      <artifactId>agentspaces-runtime</artifactId>
+      <version>${agentspaces.version}</version>
+    </dependency>
+    <!-- The test reads the conversation back as LangChain4j memory. -->
+    <dependency>
+      <groupId>ai.badmonkey.agentspaces</groupId>
+      <artifactId>agentspaces-langchain4j</artifactId>
+      <version>${agentspaces.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <!-- target/classpath.txt, so run-demo.sh starts the customer with its own classpath. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <version>3.8.1</version>
+        <executions>
+          <execution>
+            <id>write-classpath</id>
+            <phase>package</phase>
+            <goals><goal>build-classpath</goal></goals>
+            <configuration>
+              <outputFile>${project.build.directory}/classpath.txt</outputFile>
+              <includeScope>runtime</includeScope>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

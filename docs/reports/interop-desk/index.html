@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Six frameworks, one conversation: the interop desk on AgentSpaces · Bad Monkey</title>
+<meta name="description" content="Spring AI Agent, Embabel, LangChain4j, Micronaut, Groovy and Clojure answer one support case together in two JVMs, sharing one conversation through AgentSpaces, with no framework code changed.">
+<link rel="icon" href="../svg/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/bad-monkey.css">
+<link rel="stylesheet" href="../css/report.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap nav">
+    <a class="brand" href="#top" aria-label="Back to the top of the post">
+      <img class="mark" src="../svg/bm-logo.svg" alt="">
+      <div class="brand-text">Bad Monkey<span>Intelligent software, wild ideas.</span></div>
+    </a>
+    <nav class="navlinks" aria-label="Post sections">
+      <a href="#agentspaces">AgentSpaces</a>
+      <a href="#architecture">Architecture</a>
+      <a href="#why">Why we built it</a>
+      <a href="#frameworks">The frameworks</a>
+      <a href="#case">One case</a>
+      <a href="#killer">Killer features</a>
+      <a href="#thanks">Thank you</a>
+    </nav>
+    <a class="button small" href="https://github.com/badmonkeyai/agentspaces-example-apps/blob/main/interop-desk/README.md">THE README <span>↗</span></a>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- ============================================================ HERO -->
+<section class="page-hero">
+  <div class="wrap">
+    <div class="hero-split">
+    <div>
+    <div class="eyebrow">Blog · interop-desk · 6 December 2026</div>
+    <h1>Six frameworks,<br><em>one conversation.</em></h1>
+    <p class="lede">Spring AI Agent, Embabel and LangChain4j, all coordinating agent conversations. Micronaut, Groovy and Clojure in another JVM, also in the same conversation. They all answer one customer's support case together, and they all read and write the same conversation. No framework was forked or patched. Each one joins through extension points it already had, and AgentSpaces gives them a shared tuple space to meet in. AgentSpaces uses AppCard (A2UI), AgentCard (A2A), AssetCard (MCP), and ModelCard (OpenAI) to represent agentic systems as components, easily composed.</p>
+    <div class="hero-actions">
+      <a class="button" href="https://github.com/badmonkeyai/agentspaces-example-apps/tree/main/interop-desk" target="_blank" rel="noopener">SEE THE CODE <span>↗</span></a>
+      <a class="button light" href="#architecture">SEE THE ARCHITECTURE <span>↘</span></a>
+    </div>
+    </div>
+    <figure class="taped-photo">
+      <span class="tape tape-l" aria-hidden="true"></span><span class="tape tape-r" aria-hidden="true"></span>
+      <img src="../img/social-bad-monkey-card-spread.jpg" width="1600" height="900" alt="A spread of Bad Monkey cards fanned out on a table: AgentCards, AssetCards, AppCards and ModelCards">
+      <figcaption>Pick a card: Agent, Asset, App, Model</figcaption>
+    </figure>
+    </div>
+    <nav class="subnav" aria-label="On this page">
+      <a href="#agentspaces">What is AgentSpaces?</a><a href="#architecture">Architecture</a><a href="#why">Why we built it</a><a href="#frameworks">01 · The frameworks</a>
+      <a href="#case">02 · One case</a><a href="#unchanged">03 · No framework changed</a><a href="#killer">04 · Killer features</a>
+      <a href="#learned">05 · What we learned</a><a href="#thanks">Thank you</a>
+    </nav>
+    <div class="credit" style="margin-top:34px;max-width:860px">
+      <strong>A preview.</strong> This example is built on AgentSpaces <code class="inline">0.8.0-SNAPSHOT</code>, a preview of the upcoming 0.8.0 release. 0.8.0 adds updated Spring AI Agent support, more flexibility in the card deployer, and more. Names and details may still change before the release.
+    </div>
+  </div>
+</section>
+
+<div class="strip">
+  <div class="wrap strip-inner">
+    <strong>Spring AI Agent · Embabel · LangChain4j · Micronaut · Groovy · Clojure, on one AgentSpaces group.</strong>
+    <div class="tiny-facts"><span><b>●</b> AGENTSPACES 0.8.0-SNAPSHOT</span><span><b>●</b> SPRING AI 2.1 · SAA 0.8.0</span><span><b>●</b> NO KEYS, NO TOKENS</span></div>
+  </div>
+</div>
+
+<!-- ============================================================ WHAT IS AGENTSPACES -->
+<section class="section" id="agentspaces"><div class="wrap">
+  <div class="section-title">
+    <div>
+      <div class="eyebrow">First, what is AgentSpaces?</div>
+      <h2>A shared space<br>for every agent.</h2>
+    </div>
+    <p>Before the six frameworks, a minute on the thing they share. AgentSpaces is Bad Monkey's open-source, peer-to-peer tuple space for agents, under the Apache 2.0 licence.</p>
+  </div>
+
+  <figure class="figure paper-lav pinned">
+    <div class="scene-scroll"><figure class="scene" data-scene="interop-peers" data-alt="Twelve peers in a ring around a lavender box labelled Shared spaces, a replica on every peer, leased and signed. On the right, JVM 1: the Spring AI Agent desk, the Spring AI model server, Embabel and LangChain4j. On the left, JVM 2: Micronaut, Clojure and Groovy. At the top, the customer, a plain Java peer. Four cubicles are free for Python, Ruby, TypeScript and Rust. The customer writes an Ask into the space and the desk takes it. The desk writes a Classify that Embabel takes, a Consult that LangChain4j takes, and a Draft that the Clojure guardrail in the other JVM takes; each puts its result back in the space. Model requests go through the space to the Spring AI model server. The conversation fills with four turns that LangChain4j and Clojure read before they answer. The desk writes the Answer, the customer takes it, and Groovy and Micronaut read the conversation."></figure></div>
+    <figcaption>FIG. 001 / AGENTS AS PEERS: EVERY FRAMEWORK IN ITS OWN CUBICLE, THE WORK MOVING CUBICLE TO CUBICLE THROUGH ONE SHARED SPACE</figcaption>
+  </figure>
+
+  <div class="split even" style="margin-top:50px">
+    <div class="prose">
+      <img src="../svg/agentspaces-lockup.svg" alt="AgentSpaces" width="300" height="46" style="display:block;margin:4px 0 26px">
+      <p>A tuple space is an old, beautiful idea from the Linda language: processes don't call each other, they put things in a shared space and take things out. AgentSpaces rebuilds it for agents:</p>
+      <ul>
+        <li><strong>Typed entries.</strong> A space holds records. Agents write them, take them, read them, or get notified when one arrives.</li>
+        <li><strong>Takes under a lease.</strong> A take is a claim, not a delete. If the taker dies, the lease lapses and the entry comes back for another agent.</li>
+        <li><strong>Signed.</strong> Every entry carries the signature of the agent that wrote it.</li>
+        <li><strong>No broker.</strong> Peers replicate the spaces among themselves. There's no central server to run or to lose.</li>
+        <li><strong>Cards.</strong> Each peer advertises what it produces, so a caller finds "whatever turns a <code>Draft</code> into a <code>Verdict</code>" by type, not by address.</li>
+      </ul>
+      <p>Bindings meet each framework where it lives: Spring Boot, Spring AI and Spring AI Agent, Embabel, LangChain4j, Micronaut, Groovy and Clojure on the JVM; Python, TypeScript, Ruby and Rust beyond it.</p>
+    </div>
+    <div class="prose">
+      <p class="sub-kicker">Cubicle to cubicle, through the space</p>
+      <ul>
+        <li><strong>Every agent is a peer with its own cubicle.</strong> In the ring: the customer; the Spring AI Agent desk, the Spring AI model server, Embabel and LangChain4j in JVM 1; Micronaut, Groovy and Clojure in JVM 2.</li>
+        <li><strong>Nobody walks into another cubicle.</strong> The work moves through the space in the middle: the desk writes a <code>Classify</code> and Embabel takes it, a <code>Consult</code> and LangChain4j takes it, a <code>Draft</code> and the Clojure guardrail takes it from the other JVM. Each puts its result back.</li>
+        <li><strong>The conversation is in the space too.</strong> Whoever picks up the case reads what the others said first: LangChain4j reads 2 turns, the guardrail reads all 4.</li>
+        <li><strong>One model, found by its card.</strong> The Spring AI model server publishes a signed <code>ModelCard</code> for <code>desk-model</code>. The desk, Embabel and LangChain4j find that card in the group's discovery and ask for the model it names; each request is an entry in the <code>model-requests</code> space, and the server takes it. Only the server's own configuration names the model. Here the model is scripted, so no peer holds a key; with a real model, only the server's peer would.</li>
+        <li><strong>Any peer can move, restart or be replaced.</strong> The work waits in the space for whoever takes it next.</li>
+        <li><strong>Four cubicles are free.</strong> Python, Ruby, TypeScript and Rust speak the same wire and could take a turn tomorrow. Check <a href="https://github.com/badmonkeyai/agentspaces-springai/tree/main/examples/springai-agent-polyglot" target="_blank" rel="noopener">polyglot example</a> to see how.</li>
+      </ul>
+    </div>
+  </div>
+
+  <figure class="figure paper-yellow pinned fleet-fig" style="margin-top:56px">
+    <svg viewBox="0 0 1200 560" role="img" aria-label="AgentSpaces in five moves: an agent writes a typed entry into a space; another takes it under a lease and completes it with a result; others read or are notified without taking; every peer publishes a card saying what it produces; the peers replicate the space among themselves with no broker, and agents join from Java, Spring, Embabel, LangChain4j, Micronaut, Groovy, Clojure, Python, TypeScript, Ruby and Rust">
+      <defs>
+        <marker id="m5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#292832"/></marker>
+      </defs>
+      <!-- the peers, replicating -->
+      <g stroke="#292832" stroke-width="1.5">
+        <line x1="470" y1="44" x2="560" y2="30"/><line x1="560" y1="30" x2="650" y2="44"/><line x1="650" y1="44" x2="740" y2="30"/>
+        <line x1="470" y1="44" x2="650" y2="44" stroke-dasharray="4 4"/><line x1="560" y1="30" x2="740" y2="30" stroke-dasharray="4 4"/>
+      </g>
+      <g fill="#e4dcef" stroke="#292832" stroke-width="1.5">
+        <circle cx="470" cy="44" r="13"/><circle cx="560" cy="30" r="13"/><circle cx="650" cy="44" r="13"/><circle cx="740" cy="30" r="13"/>
+      </g>
+      <text x="770" y="34" font-size="11" fill="#60616b">peers replicate the space among themselves</text>
+      <text x="770" y="50" font-size="11" fill="#60616b">signed · no broker · no central server</text>
+      <g stroke="#292832" stroke-width="1.2" stroke-dasharray="3 4">
+        <line x1="470" y1="58" x2="470" y2="112"/><line x1="740" y1="44" x2="740" y2="112"/>
+      </g>
+      <!-- the space -->
+      <rect x="406" y="122" width="400" height="290" fill="#292832"/>
+      <rect x="400" y="116" width="400" height="290" fill="#ffffff" stroke="#292832" stroke-width="1.5"/>
+      <image href="../svg/agentspaces-mark.svg" x="418" y="130" width="26" height="26"/>
+      <text class="title" x="452" y="149" font-size="16" fill="#22242b">a space · typed entries</text>
+      <g font-family="DM Mono, monospace">
+        <rect x="420" y="170" width="170" height="64" fill="#121117" stroke="#f5f3ec" stroke-width="1.2"/>
+        <text x="430" y="190" font-size="12" fill="#f5f3ec">Ask</text>
+        <text x="430" y="207" font-size="10" fill="#cfc8db">caseId: "A-100"</text>
+        <text x="430" y="223" font-size="10" fill="#cfc8db">customer: "ana"</text>
+        <rect x="540" y="176" width="44" height="16" fill="#121117" stroke="#f5f3ec"/><text x="562" y="188" font-size="8.5" text-anchor="middle" fill="#f5f3ec">SIGNED</text>
+        <rect x="610" y="170" width="170" height="64" fill="#121117" stroke="#f5f3ec" stroke-width="1.2"/>
+        <text x="620" y="190" font-size="12" fill="#f5f3ec">Draft</text>
+        <text x="620" y="207" font-size="10" fill="#cfc8db">session: "case-A-100"</text>
+        <text x="620" y="223" font-size="10" fill="#82dbb5">⏱ taken · lease 1m</text>
+        <rect x="730" y="176" width="44" height="16" fill="#121117" stroke="#f5f3ec"/><text x="752" y="188" font-size="8.5" text-anchor="middle" fill="#f5f3ec">SIGNED</text>
+        <rect x="420" y="252" width="170" height="64" fill="#121117" stroke="#f5f3ec" stroke-width="1.2"/>
+        <text x="430" y="272" font-size="12" fill="#f5f3ec">Topic</text>
+        <text x="430" y="289" font-size="10" fill="#cfc8db">topic: "billing"</text>
+        <text x="430" y="305" font-size="10" fill="#82dbb5">a completed result</text>
+        <rect x="610" y="252" width="170" height="64" fill="#121117" stroke="#f5f3ec" stroke-width="1.2"/>
+        <text x="620" y="272" font-size="12" fill="#f5f3ec">SessionEvent</text>
+        <text x="620" y="289" font-size="10" fill="#cfc8db">case-A-100 #2 · AI</text>
+        <text x="620" y="305" font-size="10" fill="#82dbb5">reasoning + signature</text>
+        <text x="420" y="345" font-size="10.5" fill="#60616b">a record in, a record out:</text>
+        <text x="420" y="362" font-size="10.5" fill="#60616b">no framework's API crosses the space</text>
+        <text x="420" y="390" font-size="10.5" fill="#2c6b55">desk · work · model-requests · conversations</text>
+      </g>
+      <!-- 01 write -->
+      <rect x="46" y="126" width="270" height="96" fill="#292832"/>
+      <rect x="40" y="120" width="270" height="96" fill="#fcfbf7" stroke="#292832" stroke-width="1.5"/>
+      <text x="56" y="144" font-size="11" fill="#8a7ba0" font-family="DM Mono, monospace">01 / WRITE</text>
+      <text class="title" x="56" y="168" font-size="15" fill="#22242b">Put a typed entry in</text>
+      <text x="56" y="190" font-size="11" fill="#60616b">space.write(new Ask(...), lease)</text>
+      <text x="56" y="206" font-size="11" fill="#60616b">signed by the agent that wrote it</text>
+      <line x1="312" y1="168" x2="394" y2="190" stroke="#292832" stroke-width="1.5" marker-end="url(#m5)"/>
+      <!-- 05 cards -->
+      <rect x="46" y="296" width="270" height="110" fill="#292832"/>
+      <rect x="40" y="290" width="270" height="110" fill="#e4dcef" stroke="#292832" stroke-width="1.5"/>
+      <text x="56" y="314" font-size="11" fill="#5b4c71" font-family="DM Mono, monospace">05 / CARDS</text>
+      <text class="title" x="56" y="338" font-size="15" fill="#22242b">Say what you produce</text>
+      <text x="56" y="360" font-size="11" fill="#5b4c71">guardrail: Draft → Verdict</text>
+      <text x="56" y="376" font-size="11" fill="#5b4c71">model server: desk-model (chat)</text>
+      <text x="56" y="392" font-size="11" fill="#5b4c71">callers find work by type</text>
+      <line x1="312" y1="346" x2="398" y2="346" stroke="#292832" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#m5)"/>
+      <!-- 02 take, 03 complete -->
+      <rect x="886" y="126" width="280" height="122" fill="#292832"/>
+      <rect x="880" y="120" width="280" height="122" fill="#fcfbf7" stroke="#292832" stroke-width="1.5"/>
+      <text x="896" y="144" font-size="11" fill="#8a7ba0" font-family="DM Mono, monospace">02 / TAKE · 03 / COMPLETE</text>
+      <text class="title" x="896" y="168" font-size="15" fill="#22242b">Claim it under a lease</text>
+      <text x="896" y="190" font-size="11" fill="#60616b">@SpaceTake(space = "work", lease = …)</text>
+      <text x="896" y="208" font-size="11" fill="#60616b">die mid-task: the lease lapses and</text>
+      <text x="896" y="224" font-size="11" fill="#60616b">the entry comes back for another</text>
+      <line x1="786" y1="200" x2="874" y2="170" stroke="#292832" stroke-width="1.5" marker-end="url(#m5)"/>
+      <text x="818" y="150" font-size="10" fill="#60616b">take</text>
+      <line x1="876" y1="226" x2="790" y2="266" stroke="#292832" stroke-width="1.5" marker-end="url(#m5)"/>
+      <text x="826" y="262" font-size="10" fill="#60616b">result</text>
+      <!-- 04 read / notify -->
+      <rect x="886" y="306" width="280" height="100" fill="#292832"/>
+      <rect x="880" y="300" width="280" height="100" fill="#fcfbf7" stroke="#292832" stroke-width="1.5"/>
+      <text x="896" y="324" font-size="11" fill="#8a7ba0" font-family="DM Mono, monospace">04 / READ · NOTIFY</text>
+      <text class="title" x="896" y="348" font-size="15" fill="#22242b">Watch without taking</text>
+      <text x="896" y="370" font-size="11" fill="#60616b">a history, a topic cloud, a guardrail</text>
+      <text x="896" y="386" font-size="11" fill="#60616b">reading the same conversation</text>
+      <line x1="874" y1="350" x2="806" y2="320" stroke="#292832" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#m5)"/>
+      <!-- who joins -->
+      <rect x="46" y="452" width="1120" height="84" fill="#82dbb5"/>
+      <rect x="40" y="446" width="1120" height="84" fill="#fcfbf7" stroke="#292832" stroke-width="1.5"/>
+      <text x="58" y="470" font-size="11" fill="#60616b" letter-spacing="1.2" font-family="DM Mono, monospace">WHO CAN JOIN</text>
+      <g font-family="DM Mono, monospace" font-size="11" fill="#22242b">
+        <rect x="58" y="482" width="112" height="30" fill="#d7eac1" stroke="#292832"/><text x="114" y="501" text-anchor="middle">Spring AI</text>
+        <rect x="178" y="482" width="140" height="30" fill="#d7eac1" stroke="#292832"/><text x="248" y="501" text-anchor="middle">Spring AI Agent</text>
+        <rect x="326" y="482" width="88" height="30" fill="#f7d9c4" stroke="#292832"/><text x="370" y="501" text-anchor="middle">Embabel</text>
+        <rect x="422" y="482" width="112" height="30" fill="#f2e9b8" stroke="#292832"/><text x="478" y="501" text-anchor="middle">LangChain4j</text>
+        <rect x="542" y="482" width="100" height="30" fill="#d6e6f2" stroke="#292832"/><text x="592" y="501" text-anchor="middle">Micronaut</text>
+        <rect x="650" y="482" width="78" height="30" fill="#cfeee4" stroke="#292832"/><text x="689" y="501" text-anchor="middle">Groovy</text>
+        <rect x="736" y="482" width="82" height="30" fill="#cfeee4" stroke="#292832"/><text x="777" y="501" text-anchor="middle">Clojure</text>
+        <rect x="826" y="482" width="76" height="30" fill="#e4dcef" stroke="#292832"/><text x="864" y="501" text-anchor="middle">Python</text>
+        <rect x="910" y="482" width="100" height="30" fill="#e4dcef" stroke="#292832"/><text x="960" y="501" text-anchor="middle">TypeScript</text>
+        <rect x="1018" y="482" width="62" height="30" fill="#e4dcef" stroke="#292832"/><text x="1049" y="501" text-anchor="middle">Ruby</text>
+        <rect x="1088" y="482" width="58" height="30" fill="#e4dcef" stroke="#292832"/><text x="1117" y="501" text-anchor="middle">Rust</text>
+      </g>
+    </svg>
+    <figcaption>FIG. 002 / AGENTSPACES IN FIVE MOVES: WRITE, TAKE, COMPLETE, READ, AND SAY WHAT YOU PRODUCE</figcaption>
+  </figure>
+  <div class="memo-row"><div class="memo tilt-r"><small>STUCK TO THE MONITOR</small>Don't call me. Put it in the space.</div></div>
+</div></section>
+
+<!-- ============================================================ ARCHITECTURE -->
+<section class="band yellow" id="architecture"><div class="wrap">
+  <div class="section-title" style="display:block;margin-bottom:0">
+    <div>
+      <div class="eyebrow">The architecture</div>
+      <h2 style="max-width:none;white-space:nowrap">Four Agents, Two JVMs, One Group</h2>
+    </div>
+  </div>
+  <div class="prose" style="max-width:none;margin:18px 0 34px">
+    <p>Each framework does one small job. They find each other through the group's cards, call each other by writing typed entries into shared spaces, and keep one conversation in the session log.</p>
+  </div>
+  <figure class="figure paper-lav pinned fleet-fig">
+    <svg viewBox="0 0 1200 640" role="img" aria-label="Architecture: a customer peer at the top; JVM 1 on the left with Spring AI Agent as the desk, Embabel as the classifier, LangChain4j as the specialist and Spring AI as the model; JVM 2 on the right with Micronaut serving the history, Groovy keeping the topic cloud and Clojure as the guardrail; the AgentSpaces group interop-desk with six spaces at the bottom">
+      <defs>
+        <marker id="aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#292832"/></marker>
+      </defs>
+      <!-- customer -->
+      <text x="20" y="24" font-size="11" fill="#60616b" letter-spacing="1.2">THE CUSTOMER</text>
+      <rect x="426" y="22" width="360" height="66" fill="#292832"/>
+      <rect x="420" y="16" width="360" height="66" fill="#fcfbf7" stroke="#292832" stroke-width="1.5"/>
+      <text class="title" x="436" y="42" font-size="16" fill="#22242b">customer · a plain peer</text>
+      <text x="436" y="64" font-size="11" fill="#60616b">FleetAgent.run(ask) · reads Source&lt;AgentEvent&gt;</text>
+      <!-- legend -->
+      <rect x="850" y="12" width="14" height="12" fill="#d7eac1" stroke="#292832"/><text x="872" y="22" font-size="11" fill="#22242b">Spring AI · Spring AI Agent</text>
+      <rect x="850" y="32" width="14" height="12" fill="#f7d9c4" stroke="#292832"/><text x="872" y="42" font-size="11" fill="#22242b">Embabel</text>
+      <rect x="850" y="52" width="14" height="12" fill="#f2e9b8" stroke="#292832"/><text x="872" y="62" font-size="11" fill="#22242b">LangChain4j</text>
+      <rect x="1060" y="12" width="14" height="12" fill="#d6e6f2" stroke="#292832"/><text x="1082" y="22" font-size="11" fill="#22242b">Micronaut</text>
+      <rect x="1060" y="32" width="14" height="12" fill="#cfeee4" stroke="#292832"/><text x="1082" y="42" font-size="11" fill="#22242b">Groovy · Clojure</text>
+      <rect x="1060" y="52" width="14" height="12" fill="#e4dcef" stroke="#292832"/><text x="1082" y="62" font-size="11" fill="#22242b">AgentSpaces</text>
+      <g font-family="DM Mono, monospace">
+        <!-- JVM 1 -->
+        <rect x="26" y="116" width="560" height="306" fill="#292832"/>
+        <rect x="20" y="110" width="560" height="306" fill="#fcfbf7" stroke="#292832" stroke-width="1.5"/>
+        <rect x="20" y="110" width="560" height="40" fill="#adf2dc" stroke="#292832" stroke-width="1.5"/>
+        <text class="title" x="34" y="136" font-size="16" fill="#22242b">JVM 1 · Spring Boot 4.2</text>
+        <rect x="36" y="164" width="256" height="112" fill="#d7eac1" stroke="#292832"/>
+        <text x="46" y="182" font-size="9.5" fill="#3f5a44">SPRING AI AGENT · THE DESK</text>
+        <text x="46" y="204" font-size="12" fill="#22242b">InteropDesk, a served agent</text>
+        <text x="46" y="224" font-size="10.5" fill="#3f5a44">calls the others as fleet agents;</text>
+        <text x="46" y="240" font-size="10.5" fill="#3f5a44">answers with Spring AI session</text>
+        <text x="46" y="256" font-size="10.5" fill="#3f5a44">advisors on the case's session</text>
+        <rect x="306" y="164" width="258" height="112" fill="#f7d9c4" stroke="#292832"/>
+        <text x="316" y="182" font-size="9.5" fill="#8a4a1c">EMBABEL · THE CLASSIFIER</text>
+        <text x="316" y="204" font-size="12" fill="#22242b">@Action classify</text>
+        <text x="316" y="224" font-size="10.5" fill="#8a4a1c">names the topic; served on the</text>
+        <text x="316" y="240" font-size="10.5" fill="#8a4a1c">fleet as an action; its LLM is</text>
+        <text x="316" y="256" font-size="10.5" fill="#8a4a1c">the fleet model</text>
+        <rect x="36" y="290" width="256" height="112" fill="#f2e9b8" stroke="#292832"/>
+        <text x="46" y="308" font-size="9.5" fill="#7a6417">LANGCHAIN4J · THE SPECIALIST</text>
+        <text x="46" y="330" font-size="12" fill="#22242b">AiServices · @MemoryId</text>
+        <text x="46" y="350" font-size="10.5" fill="#7a6417">its chat memory is the fleet's</text>
+        <text x="46" y="366" font-size="10.5" fill="#7a6417">session log: reads the desk's</text>
+        <text x="46" y="382" font-size="10.5" fill="#7a6417">turns, adds its own</text>
+        <rect x="306" y="290" width="258" height="112" fill="#d7eac1" stroke="#292832"/>
+        <text x="316" y="308" font-size="9.5" fill="#3f5a44">SPRING AI · THE MODEL</text>
+        <text x="316" y="330" font-size="12" fill="#22242b">ChatModel on the fleet</text>
+        <text x="316" y="350" font-size="10.5" fill="#3f5a44">served once, with a ModelCard</text>
+        <text x="316" y="366" font-size="10.5" fill="#3f5a44">the others look up; answers carry</text>
+        <text x="316" y="382" font-size="10.5" fill="#3f5a44">reasoning signed by the provider</text>
+        <!-- JVM 2 -->
+        <rect x="626" y="116" width="560" height="306" fill="#292832"/>
+        <rect x="620" y="110" width="560" height="306" fill="#fcfbf7" stroke="#292832" stroke-width="1.5"/>
+        <rect x="620" y="110" width="560" height="40" fill="#d8d0e6" stroke="#292832" stroke-width="1.5"/>
+        <text class="title" x="634" y="136" font-size="16" fill="#22242b">JVM 2 · Micronaut 5.2</text>
+        <rect x="636" y="164" width="256" height="112" fill="#d6e6f2" stroke="#292832"/>
+        <text x="646" y="182" font-size="9.5" fill="#2f5675">MICRONAUT · THE HISTORY</text>
+        <text x="646" y="204" font-size="12" fill="#22242b">GET /cases/{id}/history</text>
+        <text x="646" y="224" font-size="10.5" fill="#2f5675">the conversation as LangChain4j</text>
+        <text x="646" y="240" font-size="10.5" fill="#2f5675">memory reads it, thinking and</text>
+        <text x="646" y="256" font-size="10.5" fill="#2f5675">signature included</text>
+        <rect x="906" y="164" width="258" height="112" fill="#cfeee4" stroke="#292832"/>
+        <text x="916" y="182" font-size="9.5" fill="#2c6b55">GROOVY · THE TOPIC CLOUD</text>
+        <text x="916" y="204" font-size="12" fill="#22242b">TopicCounter · GET /topics</text>
+        <text x="916" y="224" font-size="10.5" fill="#2c6b55">counts the words of every</text>
+        <text x="916" y="240" font-size="10.5" fill="#2c6b55">conversation, through</text>
+        <text x="916" y="256" font-size="10.5" fill="#2c6b55">agentspaces-groovy's Sessions</text>
+        <rect x="636" y="290" width="256" height="112" fill="#cfeee4" stroke="#292832"/>
+        <text x="646" y="308" font-size="9.5" fill="#2c6b55">CLOJURE · THE GUARDRAIL</text>
+        <text x="646" y="330" font-size="12" fill="#22242b">interop.guard/screen</text>
+        <text x="646" y="350" font-size="10.5" fill="#2c6b55">redacts cards and emails,</text>
+        <text x="646" y="366" font-size="10.5" fill="#2c6b55">refuses a promise; reads the</text>
+        <text x="646" y="382" font-size="10.5" fill="#2c6b55">case through agentspaces.sessions</text>
+        <rect x="906" y="290" width="258" height="112" fill="#e4dcef" stroke="#292832"/>
+        <text x="916" y="308" font-size="9.5" fill="#5b4c71">AGENTSPACES MICRONAUT</text>
+        <text x="916" y="330" font-size="12" fill="#22242b">@SpaceAgent · @SpaceTake</text>
+        <text x="916" y="350" font-size="10.5" fill="#5b4c71">serves the Clojure function on</text>
+        <text x="916" y="366" font-size="10.5" fill="#5b4c71">the fleet; SpaceSessionStore</text>
+        <text x="916" y="382" font-size="10.5" fill="#5b4c71">for the history</text>
+      </g>
+      <!-- connectors -->
+      <g stroke="#292832" stroke-width="1.5">
+        <line x1="600" y1="84" x2="600" y2="456" marker-end="url(#aa)"/>
+        <line x1="300" y1="420" x2="300" y2="456" marker-end="url(#aa)" marker-start="url(#aa)"/>
+        <line x1="900" y1="420" x2="900" y2="456" marker-end="url(#aa)" marker-start="url(#aa)"/>
+      </g>
+      <text x="608" y="104" font-size="10" fill="#60616b">Ask, in session case-A-100</text>
+      <!-- fabric -->
+      <rect x="26" y="466" width="1160" height="150" fill="#82dbb5"/>
+      <rect x="20" y="460" width="1160" height="150" fill="#282833" stroke="#292832" stroke-width="1.5"/>
+      <text class="title" x="40" y="492" font-size="18" fill="#f5f3ec">AgentSpaces 0.8.0-SNAPSHOT · group interop-desk</text>
+      <text x="40" y="512" font-size="11.5" fill="#b5a5ca">peer to peer · no broker, no central server · cards say who produces what</text>
+      <g font-size="12" fill="#22242b">
+        <rect x="40" y="528" width="170" height="34" fill="#f2e9b8"/><text x="125" y="550" text-anchor="middle">desk</text>
+        <rect x="222" y="528" width="170" height="34" fill="#f2e9b8"/><text x="307" y="550" text-anchor="middle">work</text>
+        <rect x="404" y="528" width="170" height="34" fill="#e4dcef"/><text x="489" y="550" text-anchor="middle">model-requests</text>
+        <rect x="586" y="528" width="170" height="34" fill="#d7eac1"/><text x="671" y="550" text-anchor="middle">conversations</text>
+        <rect x="768" y="528" width="170" height="34" fill="#cfeee4"/><text x="853" y="550" text-anchor="middle">topics</text>
+        <rect x="950" y="528" width="170" height="34" fill="#e4dcef"/><text x="1035" y="550" text-anchor="middle">checkpoints</text>
+      </g>
+      <text x="40" y="592" font-size="11.5" fill="#82dbb5">typed entries · takes under leases · one session log · the fleet model service · signed reasoning kept whole</text>
+    </svg>
+    <figcaption>FIG. 003 / EACH FRAMEWORK DOES ONE JOB; THE SPACES TIE THEM TOGETHER</figcaption>
+  </figure>
+  <div class="grid3" style="margin-top:42px">
+    <div class="box"><span class="k">JVM 1</span><h4>The Spring family</h4><p>A Spring AI Agent desk, an Embabel classifier and a LangChain4j specialist share one Spring Boot application and one AgentSpaces peer. They still call each other over the fleet, so any of them could move to its own process tomorrow.</p></div>
+    <div class="box"><span class="k">JVM 2</span><h4>The JVM's other voices</h4><p>A Micronaut application serves the history. Groovy keeps a topic cloud. A Clojure function guards every answer. None of them depends on Spring, and none needs to know the desk is Spring AI Agent.</p></div>
+    <div class="box lav"><span class="k">AgentSpaces</span><h4>The shared space</h4><p>Typed entries in shared spaces, takes under leases, cards for discovery, the fleet model service and one session log. That's the whole contract between six frameworks.</p></div>
+  </div>
+</div></section>
+
+<!-- ============================================================ WHY -->
+<section class="section" id="why"><div class="wrap">
+  <div class="section-title">
+    <div>
+      <div class="eyebrow">Why we built it</div>
+      <h2>A busy week<br>in Java AI.</h2>
+    </div>
+    <p>Early December brought three new things to play with within days of each other. We wanted to see how far they'd go together.</p>
+  </div>
+
+  <div class="split even">
+    <div class="prose">
+      <p class="sub-kicker">What arrived</p>
+      <ul>
+        <li><strong>stream-source</strong>, a small new library from the Spring team (1 December), with plain <code>Source</code> and <code>Sink</code> interfaces for pull-style streams that suit virtual threads.</li>
+        <li><strong>Spring AI Agent 0.8.0</strong> (3 December). It gives Spring AI 2.1 a typed <code>Agent&lt;I, O&gt;</code>, graphs, checkpoints, interrupts for people, sessions and A2A, and it is set to merge into Spring AI 3.0.</li>
+        <li><strong>Paul King's post</strong>, <a href="https://groovy.apache.org/blog/groovy-spring-ai-agent" target="_blank" rel="noopener">Building AI Agents with Groovy and Spring AI Agent</a> (4 December), the first write-up we saw of Spring AI Agent in use outside the Spring team.</li>
+      </ul>
+      <p>Meanwhile Embabel 1.5 and LangChain4j 1.24 were already serving agents on AgentSpaces. Micronaut, Groovy and Clojure had their own AgentSpaces bindings too.</p>
+    </div>
+    <div class="prose">
+      <p class="sub-kicker">The question</p>
+      <p>Could all of them answer <em>one</em> support case together? Not side by side in separate demos, but taking turns in the same conversation, each doing what it's best at.</p>
+      <p>We set ourselves three rules:</p>
+      <ul>
+        <li><strong>Minimal.</strong> One small job per framework. A use case example, not a full sample application build.</li>
+        <li><strong>No framework changes.</strong> Each framework joins through its own public extension points. If we found a gap, we'd write it down, not work around it.</li>
+        <li><strong>No keys.</strong> A scripted model, so anyone can run it offline in seconds.</li>
+      </ul>
+      <p>It took about an hour of happy tinkering, and two JVMs.</p>
+    </div>
+  </div>
+
+  <div class="source-callout" style="margin-top:46px">
+    <div>
+      <span class="k">The inspiration</span>
+      <h4>Building AI Agents with Groovy and Spring AI Agent</h4>
+      <p>Paul King on the Apache Groovy blog, 4 December 2026. Paul built Spring AI Agent graphs in Groovy with no Spring Boot, tested them with <code class="inline">ScriptedChatModel</code>, showed why <code class="inline">@CompileStatic</code> catches a mis-typed agent that dynamic code lets through, and worked out A2A interop by hand. It shaped our Spring AI Agent integration and gave this example its Groovy heart.</p>
+    </div>
+    <a class="button" href="https://groovy.apache.org/blog/groovy-spring-ai-agent" target="_blank" rel="noopener">READ PAUL'S POST <span>↗</span></a>
+  </div>
+  <div class="memo-row"><div class="memo tilt-r"><small>STUCK TO THE MONITOR</small>Six frameworks walk into a tuple space. Nobody has to change.</div></div>
+</div></section>
+
+<!-- ============================================================ 01: THE FRAMEWORKS -->
+<section class="band lav" id="frameworks"><div class="wrap">
+  <div class="detail-head"><span class="num">01</span><h2>The frameworks, and what we love about each</h2></div>
+  <div class="prose" style="max-width:none">
+    <p>Every framework here brings something the others don't. We picked each job to show off a feature we like.</p>
+  </div>
+  <div class="grid2" style="margin-top:30px">
+    <div class="box"><span class="k">Spring AI 2.1</span><h4>Advisors, sessions and reasoning you can keep</h4><p>The <code>ChatClient</code> and its advisors are some of the nicest APIs in Java AI. Spring AI 2.1's session memory gives a conversation a real home, and its message parts keep a model's reasoning <em>with its provider signature</em>, so a signed thought can be handed back on the next turn. The desk's answer goes through Spring AI's session advisors. AgentSpaces stores the session in a space, so every framework sees the same turns.</p><div class="chips" style="margin-top:14px"><span>CHATCLIENT</span><span>SESSION ADVISORS</span><span>REASONING PARTS</span></div></div>
+    <div class="box"><span class="k">Spring AI Agent 0.8.0</span><h4>A typed agent with a pipeline</h4><p><code>Agent&lt;I, O&gt;</code> is the right shape for an agent: typed in, typed out, with features (checkpoints, sessions, your own) installed on an <code>ExecutionPipeline</code>. Our desk is an <code>AbstractAgent&lt;Ask, Answer&gt;</code>, served on the fleet with checkpoints in a space. It calls the classifier, the specialist and the guardrail as fleet agents, which are Spring AI Agent agents too.</p><div class="chips" style="margin-top:14px"><span>AGENT&lt;I, O&gt;</span><span>FEATURES</span><span>CHECKPOINTS</span></div></div>
+    <div class="box"><span class="k">stream-source 0.8.0</span><h4>Streams you just loop over</h4><p>A Spring AI Agent run hands you its events as a stream-source <code>Source&lt;AgentEvent&gt;</code>. You read it with <code>receiveNext()</code> and <code>next()</code> in a plain loop, which is pleasant on a virtual thread. Our customer follows its call to the desk this way. AgentSpaces adds its own <code>FleetCallEvent</code>s to the same stream: written, claimed, completed.</p><div class="chips" style="margin-top:14px"><span>SOURCE · SINK</span><span>VIRTUAL THREADS</span><span>FLOW ADAPTERS</span></div></div>
+    <div class="box"><span class="k">Embabel 1.5.2</span><h4>Actions and goals, planned for you</h4><p>Embabel lets you write an agent as plain annotated methods: an <code>@Action</code> that <code>@AchievesGoal</code>, and the framework plans how to get there. Its <code>OperationContext</code> picks an LLM by name, and here that name is the fleet's model. AgentSpaces serves the action on the fleet, and the Spring AI Agent desk calls it like any other agent.</p><div class="chips" style="margin-top:14px"><span>@ACTION</span><span>@ACHIEVESGOAL</span><span>GOAP PLANNING</span></div></div>
+    <div class="box"><span class="k">LangChain4j 1.24</span><h4>An interface is an AI service</h4><p>Declare <code>String advise(@MemoryId String session, @UserMessage String question)</code> and <code>AiServices</code> does the rest. Its <code>ChatMemoryStore</code> SPI is where AgentSpaces plugs in: the memory id is the case's session, so the specialist's memory <em>is</em> the shared log. It reads the desk's turns and adds its own.</p><div class="chips" style="margin-top:14px"><span>AISERVICES</span><span>@MEMORYID</span><span>CHATMEMORYSTORE</span></div></div>
+    <div class="box"><span class="k">Micronaut 5.2</span><h4>Compile-time wiring, instant start</h4><p>Micronaut wires everything at compile time, so the second JVM starts fast and stays small. Its LangChain4j integration reads the same session log, and a small <code>@Controller</code> serves the case's history, with the model's thinking and signature, to anyone with a browser.</p><div class="chips" style="margin-top:14px"><span>@CONTROLLER</span><span>@FACTORY</span><span>MICRONAUT-LANGCHAIN4J</span></div></div>
+    <div class="box"><span class="k">Apache Groovy 6</span><h4>Concise, and as strict as you want</h4><p>The topic cloud is about fifty lines of <code>@CompileStatic</code> Groovy, the lesson Paul's post drew. It reads every conversation through <code>agentspaces-groovy</code>'s <code>Sessions</code> wrapper (<code>sessions[id].messages</code>), which has no model framework in it at all. Groovy doesn't care which framework wrote each turn.</p><div class="chips" style="margin-top:14px"><span>@COMPILESTATIC</span><span>AGENTSPACES-GROOVY</span><span>GDK</span></div></div>
+    <div class="box"><span class="k">Clojure 1.11</span><h4>A guardrail is a function</h4><p>The guardrail is one pure-ish Clojure function over a record and a space: regexes, a set of words that make a promise, and a count of the case's turns from <code>agentspaces.sessions</code>. Micronaut serves it as a fleet agent, and the desk in the other JVM calls it without knowing it's Clojure.</p><div class="chips" style="margin-top:14px"><span>DATA + FUNCTIONS</span><span>AGENTSPACES-CLJ</span><span>REPL-FRIENDLY</span></div></div>
+  </div>
+</div></section>
+
+<!-- ============================================================ 02: ONE CASE -->
+<section class="section" id="case"><div class="wrap">
+  <div class="detail-head"><span class="num">02</span><h2>One case, step by step</h2></div>
+  <div class="prose">
+    <p>A customer writes: <em>"I was charged twice for order A-100. My card is 4111 1111 1111 1111; email me at ana@example.com."</em> The case's session is <code>case-A-100</code>, and every turn, from every framework, lands in it.</p>
+    <p>Here is the whole case as the spaces see it: one lane per space, one column per step. Every box is an entry some framework wrote and another took; a solid arrow is a write, a dashed one a read. Nothing in it is a direct call from one framework to another.</p>
+  </div>
+  <figure class="figure paper-lav pinned fleet-fig" style="margin-top:34px">
+    <svg viewBox="0 0 1200 600" role="img" aria-label="The life of case A-100 in the spaces: six steps across four spaces. The customer writes an Ask to the desk space; the desk writes Classify, Consult and Draft entries to the work space, taken by Embabel, LangChain4j and the Clojure guardrail; Embabel, Spring AI and LangChain4j each send one model request; the conversations space gains four turns, two from Spring AI and two from LangChain4j; the guardrail, Groovy and Micronaut read the log; the desk writes the Answer back to the customer">
+    <defs><marker id="mt" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#292832"/></marker></defs>
+    <text x="20" y="44" font-size="11" fill="#60616b" letter-spacing="1.2">SPACE</text>
+    <rect x="207" y="26" width="150" height="28" fill="#292832"/><text x="282" y="45" font-size="12" text-anchor="middle" fill="#f5f3ec" font-family="DM Mono, monospace">01 · ask</text>
+    <line x1="282" y1="58" x2="282" y2="484" stroke="#b9b3c4" stroke-width="1" stroke-dasharray="3 5"/>
+    <rect x="372" y="26" width="150" height="28" fill="#292832"/><text x="447" y="45" font-size="12" text-anchor="middle" fill="#f5f3ec" font-family="DM Mono, monospace">02 · classify</text>
+    <line x1="447" y1="58" x2="447" y2="484" stroke="#b9b3c4" stroke-width="1" stroke-dasharray="3 5"/>
+    <rect x="537" y="26" width="150" height="28" fill="#292832"/><text x="612" y="45" font-size="12" text-anchor="middle" fill="#f5f3ec" font-family="DM Mono, monospace">03 · answer</text>
+    <line x1="612" y1="58" x2="612" y2="484" stroke="#b9b3c4" stroke-width="1" stroke-dasharray="3 5"/>
+    <rect x="702" y="26" width="150" height="28" fill="#292832"/><text x="777" y="45" font-size="12" text-anchor="middle" fill="#f5f3ec" font-family="DM Mono, monospace">04 · consult</text>
+    <line x1="777" y1="58" x2="777" y2="484" stroke="#b9b3c4" stroke-width="1" stroke-dasharray="3 5"/>
+    <rect x="867" y="26" width="150" height="28" fill="#292832"/><text x="942" y="45" font-size="12" text-anchor="middle" fill="#f5f3ec" font-family="DM Mono, monospace">05 · guard</text>
+    <line x1="942" y1="58" x2="942" y2="484" stroke="#b9b3c4" stroke-width="1" stroke-dasharray="3 5"/>
+    <rect x="1032" y="26" width="150" height="28" fill="#292832"/><text x="1107" y="45" font-size="12" text-anchor="middle" fill="#f5f3ec" font-family="DM Mono, monospace">06 · reply</text>
+    <line x1="1107" y1="58" x2="1107" y2="484" stroke="#b9b3c4" stroke-width="1" stroke-dasharray="3 5"/>
+    <rect x="20" y="70" width="1162" height="80" fill="#fcfbf7" fill-opacity="0.55" stroke="#292832" stroke-width="1"/>
+    <text class="title" x="32" y="100" font-size="15" fill="#22242b">desk</text>
+    <text x="32" y="120" font-size="10.5" fill="#60616b">the case and its answer</text>
+    <rect x="20" y="160" width="1162" height="80" fill="#fcfbf7" fill-opacity="0.55" stroke="#292832" stroke-width="1"/>
+    <text class="title" x="32" y="190" font-size="15" fill="#22242b">work</text>
+    <text x="32" y="210" font-size="10.5" fill="#60616b">calls between agents</text>
+    <rect x="20" y="250" width="1162" height="80" fill="#fcfbf7" fill-opacity="0.55" stroke="#292832" stroke-width="1"/>
+    <text class="title" x="32" y="280" font-size="15" fill="#22242b">model-requests</text>
+    <text x="32" y="300" font-size="10.5" fill="#60616b">the fleet model service</text>
+    <rect x="20" y="340" width="1162" height="140" fill="#fcfbf7" fill-opacity="0.55" stroke="#292832" stroke-width="1"/>
+    <text class="title" x="32" y="370" font-size="15" fill="#22242b">conversations</text>
+    <text x="32" y="390" font-size="10.5" fill="#60616b">the session log</text>
+    <rect x="211" y="88" width="150" height="52" fill="#292832"/><rect x="207" y="84" width="150" height="52" fill="#d7eac1" stroke="#292832" stroke-width="1.2"/><rect x="207" y="84" width="9" height="52" fill="#292832" stroke="#292832" stroke-width="1.2"/><text x="224" y="104" font-size="12" fill="#22242b" font-family="DM Mono, monospace">Ask A-100</text><text x="224" y="122" font-size="9.5" fill="#4a4955" font-family="DM Mono, monospace">customer → desk</text>
+    <rect x="1036" y="88" width="150" height="52" fill="#292832"/><rect x="1032" y="84" width="150" height="52" fill="#fcfbf7" stroke="#292832" stroke-width="1.2"/><rect x="1032" y="84" width="9" height="52" fill="#d7eac1" stroke="#292832" stroke-width="1.2"/><text x="1049" y="104" font-size="12" fill="#22242b" font-family="DM Mono, monospace">Answer</text><text x="1049" y="122" font-size="9.5" fill="#4a4955" font-family="DM Mono, monospace">desk → customer</text>
+    <line x1="361" y1="110" x2="1028" y2="110" stroke="#3f5a44" stroke-width="3"/>
+    <text x="694" y="102" font-size="10.5" text-anchor="middle" fill="#3f5a44" font-family="DM Mono, monospace">the desk's run: Spring AI Agent holds the Ask under a 2-minute lease</text>
+    <rect x="376" y="178" width="150" height="52" fill="#292832"/><rect x="372" y="174" width="150" height="52" fill="#f7d9c4" stroke="#292832" stroke-width="1.2"/><rect x="372" y="174" width="9" height="52" fill="#d7eac1" stroke="#292832" stroke-width="1.2"/><text x="389" y="194" font-size="12" fill="#22242b" font-family="DM Mono, monospace">Classify→Topic</text><text x="389" y="212" font-size="9.5" fill="#4a4955" font-family="DM Mono, monospace">Embabel takes</text>
+    <rect x="706" y="178" width="150" height="52" fill="#292832"/><rect x="702" y="174" width="150" height="52" fill="#f2e9b8" stroke="#292832" stroke-width="1.2"/><rect x="702" y="174" width="9" height="52" fill="#d7eac1" stroke="#292832" stroke-width="1.2"/><text x="719" y="194" font-size="12" fill="#22242b" font-family="DM Mono, monospace">Consult→Advice</text><text x="719" y="212" font-size="9.5" fill="#4a4955" font-family="DM Mono, monospace">LangChain4j takes</text>
+    <rect x="871" y="178" width="150" height="52" fill="#292832"/><rect x="867" y="174" width="150" height="52" fill="#cfeee4" stroke="#292832" stroke-width="1.2"/><rect x="867" y="174" width="9" height="52" fill="#d7eac1" stroke="#292832" stroke-width="1.2"/><text x="884" y="194" font-size="12" fill="#22242b" font-family="DM Mono, monospace">Draft→Verdict</text><text x="884" y="212" font-size="9.5" fill="#4a4955" font-family="DM Mono, monospace">Clojure · JVM 2</text>
+    <rect x="376" y="268" width="150" height="52" fill="#292832"/><rect x="372" y="264" width="150" height="52" fill="#d7eac1" stroke="#292832" stroke-width="1.2"/><rect x="372" y="264" width="9" height="52" fill="#f7d9c4" stroke="#292832" stroke-width="1.2"/><text x="389" y="284" font-size="12" fill="#22242b" font-family="DM Mono, monospace">ModelRequest</text><text x="389" y="302" font-size="9.5" fill="#4a4955" font-family="DM Mono, monospace">from Embabel</text>
+    <rect x="541" y="268" width="150" height="52" fill="#292832"/><rect x="537" y="264" width="150" height="52" fill="#d7eac1" stroke="#292832" stroke-width="1.2"/><rect x="537" y="264" width="9" height="52" fill="#d7eac1" stroke="#292832" stroke-width="1.2"/><text x="554" y="284" font-size="12" fill="#22242b" font-family="DM Mono, monospace">ModelRequest</text><text x="554" y="302" font-size="9.5" fill="#4a4955" font-family="DM Mono, monospace">from Spring AI</text>
+    <rect x="706" y="268" width="150" height="52" fill="#292832"/><rect x="702" y="264" width="150" height="52" fill="#d7eac1" stroke="#292832" stroke-width="1.2"/><rect x="702" y="264" width="9" height="52" fill="#f2e9b8" stroke="#292832" stroke-width="1.2"/><text x="719" y="284" font-size="12" fill="#22242b" font-family="DM Mono, monospace">ModelRequest</text><text x="719" y="302" font-size="9.5" fill="#4a4955" font-family="DM Mono, monospace">from LangChain4j</text>
+    <rect x="541" y="356" width="150" height="30" fill="#292832"/><rect x="537" y="352" width="150" height="30" fill="#e4dcef" stroke="#292832" stroke-width="1.2"/><rect x="537" y="352" width="9" height="30" fill="#d7eac1" stroke="#292832" stroke-width="1.2"/><text x="554" y="372" font-size="12" fill="#22242b" font-family="DM Mono, monospace">#1 USER</text>
+    <rect x="541" y="394" width="150" height="30" fill="#292832"/><rect x="537" y="390" width="150" height="30" fill="#e4dcef" stroke="#292832" stroke-width="1.2"/><rect x="537" y="390" width="9" height="30" fill="#d7eac1" stroke="#292832" stroke-width="1.2"/><text x="554" y="410" font-size="12" fill="#22242b" font-family="DM Mono, monospace">#2 AI · signed</text>
+    <rect x="706" y="356" width="150" height="30" fill="#292832"/><rect x="702" y="352" width="150" height="30" fill="#e4dcef" stroke="#292832" stroke-width="1.2"/><rect x="702" y="352" width="9" height="30" fill="#f2e9b8" stroke="#292832" stroke-width="1.2"/><text x="719" y="372" font-size="12" fill="#22242b" font-family="DM Mono, monospace">#3 USER</text>
+    <rect x="706" y="394" width="150" height="30" fill="#292832"/><rect x="702" y="390" width="150" height="30" fill="#e4dcef" stroke="#292832" stroke-width="1.2"/><rect x="702" y="390" width="9" height="30" fill="#f2e9b8" stroke="#292832" stroke-width="1.2"/><text x="719" y="410" font-size="12" fill="#22242b" font-family="DM Mono, monospace">#4 AI · signed</text>
+    <text x="702" y="440" font-size="9.5" fill="#4a4955" font-family="DM Mono, monospace">read #1–#2 first</text>
+    <text x="537" y="440" font-size="9.5" fill="#4a4955" font-family="DM Mono, monospace">session advisors</text>
+    <rect x="867" y="352" width="150" height="52" fill="none" stroke="#292832" stroke-width="1.2" stroke-dasharray="5 4"/><text x="877" y="373" font-size="11" fill="#22242b" font-family="DM Mono, monospace">Clojure reads</text><text x="877" y="390" font-size="9.5" fill="#4a4955" font-family="DM Mono, monospace">#1–#4: 4 turns</text>
+    <rect x="1032" y="352" width="150" height="52" fill="none" stroke="#292832" stroke-width="1.2" stroke-dasharray="5 4"/><text x="1042" y="373" font-size="11" fill="#22242b" font-family="DM Mono, monospace">Groovy counts</text><text x="1042" y="390" font-size="9.5" fill="#4a4955" font-family="DM Mono, monospace">Micronaut serves</text>
+    <rect x="1032" y="414" width="150" height="46" fill="none" stroke="#292832" stroke-width="1.2" stroke-dasharray="5 4"/><text x="1042" y="435" font-size="11" fill="#22242b" font-family="DM Mono, monospace">could read too</text><text x="1042" y="452" font-size="9.5" fill="#4a4955" font-family="DM Mono, monospace">Python, Ruby, TS, Rust</text>
+    <line x1="447" y1="140" x2="447" y2="170" stroke="#292832" stroke-width="1.4" marker-end="url(#mt)"/>
+    <line x1="777" y1="140" x2="777" y2="170" stroke="#292832" stroke-width="1.4" marker-end="url(#mt)"/>
+    <line x1="942" y1="140" x2="942" y2="170" stroke="#292832" stroke-width="1.4" marker-end="url(#mt)"/>
+    <line x1="447" y1="230" x2="447" y2="260" stroke="#292832" stroke-width="1.4" marker-end="url(#mt)"/>
+    <line x1="777" y1="230" x2="777" y2="260" stroke="#292832" stroke-width="1.4" marker-end="url(#mt)"/>
+    <line x1="612" y1="140" x2="612" y2="260" stroke="#292832" stroke-width="1.4" marker-end="url(#mt)"/>
+    <line x1="612" y1="320" x2="612" y2="348" stroke="#292832" stroke-width="1.4" marker-end="url(#mt)"/>
+    <line x1="777" y1="320" x2="777" y2="348" stroke="#292832" stroke-width="1.4" marker-end="url(#mt)"/>
+    <line x1="942" y1="230" x2="942" y2="348" stroke="#292832" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#mt)"/>
+    <text x="20" y="516" font-size="11" fill="#60616b" letter-spacing="1.2" font-family="DM Mono, monospace">HOW TO READ IT</text>
+    <rect x="20" y="530" width="9" height="22" fill="#d7eac1" stroke="#292832"/><rect x="29" y="530" width="40" height="22" fill="#fcfbf7" stroke="#292832"/>
+    <text x="80" y="546" font-size="11" fill="#22242b">stripe = who wrote it · fill = who takes or answers it</text>
+    <rect x="450" y="530" width="48" height="22" fill="none" stroke="#292832" stroke-dasharray="5 4"/><text x="508" y="546" font-size="11" fill="#22242b">reads without taking</text>
+    <rect x="670" y="534" width="14" height="14" fill="#d7eac1" stroke="#292832"/><text x="690" y="546" font-size="11" fill="#22242b">Spring AI · SAA</text>
+    <rect x="811" y="534" width="14" height="14" fill="#f7d9c4" stroke="#292832"/><text x="831" y="546" font-size="11" fill="#22242b">Embabel</text>
+    <rect x="896" y="534" width="14" height="14" fill="#f2e9b8" stroke="#292832"/><text x="916" y="546" font-size="11" fill="#22242b">LangChain4j</text>
+    <rect x="1009" y="534" width="14" height="14" fill="#cfeee4" stroke="#292832"/><text x="1029" y="546" font-size="11" fill="#22242b">Clojure</text>
+    <text x="20" y="584" font-size="11" fill="#60616b">Three model requests, four turns, three calls between agents, two JVMs, one conversation. Nothing above is a direct call from one framework to another.</text>
+    </svg>
+    <figcaption>FIG. 004 / THE LIFE OF CASE A-100 IN THE SPACES</figcaption>
+  </figure>
+
+  <div class="split" style="margin-top:34px">
+    <div class="prose">
+      <p class="sub-kicker">1 · The customer asks, and watches</p>
+      <p>The customer is a plain peer with no agent framework. It waits until the group's cards show all four agents, then calls the desk as a Spring AI Agent fleet agent in the case's session. It follows the call through the run's event stream as the call is written, claimed and completed.</p>
+    </div>
+    <div class="code"><div class="code-head"><span>Customer.java · abridged</span><span class="lang">JAVA</span></div><pre><code data-lang="java">try (AgentRun&lt;Answer&gt; run = agents.agent(Desk.SERVING, Ask.class, Answer.class)
+        .inSession(Desk.session(ask.caseId())).run(ask)) {
+    Source&lt;AgentEvent&gt; events = run.events();   // stream-source
+    while (events.receiveNext()) {
+        switch (events.next()) {
+            case FleetCallEvent call -&gt; onCall.accept(call);
+            case RunEvent.RunCompletedEvent done -&gt;
+                    answer = (Answer) done.output();
+            case RunEvent.RunFailedEvent failed -&gt; throw failed.error();
+            default -&gt; { }
+        }
+    }
+}</code></pre></div>
+  </div>
+
+  <div class="split" style="margin-top:44px">
+    <div class="prose">
+      <p class="sub-kicker">2 · The desk runs four steps</p>
+      <p>The desk is a Spring AI Agent served agent. Four lines of <code>execute</code> touch four frameworks:</p>
+      <ul>
+        <li><strong>Embabel</strong> names the topic.</li>
+        <li><strong>Spring AI</strong> answers in the case's session (turns 1 and 2, with the model's signed reasoning).</li>
+        <li><strong>LangChain4j</strong> continues the conversation (turns 3 and 4).</li>
+        <li><strong>Clojure</strong>, in the other JVM, screens the draft.</li>
+      </ul>
+      <p>The classifier, the specialist and the guardrail are just <code>Agent</code>s to the desk. <code>FleetAgents</code> finds them on the group's cards by action name and types.</p>
+    </div>
+    <div class="code"><div class="code-head"><span>SpringDesk.java · InteropDesk.execute</span><span class="lang">JAVA</span></div><pre><code data-lang="java">protected Answer execute(Ask ask, ExecutionContext context) {
+    String session = Desk.session(ask.caseId());
+    // Embabel names the topic
+    String topic = classifier.result(new Classify(ask.caseId(), ask.text()))
+            .output().topic();
+    // Spring AI answers in the case's session
+    String reply = chat.prompt().user(ask.text())
+            .advisors(a -&gt; a.param(ChatMemory.CONVERSATION_ID, session))
+            .call().content();
+    // LangChain4j continues the same conversation
+    String advice = specialist.result(new Consult(ask.caseId(), session,
+            "As the billing specialist, what should the customer expect?"))
+            .output().text();
+    // Clojure, in the other JVM, screens the draft
+    Verdict verdict = guardrail.result(
+            new Draft(ask.caseId(), session, reply + " " + advice)).output();
+    return new Answer(ask.caseId(), topic, verdict.text(),
+            verdict.action() + ": " + verdict.note());
+}</code></pre></div>
+  </div>
+
+  <div class="split" style="margin-top:44px">
+    <div class="prose">
+      <p class="sub-kicker">3 · Embabel classifies</p>
+      <p>An ordinary Embabel agent. AgentSpaces finds the action and serves it on the fleet, and Embabel's LLM is the fleet's model under the name the model server serves. The classifier needs nothing AgentSpaces-specific in its code.</p>
+    </div>
+    <div class="code"><div class="code-head"><span>SpringDesk.java · TopicClassifier</span><span class="lang">JAVA</span></div><pre><code data-lang="java">@Agent(name = "topic-classifier",
+       description = "Names a support case's topic")
+public static class TopicClassifier {
+
+    @Action(description = "Names a case's topic: billing, delivery or account")
+    @AchievesGoal(description = "a case's topic")
+    public Topic classify(Classify request, OperationContext context) {
+        String named = context.ai().withLlm(Desk.MODEL).generateText(
+                "Classify this support case as billing, delivery or account: "
+                + request.text());
+        return new Topic(request.caseId(),
+                named.trim().toLowerCase(Locale.ROOT));
+    }
+}</code></pre></div>
+  </div>
+
+  <div class="split" style="margin-top:44px">
+    <div class="prose">
+      <p class="sub-kicker">4 · LangChain4j continues the conversation</p>
+      <p>The specialist is a LangChain4j AI service whose model is the fleet model and whose memory store is the session log. When the desk consults it, its memory already holds the desk's two turns. Its answer says so: <em>"I read the 2 earlier turns of this case."</em></p>
+    </div>
+    <div class="code"><div class="code-head"><span>SpringDesk.java · Specialist, abridged</span><span class="lang">JAVA</span></div><pre><code data-lang="java">public interface SpecialistService {
+    String advise(@MemoryId String session, @UserMessage String question);
+}
+
+var store = new SpaceSessionStore(conversations,
+        Duration.ofHours(24), 0, "specialist");
+this.service = AiServices.builder(SpecialistService.class).chatModel(fleetModel)
+        .chatMemoryProvider(id -&gt; MessageWindowChatMemory.builder().id(id)
+                .maxMessages(100).chatMemoryStore(store).build())
+        .build();
+
+@SpaceTake(space = Desk.WORK, lease = "2m")
+public Advice consult(Consult consult) {
+    return new Advice(consult.caseId(),
+            service.advise(consult.session(), consult.question()));
+}</code></pre></div>
+  </div>
+
+  <div class="split" style="margin-top:44px">
+    <div class="prose">
+      <p class="sub-kicker">5 · Clojure guards, from the other JVM</p>
+      <p>The draft crosses to JVM 2 as a typed entry. Micronaut hands it to a Clojure function, which reads the same case from the log ("screened against 4 turns"), refuses a promise, and redacts the card and the email.</p>
+      <p>The answer that reaches the customer:</p>
+      <div class="term"><div class="term-head">./run-demo.sh</div><pre>  written   interop-desk
+  claimed   interop-desk
+  completed interop-desk
+topic   : billing
+answer  : Desk: sorry about the double charge. We refunded it
+          to card [card] and will confirm to [email]. Billing
+          specialist: a duplicate charge reverses within 3 to 5
+          business days; I read the 2 earlier turns of this case.
+verdict : redact: screened against 4 turns of case-A-100</pre></div>
+    </div>
+    <div class="code"><div class="code-head"><span>guard.clj · rewrapped</span><span class="lang">CLOJURE</span></div><pre><code data-lang="text">(def ^:private card #"\b\d(?:[ -]?\d){12,15}\b")
+(def ^:private email #"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+(def ^:private promises #{"guarantee" "promise"})
+
+(defn screen
+  "A Draft's Verdict: refuse a promise, else redact
+  cards and emails, else pass."
+  [^Desk$Draft draft conversations]
+  (let [text (.text draft)
+        turns (count (sessions/messages
+                       (sessions/log conversations)
+                       (.session draft)))
+        promised (some #(when (str/includes?
+                                (str/lower-case text) %) %)
+                       promises)]
+    (if promised
+      (Desk$Verdict. (.caseId draft)
+                     "A colleague will confirm the details with you shortly."
+                     "refuse"
+                     (str "the draft made a promise (" promised
+                          "); read " turns " turns"))
+      (let [redacted (-&gt; text
+                         (str/replace card "[card]")
+                         (str/replace email "[email]"))]
+        (Desk$Verdict. (.caseId draft) redacted
+                       (if (= redacted text) "pass" "redact")
+                       (str "screened against " turns
+                            " turns of " (.session draft)))))))</code></pre></div>
+  </div>
+
+  <div class="split" style="margin-top:44px">
+    <div class="prose">
+      <p class="sub-kicker">6 · Groovy counts, Micronaut shows</p>
+      <p>Groovy counts the words across every conversation in the log. Micronaut serves the conversation itself: four turns written by two frameworks, the model's thinking and its signature intact.</p>
+      <div class="term"><div class="term-head">GET /cases/A-100/history · abridged</div><pre>[ { "role": "user", "text": "I was charged twice ..." },
+  { "role": "ai",   "text": "Desk: sorry about the double charge ...",
+    "thinking": "a duplicate charge; refund it and confirm",
+    "signature": "sig-desk-model" },
+  { "role": "user", "text": "As the billing specialist, ..." },
+  { "role": "ai",   "text": "Billing specialist: ... I read the 2 earlier turns",
+    "thinking": "the desk already answered; add the timing",
+    "signature": "sig-desk-model" } ]</pre></div>
+    </div>
+    <div class="code"><div class="code-head"><span>TopicCounter.groovy · abridged</span><span class="lang">GROOVY</span></div><pre><code data-lang="java">@CompileStatic
+class TopicCounter {
+    private final Sessions sessions   // agentspaces-groovy, no model framework
+
+    TopicCloud cloud() {
+        List&lt;String&gt; ids = conversations.readAll(Template.of(SessionRecord), 10_000)
+                .collect { it.sessionId() }.unique()
+        Map&lt;String, Integer&gt; counts = [:]
+        ids.each { String id -&gt;
+            sessions[id].messages.each { WireMessage m -&gt;
+                words(m.text()).each { counts[it] = (counts[it] ?: 0) + 1 }
+            }
+        }
+        Map&lt;String, Integer&gt; top = counts.sort { -it.value }.take(20)
+        TopicCloud cloud = new TopicCloud(top, ids.size(), System.currentTimeMillis())
+        topics.write(cloud, Lease.of(Duration.ofMinutes(1)))
+        cloud
+    }
+}</code></pre></div>
+  </div>
+  <div class="memo-row left"><div class="memo tilt-l"><small>OVERHEARD IN ROOM 01</small>"The specialist read the desk's turns. The desk never told it anything."</div></div>
+</div></section>
+
+<!-- ============================================================ 03: NO FRAMEWORK CHANGED -->
+<section class="band green" id="unchanged"><div class="wrap">
+  <div class="detail-head"><span class="num">03</span><h2>No framework changed. Every one already had the door.</h2></div>
+  <div class="prose" style="max-width:none">
+    <p>This is the part we enjoy most. Each of these frameworks was designed with an extension point for exactly this kind of thing: a pluggable model, a pluggable memory store, a pluggable pipeline feature. AgentSpaces implements those interfaces over a shared tuple space. The framework code runs as its authors shipped it.</p>
+  </div>
+  <figure class="figure paper-slate pinned" style="margin-top:34px">
+    <img src="../svg/diagram-agents-everywhere.svg" alt="Agents Everywhere: agents embedded in microservices, application servers, enterprise software, scripts, the browser and Node.js join one shared AgentSpace; MCP tools come with them, and remote agents join as first-class peers through an A2A gateway" style="display:block;width:100%;height:auto">
+    <figcaption>FIG. 005 / ENABLE WHAT YOU HAVE, DON'T REBUILD IT: THE SAME IDEA AS THE DESK, AT THE SCALE OF A COMPANY</figcaption>
+  </figure>
+  <div class="table-scroll" style="margin-top:34px">
+    <table class="score">
+      <caption>Table 1 · The extension point each framework already had, and what AgentSpaces plugs into it</caption>
+      <thead><tr><th>Framework</th><th>Its own extension point</th><th>What AgentSpaces puts there</th></tr></thead>
+      <tbody>
+        <tr><td>Spring AI</td><td><code>ChatModel</code>; the session repository behind its session advisors</td><td>A fleet chat model that reaches the one model server, which publishes a <code>ModelCard</code> the callers look up; a session repository whose sessions live in the <code>conversations</code> space</td></tr>
+        <tr><td>Spring AI Agent</td><td><code>Agent&lt;I, O&gt;</code>; <code>Feature</code>s on the <code>ExecutionPipeline</code>; <code>CheckpointStore</code>; the run's event stream</td><td>Fleet agents (any card is an agent); served agents (any agent is a crash-safe fleet worker); checkpoints in a space; <code>FleetCallEvent</code>s in the run's <code>Source</code></td></tr>
+        <tr><td>Embabel</td><td><code>LlmService</code>; its agent and action metadata</td><td>Spring AI's <code>SpringAiLlmService</code> over the fleet model; each action served on the fleet</td></tr>
+        <tr><td>LangChain4j</td><td><code>ChatModel</code>; <code>ChatMemoryStore</code></td><td><code>FleetChatModel</code>; <code>SpaceSessionStore</code>, the same session log Spring AI writes</td></tr>
+        <tr><td>Micronaut</td><td>Beans, factories, annotation processing</td><td><code>@SpaceAgent</code> and <code>@SpaceTake</code> processed at compile time; the session store as a bean</td></tr>
+        <tr><td>Groovy</td><td>It's the JVM</td><td><code>agentspaces-groovy</code>: idiomatic <code>Models</code> and <code>Sessions</code> wrappers</td></tr>
+        <tr><td>Clojure</td><td>It's the JVM, and data</td><td><code>agentspaces-clj</code>: <code>agentspaces.models</code> and <code>agentspaces.sessions</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="grid3" style="margin-top:40px">
+    <div class="box"><span class="idx">01 /</span><h4>Types are the contract</h4><p>The frameworks agree on six Java records: <code>Ask</code>, <code>Classify</code>, <code>Consult</code>, <code>Draft</code>, <code>Verdict</code>, <code>Answer</code>. No framework imports another's API, and none calls another directly.</p></div>
+    <div class="box"><span class="idx">02 /</span><h4>Cards are the directory</h4><p>Each peer advertises what it produces. The desk finds "whatever turns a <code>Draft</code> into a <code>Verdict</code>", and today that is Clojure in another JVM.</p></div>
+    <div class="box lav"><span class="idx">03 /</span><h4>The log is the conversation</h4><p>One session record per case, one event per turn. Spring AI and LangChain4j write the turns; LangChain4j, Micronaut, Groovy and Clojure read them, and the reasoning keeps its signature.</p></div>
+  </div>
+</div></section>
+
+<!-- ============================================================ 04: KILLER FEATURES -->
+<section class="band slate" id="killer"><div class="wrap">
+  <div class="section-title">
+    <div>
+      <div class="eyebrow">04 · Killer features</div>
+      <h2>Small example,<br>big doors.</h2>
+    </div>
+    <p>What surprised us most was how much came for free once the frameworks shared a space.</p>
+  </div>
+
+  <div class="stats four">
+    <div class="stat"><b>6</b><small>frameworks and languages</small><p>On Spring AI's foundation, across two JVMs, in one AgentSpaces group.</p></div>
+    <div class="stat"><b>0</b><small>framework lines changed</small><p>Every framework runs as released. AgentSpaces plugs in at the extension points each one already has.</p></div>
+    <div class="stat"><b>1 hour</b><small>concept to demo</small><p>From "could they all share one case?" to two JVMs answering it.</p></div>
+    <div class="stat"><b>1</b><small>conversation</small><p>Four turns, written by Spring AI and LangChain4j, read by LangChain4j, Micronaut, Groovy and Clojure. The model's signed reasoning survives every hop.</p></div>
+  </div>
+
+  <div class="grid2" style="margin-top:40px">
+    <div class="box"><span class="k">Any language can take a turn</span><h4>Groovy and Clojure here. Python, TypeScript, Ruby and Rust next door.</h4><p>A guardrail in Clojure and a topic cloud in Groovy are first-class members of the group. Beyond the JVM, the agentspaces-springai repository's <a href="https://github.com/badmonkeyai/agentspaces-springai/tree/main/examples/springai-agent-polyglot" target="_blank" rel="noopener"><code>springai-agent-polyglot</code></a> example has Python, Ruby, TypeScript and Rust peers serving graph branches for a Spring AI Agent desk and calling it back. The fleet model service and the session log now have clients in those four languages too, checked by one cross-language test. A Python peer could guard this desk tomorrow, and the desk would never know.</p></div>
+    <div class="box"><span class="k">Reasoning that keeps its signature</span><h4>Thinking travels whole</h4><p>Spring AI 2.1's reasoning parts carry the provider's signature. AgentSpaces keeps it through the model service and the session log, so LangChain4j sees it as message attributes, Micronaut serves it, and the next turn can hand a signed thought back to the provider that signed it.</p></div>
+    <div class="box"><span class="k">One model, served once</span><h4>Found by its card, keys on one peer</h4><p>The model server publishes a signed <code>ModelCard</code>; Spring AI, Embabel and LangChain4j look it up and ask the fleet's model service for the model it names. The test checks the card reaches a peer in another process and that every request names the card's model. In this example it's a scripted model. With a real one, only the model server holds the key, and every framework, in any JVM, finds the same model by its card.</p></div>
+    <div class="box"><span class="k">Crash-safe by default</span><h4>Leases, checkpoints, failover</h4><p>Every take is under a lease, and the desk checkpoints into a space. Start a second replica of any agent here, in either JVM, and it picks up work whose holder died: the lease lapses and the entry comes back. Other examples and the Spring AI Agent integration's tests exercise the crash cases; this one keeps to the happy path.</p></div>
+  </div>
+</div></section>
+
+<!-- ============================================================ 05: WHAT WE LEARNED -->
+<section class="section" id="learned"><div class="wrap">
+  <div class="detail-head"><span class="num">05</span><h2>What we learned along the way</h2></div>
+  <div class="split even">
+    <div class="prose">
+      <p class="sub-kicker">One note for the Spring AI Agent team</p>
+      <p>Spring AI Agent's <code>SessionFeature</code> is built for a run that owns its session. It loads the session when the run starts and appends the run's new turns when it completes. That's a clean design for one writer.</p>
+      <p>Our desk shares its session <em>during</em> the run: the LangChain4j specialist adds two turns before the desk finishes. The count-based append then skipped the desk's own two turns.</p>
+      <p>So the desk writes its turn as it makes it, through Spring AI's session advisors, which is a perfectly good Spring AI pattern anyway. We've drafted an issue with a suggested change (append by turn rather than by count) for the team to consider. We're glad to help find these edges early.</p>
+    </div>
+    <div class="prose">
+      <p class="sub-kicker">Notes from the build</p>
+      <ul>
+        <li>A local variable named <code>ai</code> shadowed our own package, <code>ai.badmonkey</code>. Java was right, and we laughed.</li>
+        <li>Our first card-number regex ate the space after the number ("[card]and"). The fix was one line of regex.</li>
+        <li>The topic cloud first counted Embabel's topics, but a classifier's result belongs to its caller. Counting the conversation's words turned out to be the better cloud.</li>
+        <li>The guardrail screens what the desk <em>sends</em>, not what the log keeps. A deployment that mustn't store card numbers screens before the write, or keeps the conversations space on peers allowed to hold them.</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<!-- ============================================================ THANK YOU -->
+<section class="band dark" id="thanks"><div class="wrap">
+  <div class="detail-head" style="border-color:#4d4b5b"><h2>Thank you.</h2></div>
+  <div class="approach-grid" style="margin-top:10px">
+    <div>
+      <p style="font-size:16.5px;line-height:1.7;max-width:640px">AgentSpaces is glue, and glue is only as good as what it holds together. Every interesting thing in this example was built by someone else, generously, in the open.</p>
+      <p style="font-size:16.5px;line-height:1.7;max-width:640px">The Java AI community has had a remarkable year. Frameworks that could have walled themselves off chose clean interfaces instead: pluggable models, pluggable memory, pluggable pipelines. That choice is why six of them could meet in one conversation without a line of their code changing.</p>
+      <p style="font-size:16.5px;line-height:1.7;max-width:640px">AgentSpaces has a history of open source development, with the fundamentals on P2P fleets dating back to:</p>
+      <ul style="font-size:16px;line-height:1.7;max-width:640px;padding-left:20px">
+        <li>the 1986 release of the Linda paper at Bell Labs;</li>
+        <li>the 1996 release of Jini and Apache River;</li>
+        <li>the 2001 release of JXTA.</li>
+      </ul>
+      <p style="font-size:16.5px;line-height:1.7;max-width:640px">We're grateful, and we're having a lot of fun building on it.</p>
+    </div>
+    <div class="pillars">
+      <div class="pillar"><span class="pillar-index">01 /</span><div><strong>The Spring AI team</strong><small>For Spring AI 2.1, its advisors, session memory and reasoning parts, and for Spring AI Agent, a typed, durable, composable agent model with A2A built in. Introduced on <a href="https://spring.io/blog/2026/12/03/spring-ai-agent-announcement" style="color:#82dbb5">spring.io</a>.</small></div></div>
+      <div class="pillar"><span class="pillar-index">02 /</span><div><strong>The Spring team, for stream-source</strong><small>A small library with a big idea: streams you read in a loop, made for virtual threads. It's what makes a Spring AI Agent run's events so pleasant to follow. Introduced on <a href="https://spring.io/blog/2026/12/01/stream-source-announcement" style="color:#82dbb5">spring.io</a>.</small></div></div>
+      <div class="pillar"><span class="pillar-index">03 /</span><div><strong>The Embabel team</strong><small>For agents as plain annotated methods, goal planning that does the wiring for you, and a framework that's a model for how to build software and a business around it.</small></div></div>
+      <div class="pillar"><span class="pillar-index">04 /</span><div><strong>Paul King and the Apache Groovy community</strong><small>For the post that inspired this example, for showing Spring AI Agent at its best from another JVM language, and for Groovy 6, which makes <code class="inline">@CompileStatic</code> code a joy.</small></div></div>
+      <div class="pillar"><span class="pillar-index">05 /</span><div><strong>LangChain4j, Micronaut and Clojure</strong><small>For AI services from an interface and a memory store you can swap; for compile-time wiring and its LangChain4j integration; and for a language where a guardrail is just a function.</small></div></div>
+    </div>
+  </div>
+</div></section>
+
+<!-- ============================================================ CTA -->
+<section class="cta">
+  <div class="wrap cta-grid">
+    <div><div class="eyebrow">Run it yourself</div><h2>Two JVMs, six frameworks, no key needed.</h2><p><code class="inline">./run-demo.sh</code> builds the example, starts both JVMs, asks the case, and prints the answer, the history and the topic cloud, offline, in seconds. Built on AgentSpaces 0.8.0-SNAPSHOT, ahead of the 0.8.0 release. The 0.8.0 release is expected to be released early next week (week of 12/7/26).</p></div>
+    <div class="cta-actions">
+      <a class="button" href="https://github.com/badmonkeyai/agentspaces-example-apps/blob/main/interop-desk/README.md">READ THE README ↗</a>
+      <a class="button light" href="https://groovy.apache.org/blog/groovy-spring-ai-agent" target="_blank" rel="noopener">PAUL KING'S GROOVY POST ↗</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand">
+      <img src="../svg/bm-logo.svg" alt="" width="36" height="36">
+      <div><strong>Bad Monkey</strong><br><small>© 2026 Bad Monkey, Inc. · Post on <a href="https://github.com/badmonkeyai/agentspaces-example-apps/tree/main/interop-desk">agentspaces-example-apps/interop-desk</a> · AgentSpaces 0.8.0-SNAPSHOT preview</small></div>
+    </div>
+    <div class="footer-links">
+      <a href="../index.html">All reports</a><a href="#why">Why we built it</a><a href="#frameworks">The frameworks</a><a href="#case">One case</a><a href="#killer">Killer features</a>
+      <a href="https://spring.io/blog/2026/12/03/spring-ai-agent-announcement" target="_blank" rel="noopener">Spring AI Agent ↗</a>
+      <a href="https://spring.io/blog/2026/12/01/stream-source-announcement" target="_blank" rel="noopener">stream-source ↗</a>
+      <a href="https://groovy.apache.org/blog/groovy-spring-ai-agent" target="_blank" rel="noopener">Paul King's post ↗</a>
+      <a href="https://github.com/badmonkeyai" target="_blank" rel="noopener">GitHub ↗</a>
+    </div>
+  </div>
+</footer>
+
+<script src="../js/highlight.js"></script>
+<script src="../js/bm-anim.js"></script>
+<script src="../js/interop-scenes.js"></script>
+<script src="../js/agent-kit.js"></script>
+</body>
+</html>

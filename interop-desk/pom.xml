@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Copyright 2026 Bad Monkey, Inc.
+  Licensed under the Apache License, Version 2.0.
+
+  The interop desk (PLAN.md): one support case answered by Spring AI Agent, Embabel and LangChain4j in one JVM, and
+  Micronaut, Groovy and Clojure in a second, all members of one AgentSpaces group. A standalone project, like the
+  other example apps; it builds against the 0.8.0-SNAPSHOT libraries in your local Maven repository.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>ai.badmonkey.agentspaces.examples</groupId>
+  <artifactId>interop-desk</artifactId>
+  <version>0.8.0-SNAPSHOT</version>
+  <packaging>pom</packaging>
+  <name>Interop desk</name>
+  <modules>
+    <module>wire</module>
+    <module>spring-desk</module>
+    <module>micronaut-desk</module>
+    <module>fleet-test</module>
+  </modules>
+</project>

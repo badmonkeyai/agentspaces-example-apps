@@ -1,6 +1,6 @@
-# AgentSpaces example apps: nine standalone example projects (the four agentspaces-*-fleet
-# teaching fleets, opscenter, agentspaces-springai-jev-eg, superfriends, browser-council, decision-rerank)
-# and the reports/ site.
+# AgentSpaces example apps: ten standalone example projects (the four agentspaces-*-fleet
+# teaching fleets, opscenter, agentspaces-springai-jev-eg, superfriends, browser-council, decision-rerank,
+# interop-desk) and the reports/ site.
 # Patterns without a leading slash apply inside every submodule.
 # Maven build output (every module)
 target/
@@ -11,8 +11,15 @@ pom.xml.versionsBackup
 
 # Run output and JavaScript build output of the showcase apps
 /superfriends/out/
+/interop-desk/out/
 /browser-council/site/dist/
 node_modules/
+
+# Clojure tooling: CLI classpath cache, REPL port file, linter and language-server caches
+.cpcache/
+.nrepl-port
+**/.clj-kondo/.cache/
+**/.lsp/.cache/
 
 # Compiled classes outside target, JVM crash logs
 *.class

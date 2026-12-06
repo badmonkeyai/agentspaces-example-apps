@@ -475,3 +475,24 @@ details.data[open] summary {
   .source-callout { display: block }
   .source-callout .button { margin-top: 16px; display: inline-block }
 }
+
+/* live scenes (js/bm-anim.js, mounted by js/agent-kit.js), as on the company site */
+figure.scene { margin: 0; background: #fcfbf7; border: 2px solid #292832; box-shadow: 6px 7px 0 #292832 }
+figure.scene .agk-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 12px; border-top: 2px solid #292832; background: #eae5f1; font: 13px var(--mono, 'DM Mono', monospace) }
+figure.scene .agk-ctl button { font: 500 13px var(--sans, 'DM Sans', Arial); background: #fcfbf7; color: #22242b; border: 1.5px solid #292832; box-shadow: 2px 2px 0 #292832; padding: 4px 12px; min-height: 32px; cursor: pointer }
+figure.scene .agk-ctl button:focus-visible, figure.scene .agk-ctl summary:focus-visible { outline: 3px solid #80738f; outline-offset: 2px }
+figure.scene .agk-ctl details { flex: 1 1 auto }
+figure.scene .agk-ctl summary { cursor: pointer; letter-spacing: .08em; padding: 4px 0 }
+figure.scene .agk-ctl ol { margin: 6px 0 4px; padding-left: 22px; font: 14px/1.5 var(--sans, 'DM Sans', Arial) }
+.scene-scroll { overflow-x: auto }
+.scene-scroll > figure.scene { min-width: 740px }
+
+/* a hero with a photo taped to the wall on the right */
+.hero-split { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); gap: 52px; align-items: center }
+@media (max-width: 920px) { .hero-split { grid-template-columns: 1fr } }
+.taped-photo { position: relative; margin: 18px 10px 0 0; background: #fcfbf7; border: 1px solid #d6d0c2; padding: 14px 14px 12px; box-shadow: 6px 7px 0 #292832; transform: rotate(2deg) }
+.taped-photo img { display: block; width: 100%; height: auto; border: 1px solid #b7afc1 }
+.taped-photo figcaption { font: 500 15px var(--mono, 'DM Mono', monospace); text-align: center; margin-top: 12px; letter-spacing: .04em; color: #22242b }
+.taped-photo .tape { position: absolute; width: 96px; height: 26px; background: #e9e3d2cc; border: 1px solid #cfc6ae; z-index: 2 }
+.taped-photo .tape.tape-l { top: -11px; left: -24px; transform: rotate(-32deg) }
+.taped-photo .tape.tape-r { top: -11px; right: -24px; transform: rotate(30deg) }

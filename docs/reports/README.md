@@ -7,8 +7,10 @@ This folder is the GitHub Pages site. [`index.html`](index.html) lists the repor
 | Path | What it is |
 |---|---|
 | [index.html](index.html) | The landing page: every report, newest first. |
+| [interop-desk/](interop-desk/README.md) | Six frameworks, one conversation: the interop desk blog post on 0.8.0-SNAPSHOT. |
 | [springai-jev/](springai-jev/README.md) | The Spring AI and TypeSafe Jev support desk on AgentSpaces 0.7.0. |
 | [decision-rerank/](decision-rerank/README.md) | `gemini-decision-1` as a fleet reranking service. |
 | [css/](css/README.md) | The Bad Monkey stylesheet and the reports' own additions. |
 | [js/](js/README.md) | The syntax highlighter and the chart renderer. |
+| [img/](img/README.md) | Raster images: the card-spread photo. |
 | [svg/](svg/README.md) | The logo and the favicon. |

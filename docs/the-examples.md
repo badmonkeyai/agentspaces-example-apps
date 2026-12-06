@@ -2,7 +2,7 @@
 
 Written for: Java developers who pick which AgentSpaces example to read or run next.
 
-There are ten examples: two groups of fleet applications plus the ScienceLab notebook project. The four teaching fleets each add one coordination idea to the one before. The five showcase apps combine many of those ideas with real model frameworks and runtimes beyond the JVM.
+There are eleven examples: two groups of fleet applications plus the ScienceLab notebook project. The four teaching fleets each add one coordination idea to the one before. The six showcase apps combine many of those ideas with real model frameworks and runtimes beyond the JVM.
 
 ## The teaching fleets
 
@@ -55,8 +55,9 @@ whose provenance runs from the scan's content hash to the filed paperwork.
 | [`superfriends`](../superfriends) | Three model vendors on three frameworks in one fleet, sharing files over the content swarm | plain Java + LangChain4j, Spring Boot + Spring AI, Micronaut, Clojure, 6 JVMs |
 | [`browser-council`](../browser-council) | One fleet across Java, browsers, Node, and a Durable Object | Spring Boot, the `@agentspaces/*` JavaScript packages, WebRTC, workerd |
 | [`decision-rerank`](../decision-rerank) | RAG reranking with Gemini's decision model as a fleet service, with fallback and guardrails | LangChain4j 1.24, `gemini-decision-1`, 3 peers in one JVM |
+| [`interop-desk`](../interop-desk) | Six frameworks answering one case in one shared conversation, none of them changed | Spring AI Agent, Embabel, LangChain4j, Micronaut, Groovy, Clojure, 2 JVMs |
 
-All five run on a laptop with no API keys: scripted or fixture models stand in for the
+All six run on a laptop with no API keys: scripted or fixture models stand in for the
 real ones and keep each run deterministic. Set a vendor's key and that peer switches to
 the live model. Each app's README has its run commands, prerequisites, and fleet layout.
 
@@ -120,6 +121,16 @@ are scored, and the README records what `gemini-decision-1` did with them when n
 screened them. Needs `agentspaces-langchain4j` 0.8.0 (install it locally until it is
 released).
 
+
+### interop-desk — six frameworks, one conversation
+
+A customer's support case goes through six frameworks in two JVMs. A Spring AI Agent desk
+calls an Embabel classifier, answers with Spring AI's session advisors, and consults a
+LangChain4j specialist whose memory is the fleet's session log. A Clojure guardrail in a
+Micronaut JVM screens the draft. Micronaut serves the case's history, and Groovy counts
+the words of every conversation. Every turn lands in one log, with the model's signed
+reasoning kept, and no framework is changed. Built on 0.8.0-SNAPSHOT; the
+[post](reports/interop-desk/index.html) tells the story.
 
 ## ScienceLab: four collaborating notebooks
 
