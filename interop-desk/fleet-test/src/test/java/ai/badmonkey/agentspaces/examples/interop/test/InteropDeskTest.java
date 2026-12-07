@@ -130,7 +130,9 @@ class InteropDeskTest {
     /** Starts one JVM of the desk from its module's classes and classpath, and waits for its ready line. */
     private ChildJvm startJvm(String module, String main, List<String> jvmArgs, List<String> args) throws Exception {
         Path dir = ROOT.resolve(module);
+        // a module's test classes ride along, for the crash case's HoldingSpringDesk
         String classpath = dir.resolve("target/classes") + java.io.File.pathSeparator
+                + dir.resolve("target/test-classes") + java.io.File.pathSeparator
                 + Files.readString(dir.resolve("target/classpath.txt")).trim();
         List<String> command = new ArrayList<>();
         command.add(ProcessHandle.current().info().command().orElse("java"));
@@ -211,7 +213,7 @@ class InteropDeskTest {
 
     @Test
     @Timeout(300)
-    void casesCrossSixFrameworksAcrossBillingDeliveryRefusePassAndCustomSession() throws Exception {
+    void casesCrossSixFrameworksOnBothDesksAcrossBillingDeliveryRefusePassAndCustomSession() throws Exception {
         int[] ports = freePorts(4);
         int spring = ports[0];
         int micronaut = ports[1];
@@ -302,6 +304,17 @@ class InteropDeskTest {
             assertThat(passed.verdict()).isEqualTo("pass: screened against 4 turns of " + customSession);
             await(() -> log.getMessages(customSession).size() == 4, Duration.ofSeconds(30),
                     "four turns stored under caller's custom aspace.session");
+
+            // 5. The same desk in four lines (Desk.SIMPLE_SERVING) answers a case the same way.
+            Answer simple = Customer.ask(peer, Desk.SIMPLE_SERVING, new Ask("E-5", "ana",
+                    "I was charged twice for order E-5. Email me at ana@example.com."), Desk.session("E-5"),
+                    Duration.ofSeconds(90), e -> { });
+            assertThat(simple.topic()).isEqualTo("billing");
+            assertThat(simple.text()).startsWith("Desk: sorry about the double charge").contains("to [email].")
+                    .doesNotContain("ana@example.com").contains("Billing specialist:");
+            assertThat(simple.verdict()).isEqualTo("redact: screened against 4 turns of " + Desk.session("E-5"));
+            await(() -> log.getMessages(Desk.session("E-5")).size() == 4, Duration.ofSeconds(30),
+                    "the four-line desk's four turns");
         }
     }
 
@@ -319,8 +332,8 @@ class InteropDeskTest {
         startJvm("micronaut-desk", "ai.badmonkey.agentspaces.examples.interop.micronaut.MicronautDesk",
                 List.of(), List.of(String.valueOf(micronaut), "0", String.valueOf(http)));
         // Start Spring Replica 1 with a short lease and a pause right after 'consult' checkpoints.
-        ChildJvm replica1 = startJvm("spring-desk", "ai.badmonkey.agentspaces.examples.interop.spring.SpringDesk",
-                List.of("-Dinterop.desk.lease=PT5S", "-Dinterop.desk.hold-before-guard=true"),
+        ChildJvm replica1 = startJvm("spring-desk", "ai.badmonkey.agentspaces.examples.interop.spring.HoldingSpringDesk",
+                List.of("-Dinterop.desk.lease=PT5S"),
                 List.of(String.valueOf(replica1Port), String.valueOf(micronaut)));
 
         try (FleetRuntime peer = FleetRuntime.start(PropertiesLoader.flat(Customer.properties(customerPort, micronaut)));

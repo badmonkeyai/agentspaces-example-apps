@@ -46,7 +46,9 @@ import dev.langchain4j.service.AiServices;
 import dev.langchain4j.service.MemoryId;
 import dev.langchain4j.service.UserMessage;
 import org.springframework.ai.agent.Agent;
+import org.springframework.ai.agent.AbstractAgent;
 import org.springframework.ai.agent.ExecutionContext;
+import org.springframework.ai.agent.ExecutionPipeline;
 import org.springframework.ai.agent.graph.GraphAgent;
 import org.springframework.ai.agent.graph.builtins.AgentNodes;
 import org.springframework.ai.agent.serialization.SerializableStorage;
@@ -62,14 +64,13 @@ import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Bean;
+import org.springframework.core.ParameterizedTypeReference;
 
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * The first JVM of the interop desk (PLAN.md): one Spring Boot application holding three agent frameworks on one
@@ -91,7 +92,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 public final class SpringDesk {
 
     /** Embabel's name for its LLM: a role, not a model; the model comes from the group's authorized model card. */
-    static final String FLEET_LLM = "fleet";
+    public static final String FLEET_LLM = "fleet";
 
     /** Per-case state persisted in Spring AI Agent's {@link SerializableStorage} across checkpointed nodes. */
     public record CaseState(String caseId, String customer, String text, String session) {
@@ -107,32 +108,6 @@ public final class SpringDesk {
     private SpringDesk() {
     }
 
-    /** Optional test hook for observing node counts and pausing a replica mid-run to exercise checkpoint failover. */
-    public static final class DeskProbe {
-        public final AtomicInteger answered = new AtomicInteger();
-        public final CountDownLatch heldBeforeGuard = new CountDownLatch(1);
-        private volatile boolean holdBeforeGuard;
-
-        /** Holds the next run at {@code prepare-draft} (after {@code consult} checkpoints) until the replica stops. */
-        public void holdNextBeforeGuard() {
-            holdBeforeGuard = true;
-        }
-
-        void pauseIfAsked() {
-            if (!holdBeforeGuard) {
-                return;
-            }
-            heldBeforeGuard.countDown();
-            System.out.println("{\"held\":true}");
-            try {
-                Thread.sleep(Duration.ofMinutes(10));
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                throw new IllegalStateException("replica stopped mid-run", e);
-            }
-        }
-    }
-
     /**
      * Builds the desk as a Spring AI Agent {@link GraphAgent}:
      * {@code intake -> classify -> answer -> consult -> prepare-draft -> guard -> finish}.
@@ -145,8 +120,7 @@ public final class SpringDesk {
      * {@code SessionFeature} because SAA 0.8.0's {@code SessionFeature} appends by count at run completion (SRAD
      * §10.17); the caller's {@code aspace.session} tag is still preserved on {@code RunIdentification.sessionId()}.
      */
-    public static Agent<Ask, Answer> desk(ChatClient chat, FleetAgents fleet, FleetContext fleetContext,
-                                          DeskProbe probe) {
+    public static Agent<Ask, Answer> desk(ChatClient chat, FleetAgents fleet, FleetContext fleetContext) {
         Agent<Classify, Topic> classifier = fleet.agent("classify", Classify.class, Topic.class);
         Agent<Consult, Advice> specialist = fleet.agent("consult", Consult.class, Advice.class);
         Agent<Draft, Verdict> guardrail = fleet.agent("screen", Draft.class, Verdict.class);
@@ -168,7 +142,6 @@ public final class SpringDesk {
                     .action(ExecutionContext.class, (topic, ctx) -> {
                         CaseState state = ctx.getStorage().get(KEY_CASE);
                         ctx.getStorage().set(KEY_TOPIC, topic.topic());
-                        probe.answered.incrementAndGet();
                         String model = ModelCards.resolve(fleetContext, "chat", Duration.ofSeconds(30)).name();
                         String reply = chat.prompt().user(state.text())
                                 .options(FleetChatOptions.builder().model(model))
@@ -183,7 +156,6 @@ public final class SpringDesk {
 
             Node<Advice, Draft> prepareDraft = Node.builder("prepare-draft").inputType(Advice.class)
                     .outputType(Draft.class).action(ExecutionContext.class, (advice, ctx) -> {
-                        probe.pauseIfAsked();
                         CaseState state = ctx.getStorage().get(KEY_CASE);
                         String reply = ctx.getStorage().get(KEY_REPLY);
                         return new Draft(state.caseId(), state.session(), reply + " " + advice.text(), 4);
@@ -208,6 +180,47 @@ public final class SpringDesk {
             g.edge(finish, g.end);
         });
         return GraphAgent.builder(graph).name(Desk.SERVING).description("Answers a support case").build();
+    }
+
+    /**
+     * The same desk in four lines: a Spring AI Agent {@link AbstractAgent}, served beside the graph desk as
+     * {@value Desk#SIMPLE_SERVING}. Each line is one framework's job. It keeps no checkpoints between its lines, so a
+     * replica that dies mid-case starts the case again, where the graph desk resumes after its last step.
+     */
+    public static final class SimpleDesk extends AbstractAgent<Ask, Answer> {
+        private final Agent<Classify, Topic> classifier;
+        private final Agent<Consult, Advice> specialist;
+        private final Agent<Draft, Verdict> guardrail;
+        private final ChatClient chat;
+        private final FleetContext fleet;
+
+        SimpleDesk(ChatClient chat, FleetAgents agents, FleetContext fleet) {
+            super(Desk.SIMPLE_SERVING, "Answers a support case, in four lines",
+                    ParameterizedTypeReference.forType(Ask.class), ParameterizedTypeReference.forType(Answer.class),
+                    Map.of(), ExecutionPipeline.builder().build());
+            this.classifier = agents.agent("classify", Classify.class, Topic.class);
+            this.specialist = agents.agent("consult", Consult.class, Advice.class);
+            this.guardrail = agents.agent("screen", Draft.class, Verdict.class);
+            this.chat = chat;
+            this.fleet = fleet;
+        }
+
+        @Override
+        protected Answer execute(Ask ask, ExecutionContext context) {
+            String session = Desk.session(ask.caseId());
+            String model = ModelCards.resolve(fleet, "chat", Duration.ofSeconds(30)).name();
+            // Embabel names the topic
+            String topic = classifier.result(new Classify(ask.caseId(), ask.text())).output().topic();
+            // Spring AI answers in the case's session, on the model the group's model card names
+            String reply = chat.prompt().user(ask.text()).options(FleetChatOptions.builder().model(model))
+                    .advisors(a -> a.param(SessionMemoryAdvisor.SESSION_ID_CONTEXT_KEY, session)).call().content();
+            // LangChain4j continues the same conversation
+            String advice = specialist.result(new Consult(ask.caseId(), session,
+                    "As the " + topic + " specialist, what should the customer expect?")).output().text();
+            // Clojure, in the other JVM, screens the draft once the conversation's 4 turns have reached it
+            Verdict verdict = guardrail.result(new Draft(ask.caseId(), session, reply + " " + advice, 4)).output();
+            return new Answer(ask.caseId(), topic, verdict.text(), verdict.action() + ": " + verdict.note());
+        }
     }
 
     /** The topic classifier, an Embabel agent: its action is served on the fleet as {@code classify}. */
@@ -320,14 +333,6 @@ public final class SpringDesk {
                     });
         }
 
-        @Bean
-        DeskProbe deskProbe() {
-            DeskProbe probe = new DeskProbe();
-            if (Boolean.getBoolean("interop.desk.hold-before-guard")) {
-                probe.holdNextBeforeGuard();
-            }
-            return probe;
-        }
 
         @Bean
         TopicClassifier topicClassifier() {
@@ -339,15 +344,22 @@ public final class SpringDesk {
             return new Specialist(fleet);
         }
 
+        /** Both desks' chat: the fleet model, the take's lease renewed per call, and the fleet's session memory. */
         @Bean
-        Agent<Ask, Answer> deskAgent(@Qualifier("fleetChatModel") ChatModel fleetChatModel,
-                                     TakeLeaseAdvisor takeLease, FleetSessionAdvisors sessions,
-                                     FleetAgents agents, FleetContext context, DeskProbe probe) {
-            ChatClient chat = ChatClient.builder(fleetChatModel)
-                    .defaultAdvisors(takeLease)
-                    .defaultAdvisors(sessions.advisors())
+        ChatClient deskChat(@Qualifier("fleetChatModel") ChatModel fleetChatModel, TakeLeaseAdvisor takeLease,
+                            FleetSessionAdvisors sessions) {
+            return ChatClient.builder(fleetChatModel).defaultAdvisors(takeLease).defaultAdvisors(sessions.advisors())
                     .build();
-            return desk(chat, agents, context, probe);
+        }
+
+        @Bean
+        Agent<Ask, Answer> deskAgent(ChatClient deskChat, FleetAgents agents, FleetContext context) {
+            return desk(deskChat, agents, context);
+        }
+
+        @Bean
+        Agent<Ask, Answer> simpleDeskAgent(ChatClient deskChat, FleetAgents agents, FleetContext context) {
+            return new SimpleDesk(deskChat, agents, context);
         }
     }
 
@@ -377,7 +389,10 @@ public final class SpringDesk {
         }
         p.put("agentspaces.springai.model-server.enabled", "true");
         p.put("agentspaces.springai.model-server.models[0]", Desk.MODEL);
-        p.put("agentspaces.springai.model-server.publish-card", "true");
+        // Publish a ModelCard for desk-model; the desk, Embabel and LangChain4j look the model up by it.
+        p.put("agentspaces.springai.model-server.card.publish", "true");
+        p.put("agentspaces.springai.model-server.card.licence", "Apache-2.0");
+        p.put("agentspaces.springai.model-server.card.engine", "provider");
         // No default model: every caller asks for the model the group's authorized ModelCard names.
         p.put("agentspaces.springai.model-client.enabled", "true");
         p.put("agentspaces.springai.memory.enabled", "true");
@@ -391,6 +406,16 @@ public final class SpringDesk {
         p.put("agentspaces.springai.agent.serve[0].lease", System.getProperty("interop.desk.lease", "PT2M"));
         // The desk writes its own turns as it makes them; SessionFeature would append them only when the run ends.
         p.put("agentspaces.springai.agent.serve[0].session", "none");
+        // The same desk in four lines, served beside the graph; no checkpoints between its lines.
+        p.put("agentspaces.springai.agent.serve[1].name", Desk.SIMPLE_SERVING);
+        p.put("agentspaces.springai.agent.serve[1].bean", "simpleDeskAgent");
+        p.put("agentspaces.springai.agent.serve[1].description", "Answers a support case, in four lines");
+        p.put("agentspaces.springai.agent.serve[1].input", Ask.class.getName());
+        p.put("agentspaces.springai.agent.serve[1].output", Answer.class.getName());
+        p.put("agentspaces.springai.agent.serve[1].space", Desk.DESK);
+        p.put("agentspaces.springai.agent.serve[1].lease", "PT2M");
+        p.put("agentspaces.springai.agent.serve[1].session", "none");
+        p.put("agentspaces.springai.agent.serve[1].checkpoint", "false");
         p.put("agentspaces.embabel.action-space", Desk.WORK);
         p.put("agentspaces.embabel.remote-action-timeout-millis", "120000");
         p.put("agentspaces.embabel.deploy-poll-millis", "250");

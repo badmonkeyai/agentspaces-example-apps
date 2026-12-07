@@ -49,6 +49,8 @@ public final class Desk {
     public static final String MODEL = "desk-model";
     /** The served agent's name. */
     public static final String SERVING = "interop-desk";
+    /** The same desk in four lines, served beside the graph desk. */
+    public static final String SIMPLE_SERVING = "interop-desk-simple";
 
     /** The session a case's conversation is kept under. */
     public static String session(String caseId) {

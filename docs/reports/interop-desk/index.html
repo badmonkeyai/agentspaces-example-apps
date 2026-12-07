@@ -105,7 +105,7 @@
         <li><strong>Every agent is a peer with its own cubicle.</strong> In the ring: the customer; the Spring AI Agent desk, the Spring AI model server, Embabel and LangChain4j in JVM 1; Micronaut, Groovy and Clojure in JVM 2.</li>
         <li><strong>Nobody walks into another cubicle.</strong> The work moves through the space in the middle: the desk writes a <code>Classify</code> and Embabel takes it, a <code>Consult</code> and LangChain4j takes it, a <code>Draft</code> and the Clojure guardrail takes it from the other JVM. Each puts its result back.</li>
         <li><strong>The conversation is in the space too.</strong> Whoever picks up the case reads what the others said first: LangChain4j reads 2 turns, the guardrail reads all 4.</li>
-        <li><strong>One model, found by its card.</strong> The Spring AI model server publishes a signed <code>ModelCard</code> for <code>desk-model</code>. The desk, Embabel and LangChain4j find that card in the group's discovery and ask for the model it names; each request is an entry in the <code>model-requests</code> space, and the server takes it. Only the server's own configuration names the model. Here the model is scripted, so no peer holds a key; with a real model, only the server's peer would.</li>
+        <li><strong>One model, found by its card.</strong> The Spring AI model server publishes a signed <code>ModelCard</code> for <code>desk-model</code>. The desk, Embabel and LangChain4j find that card in the group's discovery and ask for the model it names; each request is an entry in the <code>model-requests</code> space, and the server takes it. Only the server's own configuration names the model, and one property, <code>model-server.card.publish=true</code>, turns the card on. Here the model is scripted, so no peer holds a key; with a real model, only the server's peer would.</li>
         <li><strong>Any peer can move, restart or be replaced.</strong> The work waits in the space for whoever takes it next.</li>
         <li><strong>Four cubicles are free.</strong> Python, Ruby, TypeScript and Rust speak the same wire and could take a turn tomorrow. Check <a href="https://github.com/badmonkeyai/agentspaces-springai/tree/main/examples/springai-agent-polyglot" target="_blank" rel="noopener">polyglot example</a> to see how.</li>
       </ul>
@@ -156,7 +156,8 @@
         <text x="620" y="305" font-size="10" fill="#82dbb5">reasoning + signature</text>
         <text x="420" y="345" font-size="10.5" fill="#60616b">a record in, a record out:</text>
         <text x="420" y="362" font-size="10.5" fill="#60616b">no framework's API crosses the space</text>
-        <text x="420" y="390" font-size="10.5" fill="#2c6b55">desk · work · model-requests · conversations</text>
+        <text x="420" y="382" font-size="10.5" fill="#2c6b55">desk · work · specialist · guardrail</text>
+        <text x="420" y="397" font-size="10.5" fill="#2c6b55">model-requests · conversations</text>
       </g>
       <!-- 01 write -->
       <rect x="46" y="126" width="270" height="96" fill="#292832"/>
@@ -255,10 +256,10 @@
         <text class="title" x="34" y="136" font-size="16" fill="#22242b">JVM 1 · Spring Boot 4.2</text>
         <rect x="36" y="164" width="256" height="112" fill="#d7eac1" stroke="#292832"/>
         <text x="46" y="182" font-size="9.5" fill="#3f5a44">SPRING AI AGENT · THE DESK</text>
-        <text x="46" y="204" font-size="12" fill="#22242b">InteropDesk, a served agent</text>
-        <text x="46" y="224" font-size="10.5" fill="#3f5a44">calls the others as fleet agents;</text>
-        <text x="46" y="240" font-size="10.5" fill="#3f5a44">answers with Spring AI session</text>
-        <text x="46" y="256" font-size="10.5" fill="#3f5a44">advisors on the case's session</text>
+        <text x="46" y="204" font-size="12" fill="#22242b">two served desks</text>
+        <text x="46" y="224" font-size="10.5" fill="#3f5a44">a checkpointed graph and the</text>
+        <text x="46" y="240" font-size="10.5" fill="#3f5a44">same desk in four lines; both</text>
+        <text x="46" y="256" font-size="10.5" fill="#3f5a44">call the others as fleet agents</text>
         <rect x="306" y="164" width="258" height="112" fill="#f7d9c4" stroke="#292832"/>
         <text x="316" y="182" font-size="9.5" fill="#8a4a1c">EMBABEL · THE CLASSIFIER</text>
         <text x="316" y="204" font-size="12" fill="#22242b">@Action classify</text>
@@ -320,12 +321,14 @@
       <text class="title" x="40" y="492" font-size="18" fill="#f5f3ec">AgentSpaces 0.8.0-SNAPSHOT · group interop-desk</text>
       <text x="40" y="512" font-size="11.5" fill="#b5a5ca">peer to peer · no broker, no central server · cards say who produces what</text>
       <g font-size="12" fill="#22242b">
-        <rect x="40" y="528" width="170" height="34" fill="#f2e9b8"/><text x="125" y="550" text-anchor="middle">desk</text>
-        <rect x="222" y="528" width="170" height="34" fill="#f2e9b8"/><text x="307" y="550" text-anchor="middle">work</text>
-        <rect x="404" y="528" width="170" height="34" fill="#e4dcef"/><text x="489" y="550" text-anchor="middle">model-requests</text>
-        <rect x="586" y="528" width="170" height="34" fill="#d7eac1"/><text x="671" y="550" text-anchor="middle">conversations</text>
-        <rect x="768" y="528" width="170" height="34" fill="#cfeee4"/><text x="853" y="550" text-anchor="middle">topics</text>
-        <rect x="950" y="528" width="170" height="34" fill="#e4dcef"/><text x="1035" y="550" text-anchor="middle">checkpoints</text>
+        <rect x="40" y="528" width="130" height="34" fill="#f2e9b8"/><text x="105" y="550" text-anchor="middle">desk</text>
+        <rect x="180" y="528" width="130" height="34" fill="#f2e9b8"/><text x="245" y="550" text-anchor="middle">work</text>
+        <rect x="320" y="528" width="130" height="34" fill="#f2e9b8"/><text x="385" y="550" text-anchor="middle">specialist</text>
+        <rect x="460" y="528" width="130" height="34" fill="#cfeee4"/><text x="525" y="550" text-anchor="middle">guardrail</text>
+        <rect x="600" y="528" width="130" height="34" fill="#e4dcef"/><text x="665" y="550" text-anchor="middle">model-requests</text>
+        <rect x="740" y="528" width="130" height="34" fill="#d7eac1"/><text x="805" y="550" text-anchor="middle">conversations</text>
+        <rect x="880" y="528" width="130" height="34" fill="#cfeee4"/><text x="945" y="550" text-anchor="middle">topics</text>
+        <rect x="1020" y="528" width="130" height="34" fill="#e4dcef"/><text x="1085" y="550" text-anchor="middle">checkpoints</text>
       </g>
       <text x="40" y="592" font-size="11.5" fill="#82dbb5">typed entries · takes under leases · one session log · the fleet model service · signed reasoning kept whole</text>
     </svg>
@@ -390,7 +393,7 @@
   </div>
   <div class="grid2" style="margin-top:30px">
     <div class="box"><span class="k">Spring AI 2.1</span><h4>Advisors, sessions and reasoning you can keep</h4><p>The <code>ChatClient</code> and its advisors are some of the nicest APIs in Java AI. Spring AI 2.1's session memory gives a conversation a real home, and its message parts keep a model's reasoning <em>with its provider signature</em>, so a signed thought can be handed back on the next turn. The desk's answer goes through Spring AI's session advisors. AgentSpaces stores the session in a space, so every framework sees the same turns.</p><div class="chips" style="margin-top:14px"><span>CHATCLIENT</span><span>SESSION ADVISORS</span><span>REASONING PARTS</span></div></div>
-    <div class="box"><span class="k">Spring AI Agent 0.8.0</span><h4>A typed agent with a pipeline</h4><p><code>Agent&lt;I, O&gt;</code> is the right shape for an agent: typed in, typed out, with features (checkpoints, sessions, your own) installed on an <code>ExecutionPipeline</code>. Our desk is an <code>AbstractAgent&lt;Ask, Answer&gt;</code>, served on the fleet with checkpoints in a space. It calls the classifier, the specialist and the guardrail as fleet agents, which are Spring AI Agent agents too.</p><div class="chips" style="margin-top:14px"><span>AGENT&lt;I, O&gt;</span><span>FEATURES</span><span>CHECKPOINTS</span></div></div>
+    <div class="box"><span class="k">Spring AI Agent 0.8.0</span><h4>A typed agent with a pipeline</h4><p><code>Agent&lt;I, O&gt;</code> is the right shape for an agent: typed in, typed out, with features (checkpoints, sessions, your own) installed on an <code>ExecutionPipeline</code>. Our desk is written twice: as a four-line <code>AbstractAgent&lt;Ask, Answer&gt;</code>, and as a seven-step <code>GraphAgent</code> that checkpoints after every step into a space. Both call the classifier, the specialist and the guardrail as fleet agents, which are Spring AI Agent agents too.</p><div class="chips" style="margin-top:14px"><span>AGENT&lt;I, O&gt;</span><span>FEATURES</span><span>CHECKPOINTS</span></div></div>
     <div class="box"><span class="k">stream-source 0.8.0</span><h4>Streams you just loop over</h4><p>A Spring AI Agent run hands you its events as a stream-source <code>Source&lt;AgentEvent&gt;</code>. You read it with <code>receiveNext()</code> and <code>next()</code> in a plain loop, which is pleasant on a virtual thread. Our customer follows its call to the desk this way. AgentSpaces adds its own <code>FleetCallEvent</code>s to the same stream: written, claimed, completed.</p><div class="chips" style="margin-top:14px"><span>SOURCE · SINK</span><span>VIRTUAL THREADS</span><span>FLOW ADAPTERS</span></div></div>
     <div class="box"><span class="k">Embabel 1.5.2</span><h4>Actions and goals, planned for you</h4><p>Embabel lets you write an agent as plain annotated methods: an <code>@Action</code> that <code>@AchievesGoal</code>, and the framework plans how to get there. Its <code>OperationContext</code> picks an LLM by name, and here that name is the fleet's model. AgentSpaces serves the action on the fleet, and the Spring AI Agent desk calls it like any other agent.</p><div class="chips" style="margin-top:14px"><span>@ACTION</span><span>@ACHIEVESGOAL</span><span>GOAP PLANNING</span></div></div>
     <div class="box"><span class="k">LangChain4j 1.24</span><h4>An interface is an AI service</h4><p>Declare <code>String advise(@MemoryId String session, @UserMessage String question)</code> and <code>AiServices</code> does the rest. Its <code>ChatMemoryStore</code> SPI is where AgentSpaces plugs in: the memory id is the case's session, so the specialist's memory <em>is</em> the shared log. It reads the desk's turns and adds its own.</p><div class="chips" style="margin-top:14px"><span>AISERVICES</span><span>@MEMORYID</span><span>CHATMEMORYSTORE</span></div></div>
@@ -427,8 +430,8 @@
     <text class="title" x="32" y="100" font-size="15" fill="#22242b">desk</text>
     <text x="32" y="120" font-size="10.5" fill="#60616b">the case and its answer</text>
     <rect x="20" y="160" width="1162" height="80" fill="#fcfbf7" fill-opacity="0.55" stroke="#292832" stroke-width="1"/>
-    <text class="title" x="32" y="190" font-size="15" fill="#22242b">work</text>
-    <text x="32" y="210" font-size="10.5" fill="#60616b">calls between agents</text>
+    <text class="title" x="32" y="190" font-size="15" fill="#22242b">calls</text>
+    <text x="32" y="210" font-size="10.5" fill="#60616b">work · specialist · guardrail</text>
     <rect x="20" y="250" width="1162" height="80" fill="#fcfbf7" fill-opacity="0.55" stroke="#292832" stroke-width="1"/>
     <text class="title" x="32" y="280" font-size="15" fill="#22242b">model-requests</text>
     <text x="32" y="300" font-size="10.5" fill="#60616b">the fleet model service</text>
@@ -479,10 +482,10 @@
   <div class="split" style="margin-top:34px">
     <div class="prose">
       <p class="sub-kicker">1 · The customer asks, and watches</p>
-      <p>The customer is a plain peer with no agent framework. It waits until the group's cards show all four agents, then calls the desk as a Spring AI Agent fleet agent in the case's session. It follows the call through the run's event stream as the call is written, claimed and completed.</p>
+      <p>The customer is a plain peer with no agent framework. It waits until the group's cards show all four agents, then calls a desk by name as a Spring AI Agent fleet agent, in the case's session: <code>interop-desk</code>, the graph, or <code>interop-desk-simple</code>, the same desk in four lines. It follows the call through the run's event stream as the call is written, claimed and completed.</p>
     </div>
-    <div class="code"><div class="code-head"><span>Customer.java · abridged</span><span class="lang">JAVA</span></div><pre><code data-lang="java">try (AgentRun&lt;Answer&gt; run = agents.agent(Desk.SERVING, Ask.class, Answer.class)
-        .inSession(Desk.session(ask.caseId())).run(ask)) {
+    <div class="code"><div class="code-head"><span>Customer.java · abridged</span><span class="lang">JAVA</span></div><pre><code data-lang="java">try (AgentRun&lt;Answer&gt; run = agents.agent(desk, Ask.class, Answer.class)
+        .inSession(session).run(ask)) {
     Source&lt;AgentEvent&gt; events = run.events();   // stream-source
     while (events.receiveNext()) {
         switch (events.next()) {
@@ -498,32 +501,36 @@
 
   <div class="split" style="margin-top:44px">
     <div class="prose">
-      <p class="sub-kicker">2 · The desk runs four steps</p>
-      <p>The desk is a Spring AI Agent served agent. Four lines of <code>execute</code> touch four frameworks:</p>
+      <p class="sub-kicker">2 · The desk, written two ways</p>
+      <p>Spring AI Agent lets you write the same desk two ways, and the example serves both, side by side, in the <code>desk</code> space. First, the four-line version, <code>SimpleDesk</code>: one framework per line.</p>
       <ul>
         <li><strong>Embabel</strong> names the topic.</li>
-        <li><strong>Spring AI</strong> answers in the case's session (turns 1 and 2, with the model's signed reasoning).</li>
+        <li><strong>Spring AI</strong> answers in the case's session (turns 1 and 2, with the model's signed reasoning), on the model the group's <code>ModelCard</code> names.</li>
         <li><strong>LangChain4j</strong> continues the conversation (turns 3 and 4).</li>
         <li><strong>Clojure</strong>, in the other JVM, screens the draft.</li>
       </ul>
-      <p>The classifier, the specialist and the guardrail are just <code>Agent</code>s to the desk. <code>FleetAgents</code> finds them on the group's cards by action name and types.</p>
+      <p>The classifier, the specialist and the guardrail are just <code>Agent</code>s to the desk. <code>FleetAgents</code> finds them on the group's cards by action name and types. Easy to read, but a replica that dies mid-case starts the case again.</p>
     </div>
-    <div class="code"><div class="code-head"><span>SpringDesk.java · InteropDesk.execute</span><span class="lang">JAVA</span></div><pre><code data-lang="java">protected Answer execute(Ask ask, ExecutionContext context) {
+    <div class="code"><div class="code-head"><span>SpringDesk.java · SimpleDesk.execute</span><span class="lang">JAVA</span></div><pre><code data-lang="java">protected Answer execute(Ask ask, ExecutionContext context) {
     String session = Desk.session(ask.caseId());
+    String model = ModelCards.resolve(fleet, "chat", Duration.ofSeconds(30))
+            .name();
     // Embabel names the topic
-    String topic = classifier.result(new Classify(ask.caseId(), ask.text()))
-            .output().topic();
-    // Spring AI answers in the case's session
+    String topic = classifier.result(new Classify(ask.caseId(),
+            ask.text())).output().topic();
+    // Spring AI answers in the case's session, on the card's model
     String reply = chat.prompt().user(ask.text())
-            .advisors(a -&gt; a.param(ChatMemory.CONVERSATION_ID, session))
+            .options(FleetChatOptions.builder().model(model))
+            .advisors(a -&gt; a.param(SESSION_ID_CONTEXT_KEY, session))
             .call().content();
     // LangChain4j continues the same conversation
     String advice = specialist.result(new Consult(ask.caseId(), session,
-            "As the billing specialist, what should the customer expect?"))
+            "As the " + topic
+            + " specialist, what should the customer expect?"))
             .output().text();
     // Clojure, in the other JVM, screens the draft
-    Verdict verdict = guardrail.result(
-            new Draft(ask.caseId(), session, reply + " " + advice)).output();
+    Verdict verdict = guardrail.result(new Draft(ask.caseId(), session,
+            reply + " " + advice, 4)).output();
     return new Answer(ask.caseId(), topic, verdict.text(),
             verdict.action() + ": " + verdict.note());
 }</code></pre></div>
@@ -531,52 +538,99 @@
 
   <div class="split" style="margin-top:44px">
     <div class="prose">
-      <p class="sub-kicker">3 · Embabel classifies</p>
-      <p>An ordinary Embabel agent. AgentSpaces finds the action and serves it on the fleet, and Embabel's LLM is the fleet's model under the name the model server serves. The classifier needs nothing AgentSpaces-specific in its code.</p>
+      <p class="sub-kicker">2b · The same desk as a graph</p>
+      <p>The served <code>interop-desk</code> is a Spring AI Agent <code>GraphAgent</code> of seven steps. Each call to another framework is a sub-agent step, and the desk's own work (keeping the case, the chat turn, the draft, the answer) is a small step of its own.</p>
+      <p>Spring AI Agent checkpoints after every step, into a space every replica can read. So if a replica dies mid-case, another one resumes after the last finished step instead of starting over. The fleet test does exactly that: it holds a replica just before <code>prepare-draft</code>, kills it, and checks the second replica finishes the case with the conversation still at four turns.</p>
     </div>
-    <div class="code"><div class="code-head"><span>SpringDesk.java · TopicClassifier</span><span class="lang">JAVA</span></div><pre><code data-lang="java">@Agent(name = "topic-classifier",
+    <div class="code"><div class="code-head"><span>SpringDesk.java · desk(...), abridged</span><span class="lang">JAVA</span></div><pre><code data-lang="java">Graph&lt;Ask, Answer&gt; graph = Graph.builder()
+        .inputType(Ask.class).outputType(Answer.class)
+        .build(g -&gt; {
+    // the calls to other frameworks are sub-agent steps
+    var classify = AgentNodes.subAgent("classify", classifier); // Embabel
+    var consult = AgentNodes.subAgent("consult", specialist); // LangChain4j
+    var guard = AgentNodes.subAgent("guard", guardrail); // Clojure
+    // intake, answer (the Spring AI chat turn), prepare-draft and
+    // finish are the desk's own small steps, built with Node.builder()
+
+    g.edge(g.start, intake);
+    g.edge(intake, classify);
+    g.edge(classify, answer);
+    g.edge(answer, consult);
+    g.edge(consult, prepareDraft);
+    g.edge(prepareDraft, guard);
+    g.edge(guard, finish);
+    g.edge(finish, g.end);
+});
+return GraphAgent.builder(graph).name(Desk.SERVING).build();</code></pre></div>
+  </div>
+
+  <div class="split" style="margin-top:44px">
+    <div class="prose">
+      <p class="sub-kicker">3 · Embabel classifies</p>
+      <p>An ordinary Embabel agent. AgentSpaces finds the action and serves it on the fleet. The classifier needs nothing AgentSpaces-specific in its code.</p>
+      <p>Its LLM is named by its role, <code>fleet</code>, not by a model. An options converter asks for whatever model the group's <code>ModelCard</code> names, since Embabel otherwise names its LLM on each request.</p>
+    </div>
+    <div class="code"><div class="code-head"><span>SpringDesk.java · TopicClassifier and its LLM, abridged</span><span class="lang">JAVA</span></div><pre><code data-lang="java">@Agent(name = "topic-classifier",
        description = "Names a support case's topic")
 public static class TopicClassifier {
 
-    @Action(description = "Names a case's topic: billing, delivery or account")
+    @Action(description =
+            "Names a case's topic: billing, delivery or account")
     @AchievesGoal(description = "a case's topic")
     public Topic classify(Classify request, OperationContext context) {
-        String named = context.ai().withLlm(Desk.MODEL).generateText(
-                "Classify this support case as billing, delivery or account: "
-                + request.text());
+        String named = context.ai().withLlm(FLEET_LLM).generateText(
+                "Classify this support case as billing, delivery"
+                + " or account: " + request.text());
         return new Topic(request.caseId(),
                 named.trim().toLowerCase(Locale.ROOT));
     }
-}</code></pre></div>
+}
+
+// Embabel's LLM, named by its role ("fleet");
+// each request asks for the model the card names
+new SpringAiLlmService(FLEET_LLM, "agentspaces", fleetChatModel)
+        .withOptionsConverter((options, name) -&gt;
+                FleetChatOptions.builder()
+                        .model(ModelCards.resolve(fleet, "chat",
+                                Duration.ofSeconds(30)).name())
+                        .temperature(options.getTemperature())
+                        .build());</code></pre></div>
   </div>
 
   <div class="split" style="margin-top:44px">
     <div class="prose">
       <p class="sub-kicker">4 · LangChain4j continues the conversation</p>
-      <p>The specialist is a LangChain4j AI service whose model is the fleet model and whose memory store is the session log. When the desk consults it, its memory already holds the desk's two turns. Its answer says so: <em>"I read the 2 earlier turns of this case."</em></p>
+      <p>The specialist is a LangChain4j AI service whose model is the fleet model and whose memory store is the session log. It takes its work from a space of its own, <code>specialist</code>.</p>
+      <p>When the desk consults it, its memory already holds the desk's two turns. Its answer says so: <em>"I read the 2 earlier turns of this case."</em></p>
     </div>
     <div class="code"><div class="code-head"><span>SpringDesk.java · Specialist, abridged</span><span class="lang">JAVA</span></div><pre><code data-lang="java">public interface SpecialistService {
-    String advise(@MemoryId String session, @UserMessage String question);
+    String advise(@MemoryId String session,
+                  @UserMessage String question);
 }
 
-var store = new SpaceSessionStore(conversations,
-        Duration.ofHours(24), 0, "specialist");
-this.service = AiServices.builder(SpecialistService.class).chatModel(fleetModel)
-        .chatMemoryProvider(id -&gt; MessageWindowChatMemory.builder().id(id)
-                .maxMessages(100).chatMemoryStore(store).build())
+// built on the first consultation, on the model the group's card names
+String model = ModelCards.resolve(fleet, "chat", Duration.ofSeconds(30))
+        .name();
+var store = new SpaceSessionStore(conversations, Duration.ofHours(24),
+        0, "specialist");
+service = AiServices.builder(SpecialistService.class)
+        .chatModel(new FleetChatModel(modelRequests, authorizer, peer,
+                model, timeout, restart, scheduler, List.of(takeLease)))
+        .chatMemoryProvider(id -&gt; MessageWindowChatMemory.builder()
+                .id(id).maxMessages(100).chatMemoryStore(store).build())
         .build();
 
-@SpaceTake(space = Desk.WORK, lease = "2m")
+@SpaceTake(space = Desk.SPECIALIST, lease = "2m")
 public Advice consult(Consult consult) {
     return new Advice(consult.caseId(),
-            service.advise(consult.session(), consult.question()));
+            service().advise(consult.session(), consult.question()));
 }</code></pre></div>
   </div>
 
   <div class="split" style="margin-top:44px">
     <div class="prose">
       <p class="sub-kicker">5 · Clojure guards, from the other JVM</p>
-      <p>The draft crosses to JVM 2 as a typed entry. Micronaut hands it to a Clojure function, which reads the same case from the log ("screened against 4 turns"), refuses a promise, and redacts the card and the email.</p>
+      <p>The draft crosses to JVM 2 as a typed entry in the <code>guardrail</code> space. Micronaut hands it to a Clojure function. The draft says how many turns to expect, and the guardrail waits up to five seconds for them to reach its JVM, then reads the same case from the log ("screened against 4 turns"), refuses a promise, and redacts the card and the email.</p>
       <p>The answer that reaches the customer:</p>
       <div class="term"><div class="term-head">./run-demo.sh</div><pre>  written   interop-desk
   claimed   interop-desk
@@ -588,27 +642,22 @@ answer  : Desk: sorry about the double charge. We refunded it
           business days; I read the 2 earlier turns of this case.
 verdict : redact: screened against 4 turns of case-A-100</pre></div>
     </div>
-    <div class="code"><div class="code-head"><span>guard.clj · rewrapped</span><span class="lang">CLOJURE</span></div><pre><code data-lang="text">(def ^:private card #"\b\d(?:[ -]?\d){12,15}\b")
-(def ^:private email #"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
-(def ^:private promises #{"guarantee" "promise"})
-
-(defn screen
+    <div class="code"><div class="code-head"><span>guard.clj · abridged</span><span class="lang">CLOJURE</span></div><pre><code data-lang="text">(defn screen
   "A Draft's Verdict: refuse a promise, else redact
   cards and emails, else pass."
   [^Desk$Draft draft conversations]
-  (let [text (.text draft)
-        turns (count (sessions/messages
-                       (sessions/log conversations)
-                       (.session draft)))
-        promised (some #(when (str/includes?
-                                (str/lower-case text) %) %)
+  (let [text     (.text draft)
+        ;; wait (up to 5 s) for the case's turns to reach this JVM
+        turns    (read-turns conversations (.session draft)
+                             (.expectedTurns draft))
+        promised (some #(when (str/includes? (str/lower-case text) %) %)
                        promises)]
     (if promised
       (Desk$Verdict. (.caseId draft)
-                     "A colleague will confirm the details with you shortly."
-                     "refuse"
-                     (str "the draft made a promise (" promised
-                          "); read " turns " turns"))
+        "A colleague will confirm the details with you shortly."
+        "refuse"
+        (str "the draft made a promise (" promised
+             "); read " turns " turns"))
       (let [redacted (-&gt; text
                          (str/replace card "[card]")
                          (str/replace email "[email]"))]
@@ -621,7 +670,7 @@ verdict : redact: screened against 4 turns of case-A-100</pre></div>
   <div class="split" style="margin-top:44px">
     <div class="prose">
       <p class="sub-kicker">6 · Groovy counts, Micronaut shows</p>
-      <p>Groovy counts the words across every conversation in the log. Micronaut serves the conversation itself: four turns written by two frameworks, the model's thinking and its signature intact.</p>
+      <p>Groovy watches the log. Each new turn, in any conversation, it counts the words again and publishes the cloud into the <code>topics</code> space; <code>GET /topics</code> only reads it. Micronaut serves the conversation itself: four turns written by two frameworks, the model's thinking and its signature intact.</p>
       <div class="term"><div class="term-head">GET /cases/A-100/history · abridged</div><pre>[ { "role": "user", "text": "I was charged twice ..." },
   { "role": "ai",   "text": "Desk: sorry about the double charge ...",
     "thinking": "a duplicate charge; refund it and confirm",
@@ -632,25 +681,41 @@ verdict : redact: screened against 4 turns of case-A-100</pre></div>
     "signature": "sig-desk-model" } ]</pre></div>
     </div>
     <div class="code"><div class="code-head"><span>TopicCounter.groovy · abridged</span><span class="lang">GROOVY</span></div><pre><code data-lang="java">@CompileStatic
-class TopicCounter {
-    private final Sessions sessions   // agentspaces-groovy, no model framework
+class TopicCounter implements AutoCloseable {
+    // agentspaces-groovy's Sessions: no model framework
+    private final Sessions sessions
 
+    TopicCounter(Space conversations, Space topics) {
+        this.sessions = Sessions.over(conversations)
+        // a new turn in any conversation: count again, publish
+        this.subscription = conversations.notify(
+                Template.of(SessionEventRecord),
+                { SpaceEvent&lt;SessionEventRecord&gt; e -&gt;
+                    if (e.kind() == SpaceEvent.Kind.WRITTEN) {
+                        schedulePublish()
+                    }
+                }, Lease.of(Duration.ofHours(24)))
+    }
+
+    /** The twenty words used most in every conversation. */
     TopicCloud cloud() {
-        List&lt;String&gt; ids = conversations.readAll(Template.of(SessionRecord), 10_000)
+        List&lt;String&gt; ids = conversations
+                .readAll(Template.of(SessionRecord), 10_000)
                 .collect { it.sessionId() }.unique()
         Map&lt;String, Integer&gt; counts = [:]
         ids.each { String id -&gt;
             sessions[id].messages.each { WireMessage m -&gt;
-                words(m.text()).each { counts[it] = (counts[it] ?: 0) + 1 }
+                words(messageText(m)).each {
+                    counts[it] = (counts[it] ?: 0) + 1
+                }
             }
         }
-        Map&lt;String, Integer&gt; top = counts.sort { -it.value }.take(20)
-        TopicCloud cloud = new TopicCloud(top, ids.size(), System.currentTimeMillis())
-        topics.write(cloud, Lease.of(Duration.ofMinutes(1)))
-        cloud
+        new TopicCloud(counts.sort { -it.value }.take(20), ids.size(),
+                System.currentTimeMillis())
     }
 }</code></pre></div>
   </div>
+
   <div class="memo-row left"><div class="memo tilt-l"><small>OVERHEARD IN ROOM 01</small>"The specialist read the desk's turns. The desk never told it anything."</div></div>
 </div></section>
 
@@ -707,7 +772,7 @@ class TopicCounter {
     <div class="box"><span class="k">Any language can take a turn</span><h4>Groovy and Clojure here. Python, TypeScript, Ruby and Rust next door.</h4><p>A guardrail in Clojure and a topic cloud in Groovy are first-class members of the group. Beyond the JVM, the agentspaces-springai repository's <a href="https://github.com/badmonkeyai/agentspaces-springai/tree/main/examples/springai-agent-polyglot" target="_blank" rel="noopener"><code>springai-agent-polyglot</code></a> example has Python, Ruby, TypeScript and Rust peers serving graph branches for a Spring AI Agent desk and calling it back. The fleet model service and the session log now have clients in those four languages too, checked by one cross-language test. A Python peer could guard this desk tomorrow, and the desk would never know.</p></div>
     <div class="box"><span class="k">Reasoning that keeps its signature</span><h4>Thinking travels whole</h4><p>Spring AI 2.1's reasoning parts carry the provider's signature. AgentSpaces keeps it through the model service and the session log, so LangChain4j sees it as message attributes, Micronaut serves it, and the next turn can hand a signed thought back to the provider that signed it.</p></div>
     <div class="box"><span class="k">One model, served once</span><h4>Found by its card, keys on one peer</h4><p>The model server publishes a signed <code>ModelCard</code>; Spring AI, Embabel and LangChain4j look it up and ask the fleet's model service for the model it names. The test checks the card reaches a peer in another process and that every request names the card's model. In this example it's a scripted model. With a real one, only the model server holds the key, and every framework, in any JVM, finds the same model by its card.</p></div>
-    <div class="box"><span class="k">Crash-safe by default</span><h4>Leases, checkpoints, failover</h4><p>Every take is under a lease, and the desk checkpoints into a space. Start a second replica of any agent here, in either JVM, and it picks up work whose holder died: the lease lapses and the entry comes back. Other examples and the Spring AI Agent integration's tests exercise the crash cases; this one keeps to the happy path.</p></div>
+    <div class="box"><span class="k">Crash-safe by default</span><h4>Leases, checkpoints, failover</h4><p>Every take is under a lease, and the graph desk checkpoints after every step into a space. The fleet test proves it: it holds one replica mid-case, kills it, and a second replica takes the case when the lease lapses, resumes after the last finished step, and answers with the conversation still at four turns, nothing repeated. Start a second replica of any agent here, in either JVM, and it picks up work the same way.</p></div>
   </div>
 </div></section>
 

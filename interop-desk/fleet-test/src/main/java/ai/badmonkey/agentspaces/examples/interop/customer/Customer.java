@@ -82,6 +82,23 @@ public final class Customer {
      */
     public static Answer ask(FleetRuntime peer, Ask ask, String session, Duration within,
                              Consumer<FleetCallEvent> onCall) throws Exception {
+        return ask(peer, Desk.SERVING, ask, session, within, onCall);
+    }
+
+    /**
+     * Asks a named desk: {@link Desk#SERVING}, the graph desk, or {@link Desk#SIMPLE_SERVING}, the same desk in four
+     * lines.
+     *
+     * @param peer    a peer in the desk's group
+     * @param desk    the served desk's name
+     * @param ask     the question
+     * @param session the conversation session id carried in {@code aspace.session}
+     * @param within  how long to wait for the cards
+     * @param onCall  each stage of the fleet call as it happens: written, claimed, completed
+     * @return the desk's answer
+     */
+    public static Answer ask(FleetRuntime peer, String desk, Ask ask, String session, Duration within,
+                             Consumer<FleetCallEvent> onCall) throws Exception {
         FleetAgents agents = FleetAgents.over(peer.context().group(), peer.identity().peerId())
                 .timeout(Duration.ofSeconds(120));
         long deadline = System.nanoTime() + within.toNanos();
@@ -94,7 +111,7 @@ public final class Customer {
             Thread.sleep(250);
         }
         Answer answer = null;
-        try (AgentRun<Answer> run = agents.agent(Desk.SERVING, Ask.class, Answer.class)
+        try (AgentRun<Answer> run = agents.agent(desk, Ask.class, Answer.class)
                 .inSession(session).run(ask)) {
             // one consumer pulls the run's events, a plain blocking loop on a virtual-thread-friendly Source
             Source<AgentEvent> events = run.events();
@@ -114,17 +131,18 @@ public final class Customer {
         return answer;
     }
 
-    /** {@code Customer <port> <seedPort> <caseId> <customer> <text>}: asks once and prints the answer. */
+    /** {@code Customer <port> <seedPort> <caseId> <customer> <text> [desk]}: asks once and prints the answer. */
     public static void main(String[] args) throws Exception {
         if (args.length < 5) {
-            System.err.println("usage: Customer <port> <seedPort> <caseId> <customer> <text>");
+            System.err.println("usage: Customer <port> <seedPort> <caseId> <customer> <text> [desk]");
             System.exit(2);
         }
         int port = Integer.parseInt(args[0]);
         int seed = Integer.parseInt(args[1]);
         Ask ask = new Ask(args[2], args[3], args[4]);
         try (FleetRuntime peer = FleetRuntime.start(PropertiesLoader.flat(properties(port, seed)))) {
-            Answer answer = ask(peer, ask, Duration.ofSeconds(90), call -> System.out.printf("  %-9s %s%s%n",
+            String desk = args.length > 5 ? args[5] : Desk.SERVING;
+            Answer answer = ask(peer, desk, ask, Desk.session(ask.caseId()), Duration.ofSeconds(90), call -> System.out.printf("  %-9s %s%s%n",
                     call.kind().name().toLowerCase(java.util.Locale.ROOT), call.agent(),
                     call.detail().isEmpty() ? "" : " (" + call.detail() + ")"));
             System.out.println("topic   : " + answer.topic());

@@ -116,7 +116,7 @@
       k.text(800, 326, 'Shared spaces', { anchor: 'middle', font: 'display', size: 27, weight: 700, parent: sp });
       k.text(800, 351, 'a replica on every peer · leased · signed', { anchor: 'middle', font: 'mono', size: 13, fill: MUTED, parent: sp });
       const SLOT = [[650, 418], [750, 418], [850, 418], [950, 418]];
-      ['desk', 'work', 'model', 'log'].forEach((n, i) => {
+      ['desk', 'calls', 'model', 'log'].forEach((n, i) => {
         R(k, SLOT[i][0] - 45, SLOT[i][1] - 17, 90, 34, { fill: 'none', stroke: '#b9acd0', sw: 1.5, dash: '5 5', rx: 17 }, sp);
         k.text(SLOT[i][0], SLOT[i][1] + 36, n, { anchor: 'middle', font: 'mono', size: 12, fill: PURPLE, parent: sp });
       });

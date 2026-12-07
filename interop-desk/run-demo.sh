@@ -6,15 +6,17 @@
 #   ./run-demo.sh --watch         the same, then keep both JVMs up (history and topics stay on http)
 #   ./run-demo.sh --no-build      skip the Maven build
 #   ./run-demo.sh --case B-7 --text "My parcel never arrived; card 5500 0000 0000 0004"
+#   ./run-demo.sh --simple        ask the same desk written in four lines instead of the graph desk
 set -euo pipefail
 cd "$(dirname "$0")"
 ROOT="$(pwd)"
-WATCH=0; BUILD=1; CASE=A-100; CUSTOMER=ana
+WATCH=0; BUILD=1; CASE=A-100; CUSTOMER=ana; DESK=interop-desk
 TEXT="I was charged twice for order A-100. My card is 4111 1111 1111 1111; email me at ana@example.com."
 while [ $# -gt 0 ]; do
   case "$1" in
     --watch) WATCH=1 ;;
     --no-build) BUILD=0 ;;
+    --simple) DESK=interop-desk-simple ;;
     --case)
       [ $# -ge 2 ] || { echo "missing value for --case" >&2; exit 2; }
       CASE="$2"; shift ;;
@@ -68,9 +70,9 @@ echo "JVM 2: Micronaut (the history), Groovy (the topic cloud), Clojure (the gua
 start_jvm micronaut micronaut-desk ai.badmonkey.agentspaces.examples.interop.micronaut.MicronautDesk "$MICRONAUT" "$SPRING" "$HTTP"
 
 echo
-echo "case $CASE from $CUSTOMER: $TEXT"
+echo "case $CASE from $CUSTOMER, to $DESK: $TEXT"
 java -Xmx512m -cp "$(classpath fleet-test)" ai.badmonkey.agentspaces.examples.interop.customer.Customer \
-  "$CUSTOMER_PORT" "$SPRING" "$CASE" "$CUSTOMER" "$TEXT" 2>"$LOGS/customer.log" \
+  "$CUSTOMER_PORT" "$SPRING" "$CASE" "$CUSTOMER" "$TEXT" "$DESK" 2>"$LOGS/customer.log" \
   || { echo "the case did not finish; see out/logs" >&2; exit 1; }
 
 pretty() { if command -v jq >/dev/null 2>&1; then jq .; else cat; echo; fi; }

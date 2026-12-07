@@ -28,6 +28,7 @@ verdict : redact: screened against 4 turns of case-A-100
   topic cloud at `http://localhost:8711/topics`.
 - `./run-demo.sh --no-build --case B-7 --text "My parcel never arrived; card 5500 0000 0000 0004"` asks another
   case. The topic cloud then counts both conversations.
+- `./run-demo.sh --no-build --simple` asks the same desk written in four lines (`SimpleDesk`) instead of the graph.
 - Logs are under `out/logs/`.
 
 The same run is a test: `mvn -q install -DskipTests && mvn -q -pl fleet-test test`.
@@ -36,7 +37,7 @@ The same run is a test: `mvn -q install -DskipTests && mvn -q -pl fleet-test tes
 
 | JVM | Framework | Job | Code |
 |---|---|---|---|
-| 1, Spring Boot | Spring AI Agent | **The desk**: a served `GraphAgent` (`intake -> classify -> answer -> consult -> prepare-draft -> guard -> finish`) that checkpoints each step and calls the other agents as `subAgent` nodes | [SpringDesk.java](spring-desk/src/main/java/ai/badmonkey/agentspaces/examples/interop/spring/SpringDesk.java), `desk(...)` |
+| 1, Spring Boot | Spring AI Agent | **The desk**, twice: a served `GraphAgent` (`intake -> classify -> answer -> consult -> prepare-draft -> guard -> finish`) that checkpoints each step and calls the other agents as `subAgent` nodes, and the same desk in four lines, an `AbstractAgent` served beside it as `interop-desk-simple` | [SpringDesk.java](spring-desk/src/main/java/ai/badmonkey/agentspaces/examples/interop/spring/SpringDesk.java), `desk(...)` and `SimpleDesk` |
 | 1 | Embabel | **The classifier**: an `@Action` that names the topic (billing, delivery, account) | `SpringDesk.TopicClassifier` |
 | 1 | LangChain4j | **The specialist**: an AI service whose chat memory is the fleet's session log, so it reads the desk's turns and adds its own | `SpringDesk.Specialist` |
 | 1 | Spring AI | **The model**: a scripted model served on the fleet, with a `ModelCard` the other agents look it up by; its answers carry reasoning signed by the provider | [DeskModel.java](spring-desk/src/main/java/ai/badmonkey/agentspaces/examples/interop/spring/DeskModel.java) |
@@ -66,7 +67,7 @@ session log in the `conversations` space. The JVMs find each other through the g
 
 ## The model card
 
-Only the model server's configuration names `desk-model`. With `agentspaces.springai.model-server.publish-card=true`,
+Only the model server's configuration names `desk-model`. With `agentspaces.springai.model-server.card.publish=true`,
 `ModelCards.Publisher` in `agentspaces-springai-core` publishes a signed `ModelCard` for it (task `chat`, itself as the
 server) to the group's discovery and refreshes it before its lease runs out. Every caller resolves an authorized card
 (permitted `Authorizer.Operation.MODEL_SERVE` for both issuer and server) via `ModelCards.resolve(...)`:
