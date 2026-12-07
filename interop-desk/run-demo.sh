@@ -15,9 +15,13 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --watch) WATCH=1 ;;
     --no-build) BUILD=0 ;;
-    --case) CASE="$2"; shift ;;
-    --text) TEXT="$2"; shift ;;
-    *) echo "unknown option $1"; exit 2 ;;
+    --case)
+      [ $# -ge 2 ] || { echo "missing value for --case" >&2; exit 2; }
+      CASE="$2"; shift ;;
+    --text)
+      [ $# -ge 2 ] || { echo "missing value for --text" >&2; exit 2; }
+      TEXT="$2"; shift ;;
+    *) echo "unknown option $1" >&2; exit 2 ;;
   esac
   shift
 done
@@ -37,11 +41,18 @@ start_jvm() { # name module main args...
   # empty the logs before the JVM starts, so the wait below never reads the last run's ready line
   : >"$LOGS/$name.out"; : >"$LOGS/$name.log"
   java -Xmx512m -cp "$(classpath "$module")" "$main" "$@" >"$LOGS/$name.out" 2>"$LOGS/$name.log" &
-  PIDS+=($!)
-  # wait on the clock, not a count of sleeps: up to two minutes for the ready line
+  local pid=$!
+  PIDS+=("$pid")
+  # wait on the clock, failing fast if the JVM exits before becoming ready
   local deadline=$((SECONDS + 120))
-  until grep -q '"ready":true' "$LOGS/$name.out" 2>/dev/null || [ "$SECONDS" -ge "$deadline" ]; do sleep 0.5 || true; done
-  grep -q '"ready":true' "$LOGS/$name.out" || { echo "$name did not start; see out/logs/$name.log"; exit 1; }
+  until grep -q '"ready":true' "$LOGS/$name.out" 2>/dev/null || [ "$SECONDS" -ge "$deadline" ]; do
+    if ! kill -0 "$pid" 2>/dev/null; then
+      echo "$name exited before ready; see out/logs/$name.out and out/logs/$name.log" >&2
+      exit 1
+    fi
+    sleep 0.5 || true
+  done
+  grep -q '"ready":true' "$LOGS/$name.out" || { echo "$name did not start; see out/logs/$name.out and out/logs/$name.log" >&2; exit 1; }
   echo "  $name ready  $(grep '"ready":true' "$LOGS/$name.out")"
 }
 stop_all() {
@@ -58,20 +69,20 @@ start_jvm micronaut micronaut-desk ai.badmonkey.agentspaces.examples.interop.mic
 
 echo
 echo "case $CASE from $CUSTOMER: $TEXT"
-java -cp "$(classpath fleet-test)" ai.badmonkey.agentspaces.examples.interop.customer.Customer \
+java -Xmx512m -cp "$(classpath fleet-test)" ai.badmonkey.agentspaces.examples.interop.customer.Customer \
   "$CUSTOMER_PORT" "$SPRING" "$CASE" "$CUSTOMER" "$TEXT" 2>"$LOGS/customer.log" \
-  || { echo "the case did not finish; see out/logs"; exit 1; }
+  || { echo "the case did not finish; see out/logs" >&2; exit 1; }
 
 pretty() { if command -v jq >/dev/null 2>&1; then jq .; else cat; echo; fi; }
 echo
-echo "the conversation, from Micronaut: GET http://localhost:$HTTP/cases/$CASE/history"
-curl -s "http://localhost:$HTTP/cases/$CASE/history" | pretty
+echo "the conversation, from Micronaut: GET http://127.0.0.1:$HTTP/cases/$CASE/history"
+curl -sf --retry 5 --retry-delay 1 --retry-all-errors "http://127.0.0.1:$HTTP/cases/$CASE/history" | pretty
 echo
-echo "the topic cloud, from Groovy: GET http://localhost:$HTTP/topics"
-curl -s "http://localhost:$HTTP/topics" | pretty
+echo "the topic cloud, from Groovy: GET http://127.0.0.1:$HTTP/topics"
+curl -sf --retry 5 --retry-delay 1 --retry-all-errors "http://127.0.0.1:$HTTP/topics" | pretty
 
 if [ "$WATCH" = 1 ]; then
   echo
-  echo "both JVMs up; history at http://localhost:$HTTP/cases/$CASE/history, topics at http://localhost:$HTTP/topics; Ctrl-C to stop"
+  echo "both JVMs up; history at http://127.0.0.1:$HTTP/cases/$CASE/history, topics at http://127.0.0.1:$HTTP/topics; Ctrl-C to stop"
   wait
 fi

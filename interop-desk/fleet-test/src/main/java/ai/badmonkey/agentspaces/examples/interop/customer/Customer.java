@@ -35,9 +35,9 @@ import java.util.function.Consumer;
 
 /**
  * The customer: a plain peer, no framework, that joins the desk's group and asks one question. It calls the desk as a
- * Spring AI Agent fleet agent in the case's session ({@code case-<id>}), so every turn of the case lands in one
- * conversation, and reads the call's progress as it happens from the run's event stream, a stream-source
- * {@code Source<AgentEvent>}. Used by the fleet test and by {@code run-demo.sh}.
+ * Spring AI Agent fleet agent in the case's session ({@code case-<id>}, or a caller-chosen session), so every turn of
+ * the case lands in one conversation, and reads the call's progress as it happens from the run's event stream, a
+ * stream-source {@code Source<AgentEvent>}. Used by the fleet test and by {@code run-demo.sh}.
  */
 public final class Customer {
 
@@ -52,7 +52,8 @@ public final class Customer {
         p.put("agentspaces.groups[0].name", Desk.GROUP);
         p.put("agentspaces.groups[0].founding", Desk.FOUNDING);
         p.put("agentspaces.groups[0].seeds[0]", "127.0.0.1:" + seedPort);
-        List<String> spaces = List.of(Desk.DESK, Desk.WORK, Desk.MODELS, Desk.CONVERSATIONS, Desk.TOPICS);
+        List<String> spaces = List.of(Desk.DESK, Desk.WORK, Desk.SPECIALIST, Desk.GUARDRAIL, Desk.MODELS,
+                Desk.CONVERSATIONS, Desk.TOPICS);
         for (int i = 0; i < spaces.size(); i++) {
             p.put("agentspaces.groups[0].spaces[" + i + "].name", spaces.get(i));
         }
@@ -60,17 +61,27 @@ public final class Customer {
     }
 
     /**
-     * Waits until the desk and every agent it calls are on the group's cards, then asks the desk and follows the call
-     * through the run's events.
-     *
-     * @param peer   a peer in the desk's group
-     * @param ask    the question
-     * @param within how long to wait for the cards
-     * @param onCall each stage of the fleet call as it happens: written, claimed, completed
-     * @return the desk's answer
+     * Waits until the desk and every agent it calls are on the group's cards, then asks the desk in the default
+     * session ({@code case-<caseId>}) and follows the call through the run's events.
      */
     public static Answer ask(FleetRuntime peer, Ask ask, Duration within, Consumer<FleetCallEvent> onCall)
             throws Exception {
+        return ask(peer, ask, Desk.session(ask.caseId()), within, onCall);
+    }
+
+    /**
+     * Waits until the desk and every agent it calls are on the group's cards, then asks the desk in the named session
+     * and follows the call through the run's events.
+     *
+     * @param peer    a peer in the desk's group
+     * @param ask     the question
+     * @param session the conversation session id carried in {@code aspace.session}
+     * @param within  how long to wait for the cards
+     * @param onCall  each stage of the fleet call as it happens: written, claimed, completed
+     * @return the desk's answer
+     */
+    public static Answer ask(FleetRuntime peer, Ask ask, String session, Duration within,
+                             Consumer<FleetCallEvent> onCall) throws Exception {
         FleetAgents agents = FleetAgents.over(peer.context().group(), peer.identity().peerId())
                 .timeout(Duration.ofSeconds(120));
         long deadline = System.nanoTime() + within.toNanos();
@@ -84,7 +95,7 @@ public final class Customer {
         }
         Answer answer = null;
         try (AgentRun<Answer> run = agents.agent(Desk.SERVING, Ask.class, Answer.class)
-                .inSession(Desk.session(ask.caseId())).run(ask)) {
+                .inSession(session).run(ask)) {
             // one consumer pulls the run's events, a plain blocking loop on a virtual-thread-friendly Source
             Source<AgentEvent> events = run.events();
             while (events.receiveNext()) {
@@ -105,6 +116,10 @@ public final class Customer {
 
     /** {@code Customer <port> <seedPort> <caseId> <customer> <text>}: asks once and prints the answer. */
     public static void main(String[] args) throws Exception {
+        if (args.length < 5) {
+            System.err.println("usage: Customer <port> <seedPort> <caseId> <customer> <text>");
+            System.exit(2);
+        }
         int port = Integer.parseInt(args[0]);
         int seed = Integer.parseInt(args[1]);
         Ask ask = new Ask(args[2], args[3], args[4]);

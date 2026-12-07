@@ -18,9 +18,9 @@ package ai.badmonkey.agentspaces.examples.interop.micronaut;
 import ai.badmonkey.agentspaces.examples.interop.wire.Desk;
 import ai.badmonkey.agentspaces.micronaut.FleetContext;
 import io.micronaut.context.ApplicationContext;
+import io.micronaut.context.annotation.Context;
 import io.micronaut.context.annotation.Factory;
 import io.micronaut.runtime.Micronaut;
-import jakarta.inject.Singleton;
 
 import java.util.HashMap;
 import java.util.List;
@@ -34,8 +34,8 @@ import java.util.Map;
 @Factory
 public class MicronautDesk {
 
-    /** The Groovy topic counter, as a Micronaut bean. */
-    @Singleton
+    /** The Groovy topic counter, eager ({@code @Context}) so its subscription on {@code conversations} starts at boot. */
+    @Context
     TopicCounter topicCounter(FleetContext fleet) {
         return new TopicCounter(fleet.group().space(Desk.CONVERSATIONS), fleet.group().space(Desk.TOPICS));
     }
@@ -57,13 +57,15 @@ public class MicronautDesk {
         if (seedPort > 0) {
             p.put("agentspaces.groups[0].seeds[0]", "127.0.0.1:" + seedPort);
         }
-        List<String> spaces = List.of(Desk.DESK, Desk.WORK, Desk.MODELS, Desk.CONVERSATIONS, Desk.TOPICS, Desk.CHECKPOINTS);
+        List<String> spaces = List.of(Desk.DESK, Desk.WORK, Desk.SPECIALIST, Desk.GUARDRAIL, Desk.MODELS,
+                Desk.CONVERSATIONS, Desk.TOPICS, Desk.CHECKPOINTS);
         for (int i = 0; i < spaces.size(); i++) {
             p.put("agentspaces.groups[0].spaces[" + i + "].name", spaces.get(i));
         }
         p.put("agentspaces.micronaut.langchain4j.memory.enabled", "true");
         p.put("agentspaces.micronaut.langchain4j.memory.space", Desk.CONVERSATIONS);
         p.put("agentspaces.micronaut.langchain4j.tools.enabled", "false");
+        p.put("micronaut.server.host", "127.0.0.1");
         p.put("micronaut.server.port", String.valueOf(httpPort));
         return p;
     }

@@ -18,8 +18,10 @@ package ai.badmonkey.agentspaces.examples.interop.micronaut;
 import ai.badmonkey.agentspaces.examples.interop.wire.Desk.TopicCloud;
 import io.micronaut.http.annotation.Controller;
 import io.micronaut.http.annotation.Get;
+import io.micronaut.scheduling.TaskExecutors;
+import io.micronaut.scheduling.annotation.ExecuteOn;
 
-/** The topic cloud the Groovy counter keeps, served by Micronaut. */
+/** The topic cloud the Groovy counter keeps, served read-only by Micronaut off Netty's event loop. */
 @Controller("/topics")
 public class TopicsController {
 
@@ -30,6 +32,7 @@ public class TopicsController {
     }
 
     @Get
+    @ExecuteOn(TaskExecutors.BLOCKING)
     public TopicCloud topics() {
         return counter.cloud();
     }

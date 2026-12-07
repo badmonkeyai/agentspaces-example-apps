@@ -32,6 +32,11 @@
       <artifactId>agentspaces-runtime</artifactId>
       <version>${agentspaces.version}</version>
     </dependency>
+    <dependency>
+      <groupId>ch.qos.logback</groupId>
+      <artifactId>logback-classic</artifactId>
+      <scope>runtime</scope>
+    </dependency>
     <!-- The test reads the conversation back as LangChain4j memory. -->
     <dependency>
       <groupId>ai.badmonkey.agentspaces</groupId>

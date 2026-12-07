@@ -12,12 +12,12 @@
   <name>Interop desk :: Micronaut (Micronaut, Groovy, Clojure)</name>
 
   <properties>
-    <maven.compiler.release>25</maven.compiler.release>
+    <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <agentspaces.version>0.8.0-SNAPSHOT</agentspaces.version>
     <micronaut.version>5.2.1</micronaut.version>
     <groovy.version>6.0.0</groovy.version>
-    <jackson.version>2.21.7</jackson.version>
+    <jackson.version>2.21.8</jackson.version>
     <jackson-annotations.version>2.22</jackson-annotations.version>
     <desk.main>ai.badmonkey.agentspaces.examples.interop.micronaut.MicronautDesk</desk.main>
   </properties>

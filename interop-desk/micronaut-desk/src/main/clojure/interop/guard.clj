@@ -25,12 +25,27 @@
 (def ^:private card #"\b\d(?:[ -]?\d){12,15}\b")
 (def ^:private email #"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 (def ^:private promises #{"guarantee" "promise"})
+(def ^:private sync-wait-ms 5000)
+
+(defn- read-turns
+  "Reads the session's turns, waiting briefly for cross-space replication when
+  the caller names an expected turn count (interop-desk review ID-08)."
+  [conversations session expected]
+  (let [log (sessions/log conversations)
+        deadline (+ (System/nanoTime) (* sync-wait-ms 1000000))]
+    (loop []
+      (let [turns (count (sessions/messages log session))]
+        (if (or (<= expected 0) (>= turns expected) (>= (System/nanoTime) deadline))
+          turns
+          (do
+            (Thread/sleep 50)
+            (recur)))))))
 
 (defn screen
   "A Draft's Verdict: refuse a promise, else redact cards and emails, else pass."
   [^Desk$Draft draft conversations]
   (let [text (.text draft)
-        turns (count (sessions/messages (sessions/log conversations) (.session draft)))
+        turns (read-turns conversations (.session draft) (.expectedTurns draft))
         promised (some #(when (str/includes? (str/lower-case text) %) %) promises)]
     (if promised
       (Desk$Verdict. (.caseId draft) "A colleague will confirm the details with you shortly." "refuse"

@@ -15,6 +15,7 @@
  */
 package ai.badmonkey.agentspaces.examples.interop.spring;
 
+import ai.badmonkey.agentspaces.agent.annotation.SpaceTake;
 import ai.badmonkey.agentspaces.examples.interop.wire.Desk;
 import ai.badmonkey.agentspaces.examples.interop.wire.Desk.Advice;
 import ai.badmonkey.agentspaces.examples.interop.wire.Desk.Answer;
@@ -27,17 +28,15 @@ import ai.badmonkey.agentspaces.examples.interop.wire.Desk.Verdict;
 import ai.badmonkey.agentspaces.langchain4j.LangChain4jSettings;
 import ai.badmonkey.agentspaces.langchain4j.memory.SpaceSessionStore;
 import ai.badmonkey.agentspaces.langchain4j.model.StreamRestartPolicy;
+import ai.badmonkey.agentspaces.langchain4j.worker.TakeLeaseListener;
 import ai.badmonkey.agentspaces.runtime.FleetScheduler;
 import ai.badmonkey.agentspaces.spring.SpaceAgent;
-import ai.badmonkey.agentspaces.agent.annotation.SpaceTake;
-import ai.badmonkey.agentspaces.agent.AgentSpaces;
 import ai.badmonkey.agentspaces.springai.FleetContext;
-import ai.badmonkey.agentspaces.springai.FleetTaskScheduler;
-import io.micrometer.observation.ObservationRegistry;
-import org.springframework.ai.chat.prompt.ChatOptions;
-import org.springframework.beans.factory.ObjectProvider;
 import ai.badmonkey.agentspaces.springai.agent.FleetAgents;
 import ai.badmonkey.agentspaces.springai.memory.FleetSessionAdvisors;
+import ai.badmonkey.agentspaces.springai.model.FleetChatOptions;
+import ai.badmonkey.agentspaces.springai.model.ModelCards;
+import ai.badmonkey.agentspaces.springai.worker.TakeLeaseAdvisor;
 import com.embabel.agent.api.annotation.AchievesGoal;
 import com.embabel.agent.api.annotation.Action;
 import com.embabel.agent.api.common.OperationContext;
@@ -46,93 +45,169 @@ import dev.langchain4j.memory.chat.MessageWindowChatMemory;
 import dev.langchain4j.service.AiServices;
 import dev.langchain4j.service.MemoryId;
 import dev.langchain4j.service.UserMessage;
-import org.springframework.ai.agent.AbstractAgent;
 import org.springframework.ai.agent.Agent;
 import org.springframework.ai.agent.ExecutionContext;
-import org.springframework.ai.agent.ExecutionPipeline;
+import org.springframework.ai.agent.graph.GraphAgent;
+import org.springframework.ai.agent.graph.builtins.AgentNodes;
+import org.springframework.ai.agent.serialization.SerializableStorage;
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.session.advisor.SessionMemoryAdvisor;
+import org.springframework.ai.graph.Graph;
+import org.springframework.ai.graph.Node;
+import org.springframework.beans.factory.DisposableBean;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Bean;
-import org.springframework.core.ParameterizedTypeReference;
 
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * The first JVM of the interop desk (PLAN.md): one Spring Boot application holding three agent frameworks on one
  * AgentSpaces peer.
  *
  * <ul>
- *   <li><b>Spring AI Agent</b>: the desk, a served agent that classifies the case, answers it with session memory,
- *   consults the specialist and has the guardrail screen the answer.</li>
+ *   <li><b>Spring AI Agent</b>: the desk, a served {@link GraphAgent} that checkpoints each node boundary, classifies
+ *   the case, answers it with session memory and take-lease renewal, consults the specialist, and has the guardrail
+ *   screen the answer.</li>
  *   <li><b>Embabel</b>: the topic classifier, an {@code @Action} the desk calls over the fleet, though it runs here.</li>
- *   <li><b>LangChain4j</b>: the billing specialist, an AI service whose memory is the fleet's session log, so it reads
- *   the desk's turns and adds its own to the same conversation.</li>
- *   <li><b>Spring AI</b>: the model server serving {@value Desk#MODEL}, and the fleet model every framework calls.</li>
+ *   <li><b>LangChain4j</b>: the specialist, an AI service whose memory is the fleet's session log and whose take lease
+ *   is renewed by {@link TakeLeaseListener}.</li>
+ *   <li><b>Spring AI</b>: the model server serving {@value Desk#MODEL} and publishing its signed
+ *   {@link ai.badmonkey.agentspaces.api.ad.ModelCard}, plus the fleet model every framework calls.</li>
  * </ul>
  *
  * The guardrail runs in the other JVM, in Clojure; the desk calls it like any other fleet agent.
  */
 public final class SpringDesk {
 
-    /** Embabel's name for its LLM: a role, not a model; the model comes from the group's model card. */
+    /** Embabel's name for its LLM: a role, not a model; the model comes from the group's authorized model card. */
     static final String FLEET_LLM = "fleet";
+
+    /** Per-case state persisted in Spring AI Agent's {@link SerializableStorage} across checkpointed nodes. */
+    public record CaseState(String caseId, String customer, String text, String session) {
+    }
+
+    private static final SerializableStorage.Key<CaseState> KEY_CASE =
+            SerializableStorage.Key.of("interop.case", CaseState.class);
+    private static final SerializableStorage.Key<String> KEY_TOPIC =
+            SerializableStorage.Key.of("interop.topic", String.class);
+    private static final SerializableStorage.Key<String> KEY_REPLY =
+            SerializableStorage.Key.of("interop.reply", String.class);
 
     private SpringDesk() {
     }
 
+    /** Optional test hook for observing node counts and pausing a replica mid-run to exercise checkpoint failover. */
+    public static final class DeskProbe {
+        public final AtomicInteger answered = new AtomicInteger();
+        public final CountDownLatch heldBeforeGuard = new CountDownLatch(1);
+        private volatile boolean holdBeforeGuard;
+
+        /** Holds the next run at {@code prepare-draft} (after {@code consult} checkpoints) until the replica stops. */
+        public void holdNextBeforeGuard() {
+            holdBeforeGuard = true;
+        }
+
+        void pauseIfAsked() {
+            if (!holdBeforeGuard) {
+                return;
+            }
+            heldBeforeGuard.countDown();
+            System.out.println("{\"held\":true}");
+            try {
+                Thread.sleep(Duration.ofMinutes(10));
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("replica stopped mid-run", e);
+            }
+        }
+    }
+
     /**
-     * The desk: a Spring AI Agent served agent. Each step is one framework's job: Embabel names the topic, the desk
-     * answers in the case's session (its turn lands in the fleet's session log at once, through the fleet's session
-     * advisors), LangChain4j continues the same conversation, and Clojure, in the other JVM, screens the draft.
+     * Builds the desk as a Spring AI Agent {@link GraphAgent}:
+     * {@code intake -> classify -> answer -> consult -> prepare-draft -> guard -> finish}.
      *
-     * <p>The desk writes its turn when it makes it, not through Spring AI Agent's {@code SessionFeature}: that feature
-     * appends a run's turns when the run ends, after the turns already in the session, so the specialist's turns,
-     * written mid-run, would hide the desk's (README, "What the example found").
+     * <p>Every fleet call is a first-class {@link AgentNodes#subAgent} node so {@code FleetLeaseFeature},
+     * {@code CheckpointFeature}, {@code FleetObservationFeature}, {@code aspace.correlation}, and graph fingerprinting
+     * all operate natively.
+     *
+     * <p>The desk writes its own turn in {@code answer} through {@link FleetSessionAdvisors} rather than
+     * {@code SessionFeature} because SAA 0.8.0's {@code SessionFeature} appends by count at run completion (SRAD
+     * §10.17); the caller's {@code aspace.session} tag is still preserved on {@code RunIdentification.sessionId()}.
      */
-    public static final class InteropDesk extends AbstractAgent<Ask, Answer> {
-        private final Agent<Classify, Topic> classifier;
-        private final Agent<Consult, Advice> specialist;
-        private final Agent<Draft, Verdict> guardrail;
-        private final ChatClient chat;
-        private final AgentSpaces.GroupContext group;
+    public static Agent<Ask, Answer> desk(ChatClient chat, FleetAgents fleet, FleetContext fleetContext,
+                                          DeskProbe probe) {
+        Agent<Classify, Topic> classifier = fleet.agent("classify", Classify.class, Topic.class);
+        Agent<Consult, Advice> specialist = fleet.agent("consult", Consult.class, Advice.class);
+        Agent<Draft, Verdict> guardrail = fleet.agent("screen", Draft.class, Verdict.class);
 
-        InteropDesk(ChatModel fleetModel, FleetSessionAdvisors sessions, FleetAgents fleet,
-                    AgentSpaces.GroupContext group) {
-            super(Desk.SERVING, "Answers a support case", ParameterizedTypeReference.forType(Ask.class),
-                    ParameterizedTypeReference.forType(Answer.class), Map.of(), ExecutionPipeline.builder().build());
-            this.classifier = fleet.agent("classify", Classify.class, Topic.class);
-            this.specialist = fleet.agent("consult", Consult.class, Advice.class);
-            this.guardrail = fleet.agent("screen", Draft.class, Verdict.class);
-            this.chat = ChatClient.builder(fleetModel).defaultAdvisors(sessions.advisors()).build();
-            this.group = group;
-        }
+        Graph<Ask, Answer> graph = Graph.builder().inputType(Ask.class).outputType(Answer.class).build(g -> {
+            Node<Ask, Classify> intake = Node.builder("intake").inputType(Ask.class).outputType(Classify.class)
+                    .action(ExecutionContext.class, (ask, ctx) -> {
+                        String tagged = ctx.getRunId().sessionId();
+                        String session = tagged != null && !tagged.isBlank()
+                                && !tagged.equals(ctx.getRunId().runId()) ? tagged : Desk.session(ask.caseId());
+                        ctx.getStorage().set(KEY_CASE,
+                                new CaseState(ask.caseId(), ask.customer(), ask.text(), session));
+                        return new Classify(ask.caseId(), ask.text());
+                    }).build();
 
-        @Override
-        protected Answer execute(Ask ask, ExecutionContext context) {
-            String session = Desk.session(ask.caseId());
-            // Embabel names the topic
-            String topic = classifier.result(new Classify(ask.caseId(), ask.text())).output().topic();
-            // Spring AI Agent answers in the case's session, on the model the group's model card names
-            String model = ModelCards.chat(group, Duration.ofSeconds(30)).name();
-            String reply = chat.prompt().user(ask.text()).options(ChatOptions.builder().model(model))
-                    .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, session)).call().content();
-            // LangChain4j continues the same conversation
-            String advice = specialist.result(new Consult(ask.caseId(), session,
-                    "As the billing specialist, what should the customer expect?")).output().text();
-            // Clojure, in the other JVM, screens the draft before it goes out
-            Verdict verdict = guardrail.result(new Draft(ask.caseId(), session, reply + " " + advice)).output();
-            return new Answer(ask.caseId(), topic, verdict.text(), verdict.action() + ": " + verdict.note());
-        }
+            Node<Classify, Topic> classify = AgentNodes.subAgent("classify", classifier);
+
+            Node<Topic, Consult> answer = Node.builder("answer").inputType(Topic.class).outputType(Consult.class)
+                    .action(ExecutionContext.class, (topic, ctx) -> {
+                        CaseState state = ctx.getStorage().get(KEY_CASE);
+                        ctx.getStorage().set(KEY_TOPIC, topic.topic());
+                        probe.answered.incrementAndGet();
+                        String model = ModelCards.resolve(fleetContext, "chat", Duration.ofSeconds(30)).name();
+                        String reply = chat.prompt().user(state.text())
+                                .options(FleetChatOptions.builder().model(model))
+                                .advisors(a -> a.param(SessionMemoryAdvisor.SESSION_ID_CONTEXT_KEY, state.session()))
+                                .call().content();
+                        ctx.getStorage().set(KEY_REPLY, reply);
+                        return new Consult(state.caseId(), state.session(),
+                                "As the " + topic.topic() + " specialist, what should the customer expect?");
+                    }).build();
+
+            Node<Consult, Advice> consult = AgentNodes.subAgent("consult", specialist);
+
+            Node<Advice, Draft> prepareDraft = Node.builder("prepare-draft").inputType(Advice.class)
+                    .outputType(Draft.class).action(ExecutionContext.class, (advice, ctx) -> {
+                        probe.pauseIfAsked();
+                        CaseState state = ctx.getStorage().get(KEY_CASE);
+                        String reply = ctx.getStorage().get(KEY_REPLY);
+                        return new Draft(state.caseId(), state.session(), reply + " " + advice.text(), 4);
+                    }).build();
+
+            Node<Draft, Verdict> guard = AgentNodes.subAgent("guard", guardrail);
+
+            Node<Verdict, Answer> finish = Node.builder("finish").inputType(Verdict.class)
+                    .outputType(Answer.class).action(ExecutionContext.class, (verdict, ctx) -> {
+                        String topic = ctx.getStorage().get(KEY_TOPIC);
+                        return new Answer(verdict.caseId(), topic, verdict.text(),
+                                verdict.action() + ": " + verdict.note());
+                    }).build();
+
+            g.edge(g.start, intake);
+            g.edge(intake, classify);
+            g.edge(classify, answer);
+            g.edge(answer, consult);
+            g.edge(consult, prepareDraft);
+            g.edge(prepareDraft, guard);
+            g.edge(guard, finish);
+            g.edge(finish, g.end);
+        });
+        return GraphAgent.builder(graph).name(Desk.SERVING).description("Answers a support case").build();
     }
 
     /** The topic classifier, an Embabel agent: its action is served on the fleet as {@code classify}. */
@@ -153,41 +228,63 @@ public final class SpringDesk {
         String advise(@MemoryId String session, @UserMessage String question);
     }
 
-    /** The billing specialist, a LangChain4j AI service on the fleet: it takes a consultation and answers in the case. */
-    @SpaceAgent(name = "specialist", description = "A billing specialist who continues a case's conversation",
+    /**
+     * The specialist, a LangChain4j AI service on the fleet: takes a consultation from its dedicated
+     * {@value Desk#SPECIALIST} space, renews its take lease through {@link TakeLeaseListener}, and closes its
+     * {@link FleetScheduler} on context shutdown.
+     */
+    @SpaceAgent(name = "specialist", description = "A domain specialist who continues a case's conversation",
             goals = {"advise on a case"})
-    public static class Specialist {
+    public static class Specialist implements DisposableBean {
         private final FleetContext fleet;
+        private volatile FleetScheduler scheduler;
         private volatile SpecialistService service;
 
         Specialist(FleetContext fleet) {
             this.fleet = fleet;
         }
 
-        /** Built on the first consultation, on the model the group's model card names. */
+        /** Built once on the first consultation, on the model the group's authorized model card names. */
         private SpecialistService service() {
             SpecialistService built = service;
             if (built == null) {
-                String model = ModelCards.chat(fleet.group(), Duration.ofSeconds(30)).name();
-                // LangChain4j's own fleet model and session store, over this peer's spaces: no second peer
-                var chatModel = new ai.badmonkey.agentspaces.langchain4j.model.FleetChatModel(
-                        fleet.group().space(Desk.MODELS), fleet.authorizer(), fleet.peerId().value(), model,
-                        Duration.ofSeconds(60), StreamRestartPolicy.of(LangChain4jSettings.RestartMode.RESTART),
-                        FleetScheduler.virtual("specialist"), List.of());
-                var store = new SpaceSessionStore(fleet.group().space(Desk.CONVERSATIONS), Duration.ofHours(24), 0,
-                        "specialist");
-                built = AiServices.builder(SpecialistService.class).chatModel(chatModel)
-                        .chatMemoryProvider(id -> MessageWindowChatMemory.builder().id(id).maxMessages(100)
-                                .chatMemoryStore(store).build())
-                        .build();
-                service = built;
+                synchronized (this) {
+                    built = service;
+                    if (built == null) {
+                        String model = ModelCards.resolve(fleet, "chat", Duration.ofSeconds(30)).name();
+                        FleetScheduler sched = FleetScheduler.virtual("specialist");
+                        this.scheduler = sched;
+                        TakeLeaseListener lease = new TakeLeaseListener(sched, Duration.ofSeconds(30));
+                        var chatModel = new ai.badmonkey.agentspaces.langchain4j.model.FleetChatModel(
+                                fleet.requiredSpace(Desk.MODELS, "specialist.models"), fleet.authorizer(),
+                                fleet.peerId().value(), model, Duration.ofSeconds(60),
+                                StreamRestartPolicy.of(LangChain4jSettings.RestartMode.RESTART),
+                                sched, List.of(lease));
+                        var store = new SpaceSessionStore(
+                                fleet.requiredSpace(Desk.CONVERSATIONS, "specialist.conversations"),
+                                Duration.ofHours(24), 0, "specialist");
+                        built = AiServices.builder(SpecialistService.class).chatModel(chatModel)
+                                .chatMemoryProvider(id -> MessageWindowChatMemory.builder().id(id).maxMessages(100)
+                                        .chatMemoryStore(store).build())
+                                .build();
+                        service = built;
+                    }
+                }
             }
             return built;
         }
 
-        @SpaceTake(space = Desk.WORK, lease = "2m")
+        @SpaceTake(space = Desk.SPECIALIST, lease = "2m")
         public Advice consult(Consult consult) {
             return new Advice(consult.caseId(), service().advise(consult.session(), consult.question()));
+        }
+
+        @Override
+        public void destroy() {
+            FleetScheduler sched = this.scheduler;
+            if (sched != null) {
+                sched.close();
+            }
         }
     }
 
@@ -201,28 +298,35 @@ public final class SpringDesk {
             return new DeskModel();
         }
 
-        /** The model server's card for the model it serves: the only place {@code desk-model} is named. */
-        @Bean
-        ModelCards.Publisher deskModelCard(FleetContext fleet) {
-            return new ModelCards.Publisher(fleet, Desk.MODEL);
-        }
-
         /**
-         * Embabel's LLM, named by its role: a fleet chat model on the model the group's model card names. Built after
-         * the card is published, so on this peer the card is already in discovery.
+         * Embabel's LLM, named by its role: reuses the auto-configured {@code fleetChatModel} bean and resolves the
+         * group's authorized chat {@code ModelCard} lazily on each request (so it works whether the model server runs
+         * in this JVM or on a remote peer), preserving {@link FleetChatOptions}.
          */
         @Bean
-        SpringAiLlmService fleetLlm(FleetContext fleet, ModelCards.Publisher published,
-                                    ai.badmonkey.agentspaces.springai.model.StreamRestartPolicy restart,
-                                    FleetTaskScheduler scheduler, ObjectProvider<ObservationRegistry> observations) {
-            String model = ModelCards.chat(fleet.group(), Duration.ofSeconds(30)).name();
-            var chatModel = new ai.badmonkey.agentspaces.springai.model.FleetChatModel(fleet.group().space(Desk.MODELS),
-                    fleet.authorizer(), fleet.peerId().value(), model, Duration.ofSeconds(60), restart,
-                    scheduler.scheduler(), observations.getIfAvailable(() -> ObservationRegistry.NOOP));
-            // Embabel names its LLM on each request; ask for the card's model instead, keeping Embabel's settings
-            return new SpringAiLlmService(FLEET_LLM, "agentspaces", chatModel).withOptionsConverter(
-                    (options, name) -> ChatOptions.builder().model(model).temperature(options.getTemperature())
-                            .maxTokens(options.getMaxTokens()).topP(options.getTopP()).build());
+        SpringAiLlmService fleetLlm(@Qualifier("fleetChatModel") ChatModel fleetChatModel, FleetContext fleet) {
+            return new SpringAiLlmService(FLEET_LLM, "agentspaces", fleetChatModel).withOptionsConverter(
+                    (options, name) -> {
+                        String model = ModelCards.resolve(fleet, "chat", Duration.ofSeconds(30)).name();
+                        return FleetChatOptions.builder()
+                                .model(model)
+                                .temperature(options.getTemperature())
+                                .maxTokens(options.getMaxTokens())
+                                .topP(options.getTopP())
+                                .topK(options.getTopK())
+                                .frequencyPenalty(options.getFrequencyPenalty())
+                                .presencePenalty(options.getPresencePenalty())
+                                .build();
+                    });
+        }
+
+        @Bean
+        DeskProbe deskProbe() {
+            DeskProbe probe = new DeskProbe();
+            if (Boolean.getBoolean("interop.desk.hold-before-guard")) {
+                probe.holdNextBeforeGuard();
+            }
+            return probe;
         }
 
         @Bean
@@ -236,15 +340,20 @@ public final class SpringDesk {
         }
 
         @Bean
-        Agent<Ask, Answer> deskAgent(@Qualifier("fleetChatModel") ChatModel fleet, FleetSessionAdvisors sessions,
-                                     FleetAgents agents, FleetContext context) {
-            return new InteropDesk(fleet, sessions, agents, context.group());
+        Agent<Ask, Answer> deskAgent(@Qualifier("fleetChatModel") ChatModel fleetChatModel,
+                                     TakeLeaseAdvisor takeLease, FleetSessionAdvisors sessions,
+                                     FleetAgents agents, FleetContext context, DeskProbe probe) {
+            ChatClient chat = ChatClient.builder(fleetChatModel)
+                    .defaultAdvisors(takeLease)
+                    .defaultAdvisors(sessions.advisors())
+                    .build();
+            return desk(chat, agents, context, probe);
         }
     }
 
     /**
-     * The application's properties: the group and its spaces, the model server and client, session memory, the served
-     * desk, and the Embabel bridge.
+     * The application's properties: the group and its spaces, the model server (with ModelCard publication) and
+     * client, session memory, the served desk, and the Embabel bridge.
      *
      * @param port     the port to listen on
      * @param seedPort a member's port, or 0 to found the group
@@ -261,33 +370,44 @@ public final class SpringDesk {
         if (seedPort > 0) {
             p.put("agentspaces.groups[0].seeds[0]", "127.0.0.1:" + seedPort);
         }
-        List<String> spaces = List.of(Desk.DESK, Desk.WORK, Desk.MODELS, Desk.CONVERSATIONS, Desk.TOPICS, Desk.CHECKPOINTS);
+        List<String> spaces = List.of(Desk.DESK, Desk.WORK, Desk.SPECIALIST, Desk.GUARDRAIL, Desk.MODELS,
+                Desk.CONVERSATIONS, Desk.TOPICS, Desk.CHECKPOINTS);
         for (int i = 0; i < spaces.size(); i++) {
             p.put("agentspaces.groups[0].spaces[" + i + "].name", spaces.get(i));
         }
         p.put("agentspaces.springai.model-server.enabled", "true");
         p.put("agentspaces.springai.model-server.models[0]", Desk.MODEL);
-        // No default model: every caller asks for the model its model card names.
+        p.put("agentspaces.springai.model-server.publish-card", "true");
+        // No default model: every caller asks for the model the group's authorized ModelCard names.
         p.put("agentspaces.springai.model-client.enabled", "true");
         p.put("agentspaces.springai.memory.enabled", "true");
         p.put("agentspaces.springai.agent.serve[0].name", Desk.SERVING);
         p.put("agentspaces.springai.agent.serve[0].bean", "deskAgent");
+        p.put("agentspaces.springai.agent.serve[0].description", "Answers a support case");
+        p.put("agentspaces.springai.agent.serve[0].version", "1.0.0");
         p.put("agentspaces.springai.agent.serve[0].input", Ask.class.getName());
         p.put("agentspaces.springai.agent.serve[0].output", Answer.class.getName());
         p.put("agentspaces.springai.agent.serve[0].space", Desk.DESK);
-        p.put("agentspaces.springai.agent.serve[0].lease", "PT2M");
+        p.put("agentspaces.springai.agent.serve[0].lease", System.getProperty("interop.desk.lease", "PT2M"));
         // The desk writes its own turns as it makes them; SessionFeature would append them only when the run ends.
         p.put("agentspaces.springai.agent.serve[0].session", "none");
         p.put("agentspaces.embabel.action-space", Desk.WORK);
         p.put("agentspaces.embabel.remote-action-timeout-millis", "120000");
         p.put("agentspaces.embabel.deploy-poll-millis", "250");
-        p.put("embabel.models.default-llm", FLEET_LLM);
         return p;
     }
 
     /** Starts the first JVM's application. */
     public static ConfigurableApplicationContext start(int port, int seedPort) {
-        return new SpringApplicationBuilder(SpringDeskApp.class).properties(properties(port, seedPort))
+        return start(port, seedPort, Map.of());
+    }
+
+    /** Starts the first JVM's application with additional property overrides (for tests and multi-replica demos). */
+    public static ConfigurableApplicationContext start(int port, int seedPort, Map<String, Object> overrides) {
+        Map<String, Object> props = properties(port, seedPort);
+        props.putAll(overrides);
+        // Passed as a CLI arg so it takes precedence over Embabel's bundled default-llm property.
+        return new SpringApplicationBuilder(SpringDeskApp.class).properties(props)
                 .run("--embabel.models.default-llm=" + FLEET_LLM);
     }
 

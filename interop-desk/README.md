@@ -8,7 +8,7 @@ The post about it, with thanks to the frameworks' teams: [Six frameworks, one co
 
 ## Quick start
 
-You need JDK 25 and Maven 3.9, with the AgentSpaces 0.8.0-SNAPSHOT libraries in `~/.m2` (Java, Spring AI, LangChain4j,
+You need JDK 21 (or newer) and Maven 3.9, with the AgentSpaces 0.8.0-SNAPSHOT libraries in `~/.m2` (Java, Spring AI, LangChain4j,
 Micronaut, Groovy and `agentspaces-clj`). From this directory:
 
 ```
@@ -36,7 +36,7 @@ The same run is a test: `mvn -q install -DskipTests && mvn -q -pl fleet-test tes
 
 | JVM | Framework | Job | Code |
 |---|---|---|---|
-| 1, Spring Boot | Spring AI Agent | **The desk**: a served agent that takes the case and calls the other agents | [SpringDesk.java](spring-desk/src/main/java/ai/badmonkey/agentspaces/examples/interop/spring/SpringDesk.java), `InteropDesk` |
+| 1, Spring Boot | Spring AI Agent | **The desk**: a served `GraphAgent` (`intake -> classify -> answer -> consult -> prepare-draft -> guard -> finish`) that checkpoints each step and calls the other agents as `subAgent` nodes | [SpringDesk.java](spring-desk/src/main/java/ai/badmonkey/agentspaces/examples/interop/spring/SpringDesk.java), `desk(...)` |
 | 1 | Embabel | **The classifier**: an `@Action` that names the topic (billing, delivery, account) | `SpringDesk.TopicClassifier` |
 | 1 | LangChain4j | **The specialist**: an AI service whose chat memory is the fleet's session log, so it reads the desk's turns and adds its own | `SpringDesk.Specialist` |
 | 1 | Spring AI | **The model**: a scripted model served on the fleet, with a `ModelCard` the other agents look it up by; its answers carry reasoning signed by the provider | [DeskModel.java](spring-desk/src/main/java/ai/badmonkey/agentspaces/examples/interop/spring/DeskModel.java) |
@@ -66,18 +66,26 @@ session log in the `conversations` space. The JVMs find each other through the g
 
 ## The model card
 
-Only the model server's configuration names `desk-model`. On start it publishes a signed `ModelCard` for it (task
-`chat`, itself as the server) to the group's discovery, and publishes it again before the card's lease runs out
-([ModelCards.java](spring-desk/src/main/java/ai/badmonkey/agentspaces/examples/interop/spring/ModelCards.java)).
-Every caller finds the card that serves `chat` and asks for the model it names:
+Only the model server's configuration names `desk-model`. With `agentspaces.springai.model-server.publish-card=true`,
+`ModelCards.Publisher` in `agentspaces-springai-core` publishes a signed `ModelCard` for it (task `chat`, itself as the
+server) to the group's discovery and refreshes it before its lease runs out. Every caller resolves an authorized card
+(permitted `Authorizer.Operation.MODEL_SERVE` for both issuer and server) via `ModelCards.resolve(...)`:
 
 - the desk passes the card's model on its Spring AI request;
-- Embabel's LLM is named by its role (`fleet`), and its options converter asks for the card's model, since Embabel
-  otherwise names its LLM on each request;
-- the LangChain4j specialist builds its fleet chat model from the card on its first consultation.
+- Embabel's LLM is named by its role (`fleet`), reuses the auto-configured `fleetChatModel` bean, and resolves the card
+  lazily in its `FleetChatOptions` converter, since Embabel otherwise names its LLM on each request;
+- the LangChain4j specialist builds its fleet chat model from the card on its first consultation, with `TakeLeaseListener`
+  and a managed `FleetScheduler`.
 
-The fleet test checks that the card reaches the customer's peer, in another process, and that every model request
-written during the case names the card's model.
+The fleet test checks that the card reaches the customer's peer in another process, exercises billing, delivery, refusal,
+pass, custom `aspace.session` propagation, reactive `TopicCloud` publication, and cross-replica checkpoint failover.
+
+## Security note
+
+This example runs under `agentspaces.security.profile=dev-local` and binds Micronaut HTTP to `127.0.0.1` so it starts
+offline with zero key setup. Outside `dev-local`, `ServedAgents` requires a group content key
+(`agentspaces.groups[0].content-key`, SRAD `SAA-K-08`) so checkpoints and session logs are encrypted at rest and in
+flight.
 
 ## What the example found
 

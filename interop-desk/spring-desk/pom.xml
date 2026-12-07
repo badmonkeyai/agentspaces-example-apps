@@ -31,10 +31,10 @@
       <groupId>ai.badmonkey.agentspaces</groupId>
       <artifactId>agentspaces-springai-agent</artifactId>
     </dependency>
-    <!-- Session memory for served agents (without it they forget between turns). -->
+    <!-- Required by Spring AI 2.1's ChatClientAutoConfiguration alongside Embabel's starter. -->
     <dependency>
-      <groupId>org.springframework.experimental.ai</groupId>
-      <artifactId>spring-ai-agent-session</artifactId>
+      <groupId>org.springframework.ai</groupId>
+      <artifactId>spring-ai-autoconfigure-model-tool</artifactId>
     </dependency>
     <dependency>
       <groupId>com.embabel.agent</groupId>

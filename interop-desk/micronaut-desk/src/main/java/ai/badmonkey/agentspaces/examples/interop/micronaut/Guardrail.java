@@ -41,7 +41,7 @@ public class Guardrail {
         this.screen = Clojure.var("interop.guard", "screen");
     }
 
-    @SpaceTake(space = Desk.WORK, lease = "1m")
+    @SpaceTake(space = Desk.GUARDRAIL, lease = "1m")
     public Verdict screen(Draft draft) {
         return (Verdict) screen.invoke(draft, fleet.group().space(Desk.CONVERSATIONS));
     }

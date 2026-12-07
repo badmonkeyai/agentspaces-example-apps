@@ -31,8 +31,12 @@ public final class Desk {
     public static final String GROUP = "interop-desk";
     /** Where cases arrive and answers go: the desk's space. */
     public static final String DESK = "desk";
-    /** Where the frameworks call each other's agents. */
+    /** Where addressed Embabel actions run (TopicClassifier). */
     public static final String WORK = "work";
+    /** Dedicated space for the LangChain4j specialist plain take (docs/agents.md). */
+    public static final String SPECIALIST = "specialist";
+    /** Dedicated space for the Clojure guardrail plain take (docs/agents.md). */
+    public static final String GUARDRAIL = "guardrail";
     /** The fleet model service. */
     public static final String MODELS = "model-requests";
     /** The shared session log. */
@@ -71,8 +75,19 @@ public final class Desk {
     public record Advice(String caseId, String text) {
     }
 
-    /** A draft answer the Clojure guardrail screens. */
-    public record Draft(String caseId, String session, String text) {
+    /**
+     * A draft answer the Clojure guardrail screens.
+     *
+     * @param caseId        the case identifier
+     * @param session       the conversation session in {@value #CONVERSATIONS}
+     * @param text          the draft text to screen
+     * @param expectedTurns minimum turns expected in the session log before screening (0 = do not wait)
+     */
+    public record Draft(String caseId, String session, String text, int expectedTurns) {
+        /** Convenience constructor with no replication wait. */
+        public Draft(String caseId, String session, String text) {
+            this(caseId, session, text, 0);
+        }
     }
 
     /** The guardrail's verdict: the text to send, what it did ({@code pass}, {@code redact} or {@code refuse}), and why. */
