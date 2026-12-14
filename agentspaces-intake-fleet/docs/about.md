@@ -13,7 +13,7 @@ evidence as ballots, where the signed extractions themselves are the votes, and 
 provenance chain built from content addressing and signed entries.
 
 The project is a standalone Maven project (`ai.badmonkey.agentspaces.flagship:agentspaces-intake-fleet`)
-on the AgentSpaces 0.7.0 libraries `agentspaces-api`, `agentspaces-common`,
+on the AgentSpaces 0.8.0 libraries `agentspaces-api`, `agentspaces-common`,
 `agentspaces-identity`, `agentspaces-peering`, `agentspaces-space`, and
 `agentspaces-agent`, with `agentspaces-test-measure` for the measured waits of the
 tests.

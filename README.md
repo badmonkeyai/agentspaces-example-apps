@@ -4,7 +4,7 @@ Ten example projects from Bad Monkey AI: four teaching fleets, five framework sh
 
 ## Quick start: run the first teaching fleet
 
-The petclinic fleet is the place to start. You need JDK 21 and Maven; the AgentSpaces 0.7.0 libraries resolve from Maven Central, and no API key or model is involved.
+The petclinic fleet is the place to start. You need JDK 21 and Maven; the AgentSpaces 0.8.0 libraries resolve from Maven Central, and no API key or model is involved.
 
 ```
 cd agentspaces-petclinic-fleet
@@ -36,13 +36,13 @@ See [ScienceLab](ScienceLab/README.md) for console prerequisites, run order and 
 
 ## Add it to your build
 
-The original Java teaching examples build on AgentSpaces 0.7.0 from Maven Central, `groupId` `ai.badmonkey.agentspaces`. The teaching fleets need only the core libraries:
+The original Java teaching examples build on AgentSpaces 0.8.0 from Maven Central, `groupId` `ai.badmonkey.agentspaces`. The teaching fleets need only the core libraries:
 
 ```xml
 <dependency>
   <groupId>ai.badmonkey.agentspaces</groupId>
   <artifactId>agentspaces-agent</artifactId>
-  <version>0.7.0</version>
+  <version>0.8.0</version>
 </dependency>
 ```
 

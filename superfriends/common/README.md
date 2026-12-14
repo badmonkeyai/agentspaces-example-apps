@@ -11,7 +11,7 @@ cd ..                                       # the superfriends directory
 mvn -q -ntp install -DskipTests -pl wire
 cd common
 mvn -q -ntp verify            # ScriptedTest and KeysTest, no keys, no network
-mvn -q -ntp install           # puts superfriends-common 0.7.0 in ~/.m2 for the peers
+mvn -q -ntp install           # puts superfriends-common 0.8.0 in ~/.m2 for the peers
 ```
 
 The tests check that the ACME and NIMBUS fixtures load, that the three vendor personas split the vote the way the plan says (ACME buy-buy-hold, NIMBUS hold-sell-sell), that task markers drive the scripted answers, and that no vendor API key reaches a test JVM.
@@ -31,11 +31,11 @@ The module is `ai.badmonkey.agentspaces.examples:superfriends-common:0.7.0`, bui
 <dependency>
   <groupId>ai.badmonkey.agentspaces.examples</groupId>
   <artifactId>superfriends-common</artifactId>
-  <version>0.7.0</version>
+  <version>0.8.0</version>
 </dependency>
 ```
 
-It brings `superfriends-wire` and these AgentSpaces 0.7.0 modules (versions from the `agentspaces-dependencies` BOM): `agentspaces-api`, `-common`, `-identity`, `-discovery`, `-space`, `-capabilities`, `-agent`, `-connect-core` and `-content`, with Jackson 2.21.7.
+It brings `superfriends-wire` and these AgentSpaces 0.8.0 modules (versions from the `agentspaces-dependencies` BOM): `agentspaces-api`, `-common`, `-identity`, `-discovery`, `-space`, `-capabilities`, `-agent`, `-connect-core` and `-content`, with Jackson 2.21.7.
 
 ## Where to read next
 

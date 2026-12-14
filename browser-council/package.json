@@ -1,6 +1,6 @@
 {
   "name": "@agentspaces/example-browser-council",
-  "version": "0.6.0",
+  "version": "0.8.0",
   "private": true,
   "description": "The Senate Committee on Keeping It Real: the gallery page, the resident tab, the caucus pages, the Archive Worker, and the Node clerk of the AgentSpaces for JavaScript council example (JS-K-06), over the already built agentspaces-typescript workspace.",
   "license": "Apache-2.0",

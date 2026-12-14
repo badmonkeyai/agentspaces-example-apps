@@ -51,13 +51,13 @@ If a port is taken, move the fleet with `SUPERFRIENDS_PORT_BASE`, `SUPERFRIENDS_
 
 ## Add it to your build
 
-Superfriends is a set of standalone projects, not a library. Each peer builds on AgentSpaces 0.7.0 from Maven Central, and imports its versions from the AgentSpaces BOM:
+Superfriends is a set of standalone projects, not a library. Each peer builds on AgentSpaces 0.8.0 from Maven Central, and imports its versions from the AgentSpaces BOM:
 
 ```xml
 <dependency>
   <groupId>ai.badmonkey.agentspaces</groupId>
   <artifactId>agentspaces-dependencies</artifactId>
-  <version>0.7.0</version>
+  <version>0.8.0</version>
   <type>pom</type>
   <scope>import</scope>
 </dependency>

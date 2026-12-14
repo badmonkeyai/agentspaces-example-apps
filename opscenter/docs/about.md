@@ -9,7 +9,7 @@ rejected with no approval accepted. The irreversible step runs exactly once. The
 incident carries every piece of evidence, each line naming the peer that signed it.
 
 This is the Autonomous Operations Center flagship from the AgentSpaces pattern catalog,
-built as a standalone Java project on the published AgentSpaces 0.7.0 artifacts, Spring AI
+built as a standalone Java project on the published AgentSpaces 0.8.0 artifacts, Spring AI
 2.1 and, under a profile, Embabel 1.5. It runs on a laptop with no API keys.
 
 ## Where to go from here

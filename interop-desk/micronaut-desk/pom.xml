@@ -8,13 +8,13 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>ai.badmonkey.agentspaces.examples</groupId>
   <artifactId>interop-desk-micronaut</artifactId>
-  <version>0.8.0-SNAPSHOT</version>
+  <version>0.8.0</version>
   <name>Interop desk :: Micronaut (Micronaut, Groovy, Clojure)</name>
 
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <agentspaces.version>0.8.0-SNAPSHOT</agentspaces.version>
+    <agentspaces.version>0.8.0</agentspaces.version>
     <micronaut.version>5.2.1</micronaut.version>
     <groovy.version>6.0.0</groovy.version>
     <jackson.version>2.21.8</jackson.version>

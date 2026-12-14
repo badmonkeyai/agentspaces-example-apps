@@ -17,7 +17,7 @@ a collective decision with a signed record, through the `aspace:cap/vote`
 capability in QUORUM mode.
 
 The project is a standalone Maven project (`ai.badmonkey.agentspaces.flagship:agentspaces-audit-fleet`)
-on the AgentSpaces 0.7.0 libraries `agentspaces-api`, `agentspaces-common`,
+on the AgentSpaces 0.8.0 libraries `agentspaces-api`, `agentspaces-common`,
 `agentspaces-identity`, `agentspaces-peering`, `agentspaces-discovery`,
 `agentspaces-space`, `agentspaces-agent`, and `agentspaces-capabilities` (the vote
 capability), with `agentspaces-test-measure` for the measured waits of the tests.

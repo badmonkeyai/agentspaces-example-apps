@@ -2,7 +2,7 @@
 
 Written for: Java developers who run the pipeline and want to know what its tests prove.
 
-Requires JDK 21 and Maven. The AgentSpaces 0.7.0 libraries resolve from Maven
+Requires JDK 21 and Maven. The AgentSpaces 0.8.0 libraries resolve from Maven
 Central, and no model key is needed.
 
 ```

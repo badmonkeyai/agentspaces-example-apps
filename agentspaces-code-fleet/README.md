@@ -4,7 +4,7 @@ A repository's issues become task entries, coding agents bid for them by experti
 
 ## Quick start: run the coding swarm
 
-You need JDK 21 and Maven. The AgentSpaces 0.7.0 libraries resolve from Maven Central. No API key and no model are involved.
+You need JDK 21 and Maven. The AgentSpaces 0.8.0 libraries resolve from Maven Central. No API key and no model are involved.
 
 ```
 ./run-demo.sh      # the live demo (mvn -q compile exec:java): nine issues, one worker dying, all CI green
@@ -24,13 +24,13 @@ The demo kills the cheap "sweeper" coder partway through. Its closing lines name
 
 ## Add it to your build
 
-The swarm builds on these AgentSpaces 0.7.0 artifacts from Maven Central, all with `groupId` `ai.badmonkey.agentspaces`:
+The swarm builds on these AgentSpaces 0.8.0 artifacts from Maven Central, all with `groupId` `ai.badmonkey.agentspaces`:
 
 ```xml
 <dependency>
   <groupId>ai.badmonkey.agentspaces</groupId>
   <artifactId>agentspaces-agent</artifactId>
-  <version>0.7.0</version>
+  <version>0.8.0</version>
 </dependency>
 ```
 

@@ -28,7 +28,7 @@ The Java peers import the AgentSpaces BOM from Maven Central and pin `agentspace
 <dependency>
   <groupId>ai.badmonkey.agentspaces</groupId>
   <artifactId>agentspaces-dependencies</artifactId>
-  <version>0.7.0</version>
+  <version>0.8.0</version>
   <type>pom</type>
   <scope>import</scope>
 </dependency>
@@ -36,7 +36,7 @@ The Java peers import the AgentSpaces BOM from Maven Central and pin `agentspace
 <dependency>
   <groupId>ai.badmonkey.agentspaces</groupId>
   <artifactId>agentspaces-springai</artifactId>
-  <version>0.7.0</version>
+  <version>0.8.0</version>
 </dependency>
 ```
 

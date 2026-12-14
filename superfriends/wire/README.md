@@ -28,7 +28,7 @@ The module is `ai.badmonkey.agentspaces.examples:superfriends-wire:0.7.0`, built
 <dependency>
   <groupId>ai.badmonkey.agentspaces.examples</groupId>
   <artifactId>superfriends-wire</artifactId>
-  <version>0.7.0</version>
+  <version>0.8.0</version>
 </dependency>
 ```
 

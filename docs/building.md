@@ -4,7 +4,7 @@ Written for: developers who build, test, or move one of the examples into a repo
 
 Each Maven app pins its AgentSpaces and framework versions in its own `pom.xml`.
 The original teaching release uses AgentSpaces `0.7.0` from Maven Central; apps using
-`0.8.0-SNAPSHOT` need the matching libraries installed locally until that version is released.
+`0.8.0` need the matching libraries installed locally until that version is released.
 Consult each app's README for its current prerequisites. ScienceLab uses the existing
 console runtime instead of a separate Maven build; see its section below.
 
@@ -33,7 +33,7 @@ block, so a build uses the same plugins whatever Maven version runs it.
 
 ## ScienceLab notebook project
 
-ScienceLab uses the existing agentspaces-groovy-console 0.8.0-SNAPSHOT, with JDK 25 and its
+ScienceLab uses the existing agentspaces-groovy-console 0.8.0, with JDK 25 and its
 bundled Clojure, DuckDB and chart runtimes. Build that sibling repository with
 `mvn -B -ntp package -DskipTests`, then run `ScienceLab/run.sh` for the desktop tour or
 `ScienceLab/run.sh --check` for four isolated notebook workers over TCP. This example has no

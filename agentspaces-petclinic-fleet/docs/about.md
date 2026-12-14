@@ -16,7 +16,7 @@ folder's documents and the code are current (see
 [One schedule, two schedulers](one-schedule-two-schedulers.md)).
 
 The project is a standalone Maven project (`ai.badmonkey.agentspaces.flagship:agentspaces-petclinic-fleet`)
-on the AgentSpaces 0.7.0 libraries: `agentspaces-api`, `agentspaces-common`,
+on the AgentSpaces 0.8.0 libraries: `agentspaces-api`, `agentspaces-common`,
 `agentspaces-identity`, `agentspaces-peering`, `agentspaces-discovery`,
 `agentspaces-space`, `agentspaces-agent`, and `agentspaces-capabilities` for the booking
 log, with `agentspaces-test-measure` for the measured waits of the tests.

@@ -579,9 +579,9 @@ function decode(data, view, offset, depth) {
       const n = length(data, arg, offset);
       const items = [];
       for (let i = 0; i < n; i++) {
-        const [item, next] = decode(data, view, offset, depth + 1);
+        const [item, next2] = decode(data, view, offset, depth + 1);
         items.push(item);
-        offset = next;
+        offset = next2;
       }
       return [items, offset];
     }
@@ -637,11 +637,11 @@ function tagged(data, view, start, tag, offset, depth) {
   const [exponent, afterExponent] = decode(data, view, offset, depth + 1);
   const mantissaHead = data[afterExponent];
   let mantissa;
-  let next;
+  let next2;
   if (mantissaHead === 194 || mantissaHead === 195) {
-    [mantissa, next] = bignum(data, view, afterExponent, mantissaHead === 195, afterExponent + 1);
+    [mantissa, next2] = bignum(data, view, afterExponent, mantissaHead === 195, afterExponent + 1);
   } else if (mantissaHead !== void 0 && mantissaHead >> 5 <= 1) {
-    [mantissa, next] = decode(data, view, afterExponent, depth + 1);
+    [mantissa, next2] = decode(data, view, afterExponent, depth + 1);
   } else {
     throw new RangeError(`the mantissa of CBOR tag 4 at offset ${start} is neither an integer nor a bignum`);
   }
@@ -653,7 +653,7 @@ function tagged(data, view, start, tag, offset, depth) {
   if (m === 0n ? e !== 0 : m % 10n === 0n) {
     throw new RangeError(`the decimal at offset ${start} is not normalized`);
   }
-  return [new CborDecimal(e, m), next];
+  return [new CborDecimal(e, m), next2];
 }
 function bignum(data, view, start, negative, offset) {
   const initial = data[offset];
@@ -2286,7 +2286,7 @@ var ScalarMultiplier = class {
   // incompatible `transform(...)` layouts and expect a separate cache entry.
   getWnafPrecomputes(W, point, bits, transform) {
     let entries = this.wnafPrecomputes.get(point);
-    let comp = entries?.find((entry) => entry.W === W && entry.bits === bits);
+    let comp = entries?.find((entry2) => entry2.W === W && entry2.bits === bits);
     if (!comp) {
       comp = this.buildWnafTable(point, W, bits);
       if (typeof transform === "function")
@@ -6801,6 +6801,2376 @@ function sha2562(bytes) {
   return cryptoPort().sha256(bytes);
 }
 
+// ../../agentspaces-typescript/build/src/warrants.js
+var SPACE = "warrants";
+var ROLES_HINT = "aspace:roles";
+var AUTHZ_HINT = "wire.authz";
+var AUTHZ_HINT_VALUE = "1";
+var SIGNING_LABEL = "aspace-warrants-v1";
+var BOOK_TYPE = "ai.badmonkey.agentspaces.api.warrants.RoleBook#v1";
+var GRANT_TYPE = "ai.badmonkey.agentspaces.api.warrants.RoleGrant#v1";
+var CREDENTIAL_TYPE = "ai.badmonkey.agentspaces.space.replicated.SpaceCredential#v1";
+var MAX_DRIFT_MILLIS2 = 10 * 60 * 1e3;
+var DEFAULT_GRANT_LIFETIME_MILLIS = 7 * 24 * 3600 * 1e3;
+var MAX_GRANT_LIFETIME_MILLIS = 30 * 24 * 3600 * 1e3;
+var BOOK_LEASE_MILLIS = 365 * 24 * 3600 * 1e3;
+var RENEW_EVERY_MILLIS = 24 * 3600 * 1e3;
+var MAX_CHAIN = 4;
+var MAX_HINT_GRANTS = 4;
+var MAX_HINT_BYTES = 2048;
+var PEER_PREFIX = "peer:";
+var AGENT_PREFIX = "agent:";
+var DELEGATION_PREFIX = "delegation:";
+var PEER_ASKS = "*";
+var NANOS_PER_MILLI = 1000000n;
+var MAX_DRIFT_NANOS = BigInt(MAX_DRIFT_MILLIS2) * NANOS_PER_MILLI;
+var MAX_GRANT_LIFETIME_NANOS = BigInt(MAX_GRANT_LIFETIME_MILLIS) * NANOS_PER_MILLI;
+var BUILT_IN_ROLES = ["officer", "steward", "member", "observer"];
+var OFFICER = "officer";
+var STEWARD = "steward";
+var MEMBER = "member";
+var OBSERVER = "observer";
+var CUSTOM_ROLE_NAME = /^[a-z][a-z0-9._-]{0,63}$/;
+function validRoleName(name) {
+  return typeof name === "string" && CUSTOM_ROLE_NAME.test(name);
+}
+function isBuiltInRole(name) {
+  return BUILT_IN_ROLES.includes(name);
+}
+var POSTURES = ["open", "guarded", "closed"];
+function isPosture(name) {
+  return typeof name === "string" && POSTURES.includes(name);
+}
+function memberMay(posture, verb, whose) {
+  if (posture === "closed") {
+    return false;
+  }
+  switch (verb) {
+    case READ:
+      return true;
+    case WRITE:
+      return whose === OWN;
+    case TAKE:
+      return posture === "open" || whose === OWN;
+    default:
+      return false;
+  }
+}
+var READ = "read";
+var WRITE = "write";
+var TAKE = "take";
+var OP = "op";
+var OWN = "own";
+var ANY = "any";
+var STAMP = "stamp";
+var EVERY_SPACE = "*";
+var MAX_SPACE = 128;
+var MAX_KIND = 256;
+var MAX_TAG = 64;
+var MAX_STAMP = 16;
+var MAX_SCOPE = 256;
+var MAX_TEXT = 1024;
+var OPERATIONS = [
+  "RAFT_VOTER",
+  "RAFT_CLIENT",
+  "DIRECTIVE_ISSUER",
+  "CONNECTOR_SERVE",
+  "KEY_HOLDER",
+  "SPACE_WRITE",
+  "SPACE_TAKE",
+  "VOTE",
+  "MODEL_SERVE",
+  "KEY_ROTATE",
+  "CONNECTOR_INVOKE",
+  "CONTENT_FETCH",
+  "SPACE_READ"
+];
+var JAVA_WHITESPACE2 = /[\t\n\v\f\r\x1c-\x20\u1680\u2000-\u2006\u2008-\u200a\u2028\u2029\u205f\u3000]/;
+function validSpace(space) {
+  return typeof space === "string" && space.length > 0 && space.length <= MAX_SPACE && !JAVA_WHITESPACE2.test(space) && !/[/,*]/.test(space);
+}
+function validKind(kind) {
+  return typeof kind === "string" && kind.length > 0 && kind.length <= MAX_KIND && !JAVA_WHITESPACE2.test(kind) && !kind.includes(",");
+}
+function validTag(tag) {
+  return typeof tag === "string" && tag.length > 0 && tag.length <= MAX_TAG && !JAVA_WHITESPACE2.test(tag) && !tag.includes(",");
+}
+function validScope(scope) {
+  return typeof scope === "string" && scope.length > 0 && scope.length <= MAX_SCOPE && !JAVA_WHITESPACE2.test(scope);
+}
+function keyOrder(a, b) {
+  const x = utf8(a), y = utf8(b);
+  return x.length - y.length || compare(x, y);
+}
+function bytewise(a, b) {
+  return compare(utf8(a), utf8(b));
+}
+function canonicalAndDistinct(items) {
+  for (let i = 1; i < items.length; i++) {
+    if (keyOrder(items[i - 1], items[i]) >= 0) {
+      return false;
+    }
+  }
+  return true;
+}
+function tagsProblem(tags, field) {
+  if (tags.length === 0) {
+    return `${field} is absent rather than empty`;
+  }
+  if (tags.length > MAX_STAMP) {
+    return `${field} holds at most ${MAX_STAMP} tags`;
+  }
+  for (const tag of tags) {
+    if (!validTag(tag)) {
+      return `${field} holds tag keys of 1 to ${MAX_TAG} characters with no white space or ',': ${tag}`;
+    }
+  }
+  return null;
+}
+var PermissionSyntaxError = class extends Error {
+  text;
+  position;
+  expected;
+  constructor(text, position, expected) {
+    super(`permission '${text}' at ${position}: expected ${expected}`);
+    this.text = text;
+    this.position = position;
+    this.expected = expected;
+    this.name = "PermissionSyntaxError";
+  }
+};
+var Permission = class _Permission {
+  verb;
+  space;
+  kind;
+  whose;
+  stamp;
+  op;
+  scope;
+  constructor(verb, space, kind, whose, stamp, op, scope) {
+    this.verb = verb;
+    this.space = space;
+    this.kind = kind;
+    this.whose = whose;
+    this.stamp = stamp;
+    this.op = op;
+    this.scope = scope;
+  }
+  /** A data permission; the stamp is put in canonical order. Throws RangeError for what Java's constructor refuses. */
+  static of(verb, space, kind, whose, stamp = null) {
+    const sorted = stamp === null ? null : [...stamp].sort(keyOrder);
+    const p = new _Permission(verb, space, kind, whose, sorted, null, null);
+    const problem = permissionProblem(p);
+    if (problem !== null) {
+      throw new RangeError(problem);
+    }
+    return p;
+  }
+  /** An operation permission. */
+  static operation(op, scope = null) {
+    const p = new _Permission(OP, null, null, null, null, op, scope);
+    const problem = permissionProblem(p);
+    if (problem !== null) {
+      throw new RangeError(problem);
+    }
+    return p;
+  }
+  /** Whether this is an `op` permission. */
+  get isOperation() {
+    return this.verb === OP;
+  }
+  /** The canonical text: the grammar's form with `own` or `any` always named. */
+  text() {
+    if (this.isOperation) {
+      return this.scope === null ? `${OP} ${this.op}` : `${OP} ${this.op} ${this.scope}`;
+    }
+    let out = `${this.verb} ${this.space}`;
+    if (this.kind !== null) {
+      out += `/${this.kind}`;
+    }
+    out += ` ${this.whose}`;
+    if (this.stamp !== null) {
+      out += ` ${STAMP} ${this.stamp.join(",")}`;
+    }
+    return out;
+  }
+  toString() {
+    return this.text();
+  }
+  /** The canonical CBOR form, in wire order, absent fields omitted. */
+  toDict() {
+    const out = { v: 1, verb: this.verb };
+    if (this.space !== null)
+      out["space"] = this.space;
+    if (this.kind !== null)
+      out["kind"] = this.kind;
+    if (this.whose !== null)
+      out["whose"] = this.whose;
+    if (this.stamp !== null)
+      out["stamp"] = [...this.stamp];
+    if (this.op !== null)
+      out["op"] = this.op;
+    if (this.scope !== null)
+      out["scope"] = this.scope;
+    return out;
+  }
+  /** The permission a conformed {@link PERMISSION} map holds. */
+  static fromDict(d) {
+    const str2 = (key) => d[key] === void 0 || d[key] === null ? null : String(d[key]);
+    const stamp = Array.isArray(d["stamp"]) ? d["stamp"].map(String) : null;
+    return new _Permission(String(d["verb"]), str2("space"), str2("kind"), str2("whose"), stamp, str2("op"), str2("scope"));
+  }
+  equals(other) {
+    return this.text() === other.text();
+  }
+  /**
+   * Reads a permission text: tokens separated by spaces or tabs; `read` and `take` default to `any`, `write` to `own`.
+   * Throws {@link PermissionSyntaxError} at the position of the first token the grammar refuses.
+   */
+  static parse(text) {
+    if (text.length > MAX_TEXT) {
+      throw new PermissionSyntaxError(text, MAX_TEXT, `at most ${MAX_TEXT} characters`);
+    }
+    const tokens = tokensOf(text);
+    let at = 0;
+    if (tokens.length === 0) {
+      throw new PermissionSyntaxError(text, text.length, "read, write, take or op");
+    }
+    const verb = tokens[at++];
+    if (verb.value === OP) {
+      const name = next(tokens, at++, text, "an operation name");
+      if (!OPERATIONS.includes(name.value)) {
+        throw new PermissionSyntaxError(text, name.position, "an operation name");
+      }
+      let scope = null;
+      if (at < tokens.length) {
+        const s = tokens[at++];
+        if (!validScope(s.value)) {
+          throw new PermissionSyntaxError(text, s.position, `a scope of 1 to ${MAX_SCOPE} characters`);
+        }
+        scope = s.value;
+      }
+      if (at < tokens.length) {
+        throw new PermissionSyntaxError(text, tokens[at].position, "the end of the permission");
+      }
+      return _Permission.operation(name.value, scope);
+    }
+    if (verb.value !== READ && verb.value !== WRITE && verb.value !== TAKE) {
+      throw new PermissionSyntaxError(text, verb.position, "read, write, take or op");
+    }
+    const target = next(tokens, at++, text, "a space name or *");
+    const slash = target.value.indexOf("/");
+    const space = slash < 0 ? target.value : target.value.substring(0, slash);
+    if (space !== EVERY_SPACE && !validSpace(space)) {
+      throw new PermissionSyntaxError(text, target.position, "a space name or *");
+    }
+    let kind = null;
+    if (slash >= 0) {
+      kind = target.value.substring(slash + 1);
+      if (!validKind(kind)) {
+        throw new PermissionSyntaxError(text, target.position + slash + 1, `a kind of 1 to ${MAX_KIND} characters`);
+      }
+    }
+    let whose = verb.value === WRITE ? OWN : ANY;
+    if (at < tokens.length && (tokens[at].value === OWN || tokens[at].value === ANY)) {
+      const w = tokens[at++];
+      if (verb.value === WRITE && w.value === ANY) {
+        throw new PermissionSyntaxError(text, w.position, "own (a write is always own)");
+      }
+      whose = w.value;
+    }
+    let stamp = null;
+    if (at < tokens.length && tokens[at].value === STAMP) {
+      const keyword = tokens[at++];
+      if (verb.value !== WRITE) {
+        throw new PermissionSyntaxError(text, keyword.position, "the end of the permission (only a write stamps)");
+      }
+      const tags = next(tokens, at++, text, "one or more tag keys separated by ','");
+      stamp = [];
+      const seen = /* @__PURE__ */ new Set();
+      let offset = 0;
+      for (const tag of tags.value.split(",")) {
+        const fresh = !seen.has(tag);
+        seen.add(tag);
+        if (!validTag(tag) || !fresh || seen.size > MAX_STAMP) {
+          throw new PermissionSyntaxError(text, tags.position + offset, `a distinct tag key of 1 to ${MAX_TAG} characters (at most ${MAX_STAMP})`);
+        }
+        stamp.push(tag);
+        offset += tag.length + 1;
+      }
+    }
+    if (at < tokens.length) {
+      const extra = tokens[at];
+      const expected = stamp !== null ? "the end of the permission" : verb.value === WRITE ? "own, stamp or the end of the permission" : "own, any or the end of the permission";
+      throw new PermissionSyntaxError(text, extra.position, expected);
+    }
+    return _Permission.of(verb.value, space, kind, whose, stamp);
+  }
+};
+function tokensOf(text) {
+  const out = [];
+  let i = 0;
+  while (i < text.length) {
+    const c = text[i];
+    if (c === " " || c === "	") {
+      i++;
+      continue;
+    }
+    const start = i;
+    while (i < text.length && text[i] !== " " && text[i] !== "	") {
+      i++;
+    }
+    out.push({ value: text.substring(start, i), position: start });
+  }
+  return out;
+}
+function next(tokens, at, text, expected) {
+  if (at >= tokens.length) {
+    throw new PermissionSyntaxError(text, text.length, expected);
+  }
+  return tokens[at];
+}
+function permissionProblem(p) {
+  switch (p.verb) {
+    case READ:
+    case WRITE:
+    case TAKE: {
+      if (p.op !== null || p.scope !== null)
+        return `a ${p.verb} permission names no op and no scope`;
+      if (!(validSpace(p.space) || p.space === EVERY_SPACE)) {
+        return `permission.space is * or 1 to ${MAX_SPACE} characters with no white space, '/' or ',': ${p.space}`;
+      }
+      if (p.kind !== null && !validKind(p.kind))
+        return `permission.kind is 1 to ${MAX_KIND} characters: ${p.kind}`;
+      if (p.whose !== OWN && p.whose !== ANY)
+        return `permission.whose is own or any: ${p.whose}`;
+      if (p.verb === WRITE && p.whose !== OWN)
+        return "a write is always own";
+      if (p.stamp !== null) {
+        if (p.verb !== WRITE)
+          return "only a write stamps attested tags";
+        const problem = tagsProblem(p.stamp, "permission.stamp");
+        if (problem !== null)
+          return problem;
+        if (!canonicalAndDistinct(p.stamp))
+          return "permission.stamp is distinct and in canonical order";
+      }
+      return null;
+    }
+    case OP:
+      if (p.space !== null || p.kind !== null || p.whose !== null || p.stamp !== null) {
+        return "an op permission names no space, kind, whose or stamp";
+      }
+      if (p.op === null || !OPERATIONS.includes(p.op))
+        return `permission.op is an operation: ${p.op}`;
+      if (p.scope !== null && !validScope(p.scope))
+        return `permission.scope is 1 to ${MAX_SCOPE} characters: ${p.scope}`;
+      return null;
+    default:
+      return `permission.verb is read, write, take or op: ${p.verb}`;
+  }
+}
+var PEER_ID = /^z[1-9A-HJ-NP-Za-km-z]{20,64}$/;
+var LOCAL_NAME = /^[^ \t\n\x0b\f\r/:]{1,128}$/;
+var SHA256_HEX = /^[0-9a-f]{64}$/;
+function peerSubject(peer) {
+  return PEER_PREFIX + peer;
+}
+function agentSubject(agent) {
+  return AGENT_PREFIX + agent;
+}
+function delegationSubject(hash) {
+  if (hash.length !== 32) {
+    throw new RangeError("a delegation hash is 32 bytes");
+  }
+  return DELEGATION_PREFIX + toHex(hash);
+}
+function isPeerSubject(subject) {
+  return typeof subject === "string" && subject.startsWith(PEER_PREFIX) && PEER_ID.test(subject.substring(PEER_PREFIX.length));
+}
+function isAgentSubject(subject) {
+  if (typeof subject !== "string" || !subject.startsWith(AGENT_PREFIX)) {
+    return false;
+  }
+  const agent = subject.substring(AGENT_PREFIX.length);
+  const slash = agent.indexOf("/");
+  return slash > 0 && PEER_ID.test(agent.substring(0, slash)) && LOCAL_NAME.test(agent.substring(slash + 1));
+}
+function isDelegationSubject(subject) {
+  return typeof subject === "string" && subject.startsWith(DELEGATION_PREFIX) && SHA256_HEX.test(subject.substring(DELEGATION_PREFIX.length));
+}
+function isSubject(subject) {
+  return isPeerSubject(subject) || isAgentSubject(subject) || isDelegationSubject(subject);
+}
+function namesSigner(subject, peer) {
+  return subject === peerSubject(peer) || subject.startsWith(`${AGENT_PREFIX}${peer}/`);
+}
+function peerOf(agent) {
+  const slash = agent.indexOf("/");
+  return slash < 0 ? agent : agent.substring(0, slash);
+}
+function localOf(agent) {
+  const slash = agent.indexOf("/");
+  return slash < 0 ? "" : agent.substring(slash + 1);
+}
+var STRING = "String";
+var STRINGS = { listOf: "String" };
+function checkPermission(value) {
+  if (value["v"] !== 1) {
+    return false;
+  }
+  return permissionProblem(Permission.fromDict(value)) === null;
+}
+var PERMISSION = {
+  record: "Permission",
+  fields: [
+    ["v", "int"],
+    ["verb", STRING, "nonNull"],
+    ["space", STRING, "omitNull"],
+    ["kind", STRING, "omitNull"],
+    ["whose", STRING, "omitNull"],
+    ["stamp", STRINGS, "omitNull"],
+    ["op", STRING, "omitNull"],
+    ["scope", STRING, "omitNull"]
+  ],
+  check: checkPermission
+};
+var MAX_OFFICERS = 4;
+var MAX_ROLES = 32;
+var MAX_PERMISSIONS = 64;
+var MAX_SPACES = 128;
+var MAX_SAY = 200;
+var MAX_DELEGATION_KEYS = 8;
+var MAX_BOOK_BYTES = 32 * 1024;
+var MAX_GRANT_ROLES = 8;
+var KEY_HEX = /^[0-9a-f]{64}$/;
+var CUSTOM_ROLE = {
+  record: "RoleBook.CustomRole",
+  fields: [["say", STRING, "nonNull"], ["grants", { listOf: PERMISSION }, "nonNull"]],
+  check: (value) => {
+    const say = value["say"];
+    const grants = value["grants"].map(Permission.fromDict);
+    if (say.length > MAX_SAY || grants.length > MAX_PERMISSIONS) {
+      return false;
+    }
+    const seen = /* @__PURE__ */ new Set();
+    for (const p of grants) {
+      if (seen.has(p.text()) || p.space === SPACE) {
+        return false;
+      }
+      seen.add(p.text());
+    }
+    return true;
+  }
+};
+var SPACE_RULE = {
+  record: "RoleBook.SpaceRule",
+  fields: [["posture", STRING, "nonNull"], ["attested", STRINGS, "omitNull"]],
+  check: (value) => {
+    if (!isPosture(value["posture"])) {
+      return false;
+    }
+    const attested = value["attested"];
+    return attested === void 0 || tagsProblem(attested, "space.attested") === null && canonicalAndDistinct(attested);
+  }
+};
+function keyChecks(value) {
+  const key = value["issuerKey"];
+  const sig = value["sig"];
+  return key.length === 32 && deriveId(key) === value["issuer"] && (sig === void 0 || sig instanceof Uint8Array && sig.length === 64);
+}
+function bigOf(value) {
+  return typeof value === "bigint" ? value : BigInt(value);
+}
+function checkBook(value) {
+  if (value["v"] !== 1 || bigOf(value["version"]) < 1n || !isPosture(value["default"])) {
+    return false;
+  }
+  const officers = value["officers"];
+  if (officers.length > MAX_OFFICERS || !canonicalAndDistinct(officers) || !officers.every((o) => isPeerSubject(o) || isAgentSubject(o))) {
+    return false;
+  }
+  const roles = value["roles"];
+  const roleNames = Object.keys(roles);
+  if (roleNames.length > MAX_ROLES || roleNames.some((name) => !validRoleName(name) || isBuiltInRole(name))) {
+    return false;
+  }
+  const spaces = value["spaces"];
+  const spaceNames = Object.keys(spaces);
+  if (spaceNames.length > MAX_SPACES || spaceNames.some((name) => !validSpace(name) || name === SPACE)) {
+    return false;
+  }
+  const keys = value["delegationKeys"];
+  if (keys !== void 0 && (keys.length === 0 || keys.length > MAX_DELEGATION_KEYS || !canonicalAndDistinct(keys) || !keys.every((k) => KEY_HEX.test(k)))) {
+    return false;
+  }
+  return keyChecks(value);
+}
+var ROLE_BOOK = {
+  record: "RoleBook",
+  fields: [
+    ["v", "int"],
+    ["group", "id", "nonNull"],
+    ["version", "long"],
+    ["issuedAt", "stamp", "nonNull"],
+    ["default", STRING, "nonNull"],
+    ["officers", STRINGS, "nonNull"],
+    ["roles", { mapOf: CUSTOM_ROLE }, "nonNull"],
+    ["spaces", { mapOf: SPACE_RULE }, "nonNull"],
+    ["delegationKeys", STRINGS, "omitNull"],
+    ["issuer", "id", "nonNull"],
+    ["issuerKey", "bytes", "nonNull"],
+    ["sig", "bytes", "omitNull"]
+  ],
+  check: checkBook
+};
+function instantNanos(text) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?Z$/.exec(text);
+  if (match === null) {
+    throw new RangeError(`not an instant: ${text}`);
+  }
+  const [, y, mo, d, h, mi, s, fraction] = match;
+  const date = /* @__PURE__ */ new Date(0);
+  date.setUTCFullYear(Number(y), Number(mo) - 1, Number(d));
+  date.setUTCHours(Number(h), Number(mi), Number(s), 0);
+  return BigInt(date.getTime()) * NANOS_PER_MILLI + BigInt((fraction ?? "").padEnd(9, "0") || "0");
+}
+function checkGrant(value) {
+  if (value["v"] !== 1 || !isSubject(value["subject"])) {
+    return false;
+  }
+  const roles = value["roles"];
+  if (roles.length > MAX_GRANT_ROLES || !canonicalAndDistinct(roles) || !roles.every(validRoleName)) {
+    return false;
+  }
+  if (roles.includes(OFFICER) && isDelegationSubject(value["subject"])) {
+    return false;
+  }
+  if (bigOf(value["book"]) < 0n || bigOf(value["version"]) < 1n) {
+    return false;
+  }
+  const notBefore = instantNanos(value["notBefore"]);
+  const notAfter = instantNanos(value["notAfter"]);
+  if (notAfter <= notBefore || notAfter > notBefore + MAX_GRANT_LIFETIME_NANOS) {
+    return false;
+  }
+  return keyChecks(value);
+}
+var ROLE_GRANT = {
+  record: "RoleGrant",
+  fields: [
+    ["v", "int"],
+    ["group", "id", "nonNull"],
+    ["subject", STRING, "nonNull"],
+    ["roles", STRINGS, "nonNull"],
+    ["book", "long"],
+    ["version", "long"],
+    ["issuedAt", "stamp", "nonNull"],
+    ["notBefore", "Instant", "nonNull"],
+    ["notAfter", "Instant", "nonNull"],
+    ["issuer", "id", "nonNull"],
+    ["issuerKey", "bytes", "nonNull"],
+    ["sig", "bytes", "omitNull"]
+  ],
+  check: checkGrant
+};
+var RoleBook = class {
+  dict;
+  bytes;
+  group;
+  version;
+  issuedAt;
+  defaultPosture;
+  officers;
+  roles;
+  spaces;
+  delegationKeys;
+  issuer;
+  issuerKey;
+  sig;
+  constructor(dict, bytes) {
+    this.dict = dict;
+    this.bytes = bytes;
+    this.group = dict["group"];
+    this.version = bigOf(dict["version"]);
+    this.issuedAt = dict["issuedAt"];
+    this.defaultPosture = dict["default"];
+    this.officers = dict["officers"];
+    const roles = /* @__PURE__ */ new Map();
+    for (const [name, role] of Object.entries(dict["roles"])) {
+      const r = role;
+      roles.set(name, { say: r["say"], grants: r["grants"].map(Permission.fromDict) });
+    }
+    this.roles = roles;
+    const spaces = /* @__PURE__ */ new Map();
+    for (const [name, rule] of Object.entries(dict["spaces"])) {
+      const r = rule;
+      spaces.set(name, { posture: r["posture"], attested: r["attested"] ?? null });
+    }
+    this.spaces = spaces;
+    this.delegationKeys = dict["delegationKeys"] ?? null;
+    this.issuer = dict["issuer"];
+    this.issuerKey = dict["issuerKey"];
+    this.sig = dict["sig"] ?? null;
+  }
+  /** The posture of a space under this book: its own, else the book's default. */
+  postureOf(space) {
+    return this.spaces.get(space)?.posture ?? this.defaultPosture;
+  }
+  /** The attested tags of a space under this book; empty when it lists none. */
+  attestedOf(space) {
+    return this.spaces.get(space)?.attested ?? [];
+  }
+  /** Whether the book trusts a key to sign delegations (D25): the raw key as lower-case hex. */
+  trustsDelegationKey(keyHex) {
+    return this.delegationKeys !== null && keyHex !== null && this.delegationKeys.includes(keyHex);
+  }
+  /** Whether the book lists the subject among its officers. */
+  lists(subject) {
+    return this.officers.includes(subject);
+  }
+  /** Whether the book carries a signature that verifies under its issuer key. */
+  verifies() {
+    return verifiesRecord(this.dict);
+  }
+  /** The identity of this book among others: its encoding. */
+  key() {
+    return toHex(this.bytes);
+  }
+};
+var RoleGrant = class {
+  dict;
+  bytes;
+  group;
+  subject;
+  roles;
+  book;
+  version;
+  issuedAt;
+  notBefore;
+  notAfter;
+  notBeforeNanos;
+  notAfterNanos;
+  issuer;
+  issuerKey;
+  sig;
+  constructor(dict, bytes) {
+    this.dict = dict;
+    this.bytes = bytes;
+    this.group = dict["group"];
+    this.subject = dict["subject"];
+    this.roles = dict["roles"];
+    this.book = bigOf(dict["book"]);
+    this.version = bigOf(dict["version"]);
+    this.issuedAt = dict["issuedAt"];
+    this.notBefore = dict["notBefore"];
+    this.notAfter = dict["notAfter"];
+    this.notBeforeNanos = instantNanos(this.notBefore);
+    this.notAfterNanos = instantNanos(this.notAfter);
+    this.issuer = dict["issuer"];
+    this.issuerKey = dict["issuerKey"];
+    this.sig = dict["sig"] ?? null;
+  }
+  /** Whether this grant revokes: it names no role. */
+  get revokes() {
+    return this.roles.length === 0;
+  }
+  names(role) {
+    return this.roles.includes(role);
+  }
+  /**
+   * Whether the grant counts at an instant of the judge's clock: from `notBefore` less MAX_DRIFT until `notAfter`
+   * exactly, with no allowance after it (it fails closed).
+   */
+  liveAt(nowMillis) {
+    const now = BigInt(Math.trunc(nowMillis)) * NANOS_PER_MILLI;
+    return !(now < this.notBeforeNanos - MAX_DRIFT_NANOS) && now < this.notAfterNanos;
+  }
+  /** Whether `nowMillis` is at or past `notAfter`. */
+  expiredAt(nowMillis) {
+    return BigInt(Math.trunc(nowMillis)) * NANOS_PER_MILLI >= this.notAfterNanos;
+  }
+  verifies() {
+    return verifiesRecord(this.dict);
+  }
+  key() {
+    return toHex(this.bytes);
+  }
+};
+function signingBytes(dict) {
+  const unsigned = {};
+  for (const [key, value] of Object.entries(dict)) {
+    if (key !== "sig") {
+      unsigned[key] = value;
+    }
+  }
+  const label = utf8(SIGNING_LABEL);
+  const body = dumps(unsigned);
+  const out = new Uint8Array(label.length + body.length);
+  out.set(label, 0);
+  out.set(body, label.length);
+  return out;
+}
+function verifiesRecord(dict) {
+  const sig = dict["sig"];
+  return sig instanceof Uint8Array && Identity.verify(dict["issuerKey"], signingBytes(dict), sig);
+}
+function readBook(bytes) {
+  if (bytes.length > MAX_BOOK_BYTES) {
+    throw new UndecodableError(`a role book encodes to at most ${MAX_BOOK_BYTES} bytes: ${bytes.length}`);
+  }
+  return new RoleBook(decodeRecord(bytes, ROLE_BOOK), bytes);
+}
+function readGrant(bytes) {
+  return new RoleGrant(decodeRecord(bytes, ROLE_GRANT), bytes);
+}
+function compareBooks(a, b) {
+  return compareNewest(a.version, a.issuedAt, a.issuer, a.sig, b.version, b.issuedAt, b.issuer, b.sig);
+}
+function compareGrants(a, b) {
+  return compareNewest(a.version, a.issuedAt, a.issuer, a.sig, b.version, b.issuedAt, b.issuer, b.sig);
+}
+function compareNewest(va, ia, pa, sa, vb, ib, pb, sb) {
+  if (va !== vb) {
+    return va < vb ? -1 : 1;
+  }
+  return compareHlc(ia, ib) || bytewise(pa, pb) || compare(sa ?? new Uint8Array(0), sb ?? new Uint8Array(0));
+}
+function signBook(fields, signer) {
+  const roles = {};
+  for (const [name, role] of Object.entries(fields.roles ?? {})) {
+    roles[name] = {
+      say: role.say ?? "",
+      grants: role.grants.map((p) => (typeof p === "string" ? Permission.parse(p) : p).toDict())
+    };
+  }
+  const spaces = {};
+  for (const [name, rule] of Object.entries(fields.spaces ?? {})) {
+    const out = { posture: rule.posture };
+    if (rule.attested !== void 0 && rule.attested.length > 0) {
+      out["attested"] = [...rule.attested].sort(keyOrder);
+    }
+    spaces[name] = out;
+  }
+  const dict = {
+    v: 1,
+    group: fields.group,
+    version: fields.version,
+    issuedAt: fields.issuedAt,
+    default: fields.defaultPosture,
+    officers: [...fields.officers ?? []].sort(keyOrder),
+    roles: canonicalMap(roles),
+    spaces: canonicalMap(spaces)
+  };
+  if (fields.delegationKeys !== void 0 && fields.delegationKeys !== null && fields.delegationKeys.length > 0) {
+    dict["delegationKeys"] = [...fields.delegationKeys].sort(keyOrder);
+  }
+  dict["issuer"] = signer.peerId;
+  dict["issuerKey"] = signer.publicRaw;
+  dict["sig"] = signer.sign(signingBytes(dict));
+  return readBook(dumps(dict));
+}
+function signGrant(fields, signer) {
+  const dict = {
+    v: 1,
+    group: fields.group,
+    subject: fields.subject,
+    roles: [...fields.roles].sort(keyOrder),
+    book: fields.book,
+    version: fields.version,
+    issuedAt: fields.issuedAt,
+    notBefore: fields.notBefore,
+    notAfter: fields.notAfter,
+    issuer: signer.peerId,
+    issuerKey: signer.publicRaw
+  };
+  dict["sig"] = signer.sign(signingBytes(dict));
+  return readGrant(dumps(dict));
+}
+function grantRefusal(grant, signer) {
+  switch (signer) {
+    case "none":
+      return "standing: the signer has no standing";
+    case "founder":
+    case "officer":
+      return null;
+    case "steward":
+      if (grant.names(OFFICER))
+        return "officer: only the founder or an officer grants officer";
+      if (namesSigner(grant.subject, grant.issuer))
+        return "self: a steward never grants to itself";
+      return null;
+  }
+}
+var RANK = { founder: 3, officer: 2, steward: 1, none: 0 };
+function mayGrant(signer, role) {
+  if (signer === "founder" || signer === "officer")
+    return true;
+  return signer === "steward" && role !== OFFICER;
+}
+function replaceRefusal(olderSigner, olderRoles, newerSigner, newerRoles) {
+  if (RANK[newerSigner] < RANK[olderSigner]) {
+    return `outranked: a grant a ${olderSigner} signed is replaced only by a signer that stands as high`;
+  }
+  for (const role of [...olderRoles, ...newerRoles]) {
+    if (!mayGrant(newerSigner, role))
+      return `outranked: a ${newerSigner} may not grant ${role}, which the grants name`;
+  }
+  return null;
+}
+function bookRefusal(book, signer, superseded) {
+  return bookRefusalWith(book, signer, superseded === null ? null : superseded.officers, superseded === null ? [] : superseded.delegationKeys ?? []);
+}
+function bookRefusalWith(book, signer, supersededOfficers, supersededKeys = book.delegationKeys ?? []) {
+  switch (signer) {
+    case "none":
+      return "standing: the signer has no standing";
+    case "founder":
+    case "officer":
+      return null;
+    case "steward": {
+      for (const role of book.roles.values()) {
+        for (const p of role.grants) {
+          if (sensitive(p, book)) {
+            return `sensitive: a steward signs no book with the sensitive permission ${p.text()}`;
+          }
+        }
+      }
+      const before = [...supersededOfficers ?? []].sort(keyOrder);
+      if (before.length !== book.officers.length || before.some((o, i) => o !== book.officers[i])) {
+        return "officers: a steward keeps the officers of the book it supersedes";
+      }
+      const keys = [...supersededKeys].sort(keyOrder);
+      const mine = book.delegationKeys ?? [];
+      if (keys.length !== mine.length || keys.some((k, i) => k !== mine[i])) {
+        return "delegation keys: a steward keeps the delegation keys of the book it supersedes";
+      }
+      return null;
+    }
+  }
+}
+function sensitive(p, book) {
+  if (p.isOperation || p.stamp !== null) {
+    return true;
+  }
+  if (p.verb !== WRITE) {
+    return false;
+  }
+  if (p.space === EVERY_SPACE) {
+    return book.defaultPosture === "closed" || [...book.spaces.values()].some((rule) => rule.posture === "closed");
+  }
+  return book.postureOf(p.space) === "closed";
+}
+function hint(grants) {
+  if (grants.length === 0 || grants.length > MAX_HINT_GRANTS) {
+    throw new RangeError(`the roles hint carries 1 to ${MAX_HINT_GRANTS} grants: ${grants.length}`);
+  }
+  if (grants.some((g) => g.sig === null)) {
+    throw new RangeError("the roles hint carries signed grants only");
+  }
+  const bytes = dumps(grants.map((g) => g.dict));
+  if (bytes.length > MAX_HINT_BYTES) {
+    throw new RangeError(`the roles hint holds at most ${MAX_HINT_BYTES} bytes: ${bytes.length}`);
+  }
+  return toBase64Url(bytes);
+}
+var B64URL = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+function fromBase64UrlStrict(text) {
+  if (text.length % 4 === 1) {
+    throw new RangeError("the roles hint is not base64url");
+  }
+  const out = new Uint8Array(Math.floor(text.length * 3 / 4));
+  let bits = 0, value = 0, index = 0;
+  for (const ch of text) {
+    const digit = B64URL.indexOf(ch);
+    if (digit < 0) {
+      throw new RangeError("the roles hint is not base64url");
+    }
+    value = (value << 6 | digit) & 16777215;
+    bits += 6;
+    if (bits >= 8) {
+      bits -= 8;
+      out[index++] = value >> bits & 255;
+    }
+  }
+  return out;
+}
+function readHint(value) {
+  if (value.includes("=")) {
+    throw new RangeError("the roles hint is unpadded base64url");
+  }
+  const bytes = fromBase64UrlStrict(value);
+  if (bytes.length > MAX_HINT_BYTES) {
+    throw new RangeError(`the roles hint holds at most ${MAX_HINT_BYTES} bytes: ${bytes.length}`);
+  }
+  const items = decodeRecord(bytes, { listOf: ROLE_GRANT });
+  if (items.length === 0 || items.length > MAX_HINT_GRANTS) {
+    throw new RangeError(`the roles hint carries 1 to ${MAX_HINT_GRANTS} grants: ${items.length}`);
+  }
+  const grants = items.map((item) => new RoleGrant(item, dumps(item)));
+  if (grants.some((g) => g.sig === null)) {
+    throw new RangeError("the roles hint carries signed grants only");
+  }
+  return grants;
+}
+function fitHint(grants) {
+  const carried = grants.slice(0, MAX_HINT_GRANTS);
+  while (carried.length > 0) {
+    try {
+      hint(carried);
+      return carried;
+    } catch {
+      carried.pop();
+    }
+  }
+  return carried;
+}
+function parseGrants(text, where = "the configured grant") {
+  let grants;
+  try {
+    grants = readHint(text.trim());
+  } catch (e) {
+    throw new RangeError(`${where} is not a roles hint (base64url canonical CBOR of 1 to ${MAX_HINT_GRANTS} signed role grants): ${e instanceof Error ? e.message : String(e)}`);
+  }
+  for (const grant of grants) {
+    if (!grant.verifies()) {
+      throw new RangeError(`${where} holds a role grant whose signature does not verify: ${grant.subject}`);
+    }
+  }
+  return grants;
+}
+function provenDelegation(credential, candidate, group, groupIssuer) {
+  if (typeof credential !== "string" || !credential.trim().startsWith(DELEGATED_PREFIX)) {
+    return null;
+  }
+  const parsed = parseDelegatedCredential(credential.trim());
+  if (parsed === null) {
+    return null;
+  }
+  const d = parsed.delegation;
+  if (d.founderKey.length !== 32 || d.inviteKey.length !== 32 || d.group !== group) {
+    return null;
+  }
+  if (!Identity.verify(d.founderKey, delegationView(d.inviteKey, d.group, d.notAfterMillis, d.label), d.signature)) {
+    return null;
+  }
+  if (!Identity.verify(d.inviteKey, credentialView(candidate, group), parsed.signature)) {
+    return null;
+  }
+  const hash = delegationHash(credential.trim());
+  if (hash === null) {
+    return null;
+  }
+  return { hash, notAfterMillis: d.notAfterMillis, signerKey: d.founderKey, founder: deriveId(d.founderKey) === groupIssuer };
+}
+function provesAt(p, nowMillis, book) {
+  return nowMillis < p.notAfterMillis && (p.signerKeyHex === null || book !== null && book.trustsDelegationKey(p.signerKeyHex));
+}
+var Refusals = class {
+  counts = /* @__PURE__ */ new Map();
+  officerWrites = /* @__PURE__ */ new Map();
+  /** The explain text of the last refusal under each key, for an operator. */
+  lastExplain = /* @__PURE__ */ new Map();
+  refused(space, verb, reason, explain) {
+    const key = `${space} ${verb} ${reason}`;
+    this.counts.set(key, (this.counts.get(key) ?? 0) + 1);
+    this.lastExplain.set(key, explain);
+  }
+  officerWrote(subject, nowMillis) {
+    const held = this.officerWrites.get(subject);
+    this.officerWrites.set(subject, { count: (held?.count ?? 0) + 1, lastMillis: nowMillis });
+  }
+  /** How many refusals were counted, for one space, verb and reason, or every one. */
+  count(space, verb, reason) {
+    let n = 0;
+    for (const [key, value] of this.counts) {
+      const [s, v, r] = key.split(" ");
+      if ((space === void 0 || s === space) && (verb === void 0 || v === verb) && (reason === void 0 || r === reason)) {
+        n += value;
+      }
+    }
+    return n;
+  }
+};
+var MAX_SUBJECTS = 4096;
+var MAX_PER_ISSUER = 4;
+var MAX_BOOKS_PER_ISSUER = 4;
+var MAX_BOOK_ISSUERS = 64;
+var MAX_ROUNDS = 2 * MAX_CHAIN + 4;
+var allow = (explain, officer) => ({ permitted: true, reason: null, explain, officer });
+var refuse2 = (reason, explain) => ({ permitted: false, reason, explain, officer: false });
+var WarrantsIndex = class {
+  group;
+  founder;
+  signerRevoked;
+  refusals = new Refusals();
+  books = /* @__PURE__ */ new Map();
+  grants = /* @__PURE__ */ new Map();
+  delegations = /* @__PURE__ */ new Map();
+  spaceHeld = /* @__PURE__ */ new Set();
+  listeners = /* @__PURE__ */ new Set();
+  generation = 0;
+  dirty = true;
+  /** Offers a bound refused (AZ-J-10). */
+  boundHits = 0;
+  /** Times the view was compiled. */
+  compiles = 0;
+  current;
+  constructor(group, founder, signerRevoked = () => false) {
+    this.group = group;
+    this.founder = founder;
+    this.signerRevoked = signerRevoked;
+    this.current = {
+      book: null,
+      standing: /* @__PURE__ */ new Map([[founder, { standing: "founder", depth: 0 }]]),
+      newest: /* @__PURE__ */ new Map(),
+      lapsedNewer: /* @__PURE__ */ new Map(),
+      officers: /* @__PURE__ */ new Set(),
+      rolePermissions: /* @__PURE__ */ new Map(),
+      liveDelegations: /* @__PURE__ */ new Map(),
+      validFrom: Number.NEGATIVE_INFINITY,
+      validUntil: Number.NEGATIVE_INFINITY,
+      generation: 0,
+      contested: false
+    };
+  }
+  // ---- offers
+  /** Offers a book: kept when it verifies and names this group. */
+  offerBook(book, nowMillis) {
+    if (book.group !== this.group || !book.verifies()) {
+      return "invalid";
+    }
+    let held = this.books.get(book.issuer);
+    if (held === void 0 && this.books.size >= MAX_BOOK_ISSUERS) {
+      this.boundHits += 1;
+      return "bound";
+    }
+    if (held === void 0) {
+      held = [];
+      this.books.set(book.issuer, held);
+    }
+    if (held.some((b) => b.key() === book.key())) {
+      return "known";
+    }
+    held.push(book);
+    held.sort(compareBooks);
+    if (held.length > MAX_BOOKS_PER_ISSUER) {
+      held.shift();
+    }
+    const result = held.includes(book) ? "added" : "known";
+    this.dirty = true;
+    this.refresh(nowMillis);
+    return result;
+  }
+  /** Offers a grant written into the `warrants` space. */
+  offerGrant(grant, nowMillis) {
+    const result = this.add(grant);
+    if (result === "added" || result === "known") {
+      const fresh = this.markSpaceHeld(grant);
+      if (fresh && result === "known") {
+        this.fire();
+      }
+    }
+    if (result === "added") {
+      this.refresh(nowMillis);
+    }
+    return result;
+  }
+  markSpaceHeld(grant) {
+    if (this.spaceHeld.size >= MAX_SUBJECTS * MAX_PER_ISSUER) {
+      this.spaceHeld.clear();
+    }
+    const key = grant.key();
+    if (this.spaceHeld.has(key)) {
+      return false;
+    }
+    this.spaceHeld.add(key);
+    return true;
+  }
+  /** Whether the replica holds the grant as an entry of the `warrants` space, where every member reads it. */
+  heldInSpace(grant) {
+    return this.spaceHeld.has(grant.key());
+  }
+  /** Offers the grants of a member's roles hint; returns how many were added. */
+  offerHint(grants, nowMillis) {
+    let added = 0;
+    for (const grant of grants) {
+      if (this.add(grant) === "added") {
+        added++;
+      }
+    }
+    if (added > 0) {
+      this.refresh(nowMillis);
+    }
+    return added;
+  }
+  add(grant) {
+    if (grant.group !== this.group || !grant.verifies()) {
+      return "invalid";
+    }
+    let bySigner = this.grants.get(grant.subject);
+    if (bySigner === void 0 && this.grants.size >= MAX_SUBJECTS && !this.forgetOneUnstood()) {
+      this.boundHits += 1;
+      return "bound";
+    }
+    if (bySigner === void 0) {
+      bySigner = /* @__PURE__ */ new Map();
+      this.grants.set(grant.subject, bySigner);
+    }
+    let held = bySigner.get(grant.issuer);
+    if (held === void 0) {
+      held = [];
+      bySigner.set(grant.issuer, held);
+    }
+    if (held.some((g) => g.key() === grant.key())) {
+      return "known";
+    }
+    held.push(grant);
+    held.sort(compareGrants);
+    if (held.length > MAX_PER_ISSUER) {
+      held.shift();
+    }
+    if (!held.includes(grant)) {
+      return "known";
+    }
+    this.dirty = true;
+    return "added";
+  }
+  /** At the subject bound, forgets one subject no signer with standing named (AZ-J-10). */
+  forgetOneUnstood() {
+    const standing = this.current.standing;
+    for (const [subject, bySigner] of this.grants) {
+      if (![...bySigner.keys()].some((signer) => standing.has(signer))) {
+        this.grants.delete(subject);
+        return true;
+      }
+    }
+    return false;
+  }
+  /** Records the delegations a peer proved, replacing what it proved before (AZ-J-09, D25). */
+  proveDelegations(peer, proofs, nowMillis) {
+    const nextProofs = /* @__PURE__ */ new Map();
+    for (const p of proofs) {
+      const held = nextProofs.get(p.subject);
+      if (held === void 0 || held.signerKeyHex !== null && p.signerKeyHex === null || held.signerKeyHex === p.signerKeyHex && p.notAfterMillis > held.notAfterMillis) {
+        nextProofs.set(p.subject, p);
+      }
+    }
+    const before = this.delegations.get(peer) ?? /* @__PURE__ */ new Map();
+    const same = before.size === nextProofs.size && [...nextProofs].every(([subject, p]) => {
+      const b = before.get(subject);
+      return b !== void 0 && b.notAfterMillis === p.notAfterMillis && b.signerKeyHex === p.signerKeyHex;
+    });
+    if (nextProofs.size === 0) {
+      this.delegations.delete(peer);
+    } else {
+      this.delegations.set(peer, nextProofs);
+    }
+    if (same) {
+      return;
+    }
+    this.dirty = true;
+    this.refresh(nowMillis);
+  }
+  /** The delegation subjects a peer proved that prove now. */
+  delegationsOf(peer, nowMillis) {
+    return this.liveDelegations(peer, nowMillis, this.view(nowMillis).book);
+  }
+  liveDelegations(peer, nowMillis, book) {
+    const out = /* @__PURE__ */ new Set();
+    for (const [subject, p] of this.delegations.get(peer) ?? []) {
+      if (provesAt(p, nowMillis, book)) {
+        out.add(subject);
+      }
+    }
+    return out;
+  }
+  expiredDelegationsOf(peer, nowMillis) {
+    return [...this.delegations.get(peer) ?? []].filter(([, p]) => nowMillis >= p.notAfterMillis).map(([s]) => s).sort();
+  }
+  untrustedDelegationsOf(peer, nowMillis, book) {
+    return [...this.delegations.get(peer) ?? []].filter(([, p]) => nowMillis < p.notAfterMillis && !provesAt(p, nowMillis, book)).map(([s]) => s).sort();
+  }
+  /** Registers a listener run whenever the view moves; returns its removal. */
+  onChange(listener) {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+  // ---- the view
+  /** Recompiles the view when an offer moved it or the clock passed one of its bounds; listeners hear a move. */
+  refresh(nowMillis) {
+    this.view(nowMillis);
+  }
+  view(nowMillis) {
+    const v = this.current;
+    if (!this.dirty && nowMillis >= v.validFrom && nowMillis < v.validUntil) {
+      return v;
+    }
+    const after = this.compile(nowMillis);
+    this.current = after;
+    this.dirty = false;
+    if (moved(v, after)) {
+      this.fire();
+    }
+    return after;
+  }
+  fire() {
+    for (const listener of [...this.listeners]) {
+      try {
+        listener();
+      } catch {
+      }
+    }
+  }
+  compile(now) {
+    this.compiles += 1;
+    let standing = /* @__PURE__ */ new Map([[this.founder, { standing: "founder", depth: 0 }]]);
+    let previous = null;
+    let book = null;
+    let newest = /* @__PURE__ */ new Map();
+    let converged = false;
+    for (let round = 0; round < MAX_ROUNDS; round++) {
+      book = this.selectBook(standing);
+      newest = this.newestGrants(standing);
+      const nextStanding = this.deriveStanding(book, newest, now);
+      if (sameStanding(nextStanding, standing)) {
+        converged = true;
+        break;
+      }
+      previous = standing;
+      standing = nextStanding;
+    }
+    let contested = false;
+    if (!converged) {
+      const agreed = /* @__PURE__ */ new Map();
+      for (const [peer, s] of standing) {
+        const p = previous?.get(peer);
+        if (p !== void 0 && p.standing === s.standing && p.depth === s.depth) {
+          agreed.set(peer, s);
+        }
+      }
+      agreed.set(this.founder, { standing: "founder", depth: 0 });
+      standing = agreed;
+      book = this.selectBook(standing);
+      newest = this.newestGrants(standing);
+      contested = true;
+    }
+    if (newest.size > MAX_SUBJECTS && this.current.generation > 0) {
+      this.boundHits += 1;
+      return this.current;
+    }
+    const officers = /* @__PURE__ */ new Set();
+    for (const [subject, g] of newest) {
+      if (g.names(OFFICER) && g.liveAt(now) && book !== null && book.lists(subject)) {
+        const signer = standing.get(g.issuer);
+        if (signer !== void 0 && (signer.standing === "founder" || signer.standing === "officer") && signer.depth < MAX_CHAIN) {
+          officers.add(subject);
+        }
+      }
+    }
+    const rolePermissions = /* @__PURE__ */ new Map();
+    if (book !== null) {
+      for (const [name, role] of book.roles) {
+        rolePermissions.set(name, role.grants);
+      }
+    }
+    const liveDelegations = /* @__PURE__ */ new Map();
+    for (const peer of this.delegations.keys()) {
+      const live = this.liveDelegations(peer, now, book);
+      if (live.size > 0) {
+        liveDelegations.set(peer, live);
+      }
+    }
+    const [validFrom, validUntil] = this.bounds(now);
+    this.generation += 1;
+    return {
+      book,
+      standing,
+      newest,
+      lapsedNewer: this.lapsedNewer(newest, standing),
+      officers,
+      rolePermissions,
+      liveDelegations,
+      validFrom,
+      validUntil,
+      generation: this.generation,
+      contested
+    };
+  }
+  /** The newest book whose signer has standing, walking every such book oldest first (D23 needs the one before). */
+  selectBook(standing) {
+    const candidates = [];
+    for (const [issuer, held] of this.books) {
+      if (standing.has(issuer)) {
+        candidates.push(...held);
+      }
+    }
+    candidates.sort(compareBooks);
+    let counted = null;
+    for (const b of candidates) {
+      if (bookRefusal(b, standing.get(b.issuer).standing, counted) === null) {
+        counted = b;
+      }
+    }
+    return counted;
+  }
+  /**
+   * Per subject, the grant that counts: each signer's newest allowed grant, folded oldest first, each replacing the
+   * counted one only when it outranks it (D46, replaceRefusal).
+   */
+  newestGrants(standing) {
+    const out = /* @__PURE__ */ new Map();
+    for (const [subject, bySigner] of this.grants) {
+      const candidates = [];
+      for (const [signer, list] of bySigner) {
+        const s = standing.get(signer);
+        if (s === void 0) {
+          continue;
+        }
+        for (let i = list.length - 1; i >= 0; i--) {
+          const g = list[i];
+          if (grantRefusal(g, s.standing) === null) {
+            candidates.push(g);
+            break;
+          }
+        }
+      }
+      candidates.sort(compareGrants);
+      let counted = null;
+      for (const g of candidates) {
+        if (counted === null || replaceRefusal(standing.get(counted.issuer).standing, counted.roles, standing.get(g.issuer).standing, g.roles) === null) {
+          counted = g;
+        }
+      }
+      if (counted !== null) {
+        out.set(subject, counted);
+      }
+    }
+    return out;
+  }
+  /** Standing from the counted book and grants: a tree rooted at the founder, at most MAX_CHAIN grants deep. */
+  deriveStanding(book, newest, now) {
+    const out = /* @__PURE__ */ new Map([[this.founder, { standing: "founder", depth: 0 }]]);
+    for (let depth = 1; depth <= MAX_CHAIN; depth++) {
+      let grew = false;
+      for (const [subject, g] of newest) {
+        if (!isPeerSubject(subject)) {
+          continue;
+        }
+        const peer = subject.substring(PEER_PREFIX.length);
+        if (out.has(peer) || this.signerRevoked(peer) || !g.liveAt(now)) {
+          continue;
+        }
+        const signer = out.get(g.issuer);
+        if (signer === void 0 || signer.depth !== depth - 1) {
+          continue;
+        }
+        const signerIsOfficer = signer.standing === "founder" || signer.standing === "officer";
+        if (g.names(OFFICER) && signerIsOfficer && book !== null && book.lists(subject)) {
+          out.set(peer, { standing: "officer", depth });
+          grew = true;
+        } else if (g.names(STEWARD)) {
+          out.set(peer, { standing: "steward", depth });
+          grew = true;
+        }
+      }
+      if (!grew) {
+        break;
+      }
+    }
+    return out;
+  }
+  /** Per subject, the newest grant from a signer without standing that is newer than the counted one (for explain). */
+  lapsedNewer(newest, standing) {
+    const out = /* @__PURE__ */ new Map();
+    for (const [subject, bySigner] of this.grants) {
+      const counted = newest.get(subject);
+      for (const [signer, list] of bySigner) {
+        if (standing.has(signer) || list.length === 0) {
+          continue;
+        }
+        const g = list[list.length - 1];
+        const held = out.get(subject);
+        if ((counted === void 0 || compareGrants(g, counted) > 0) && (held === void 0 || compareGrants(g, held) > 0)) {
+          out.set(subject, g);
+        }
+      }
+    }
+    return out;
+  }
+  /** The instants between which the view's liveness does not move, over every grant and proved delegation held. */
+  bounds(now) {
+    let from = Number.NEGATIVE_INFINITY;
+    let until = Number.POSITIVE_INFINITY;
+    const edge = (at) => {
+      if (at > now) {
+        until = Math.min(until, at);
+      } else {
+        from = Math.max(from, at);
+      }
+    };
+    for (const bySigner of this.grants.values()) {
+      for (const list of bySigner.values()) {
+        for (const g of list) {
+          edge(floorMillis(g.notBeforeNanos - MAX_DRIFT_NANOS));
+          edge(floorMillis(g.notAfterNanos));
+        }
+      }
+    }
+    for (const proved of this.delegations.values()) {
+      for (const p of proved.values()) {
+        edge(p.notAfterMillis);
+      }
+    }
+    return [from, until];
+  }
+  // ---- reading the view
+  /** The counted book, or null before any. */
+  book(nowMillis) {
+    return this.view(nowMillis).book;
+  }
+  /** The version of the counted book, 0 before any. */
+  bookVersion(nowMillis) {
+    return this.view(nowMillis).book?.version ?? 0n;
+  }
+  standing(signer, nowMillis) {
+    return this.view(nowMillis).standing.get(signer)?.standing ?? "none";
+  }
+  /** The newest counted grant for a subject, live or not. */
+  grant(subject, nowMillis) {
+    return this.view(nowMillis).newest.get(subject) ?? null;
+  }
+  /** Every subject's newest counted grant. */
+  countedGrants(nowMillis) {
+    return this.view(nowMillis).newest;
+  }
+  contested(nowMillis) {
+    return this.view(nowMillis).contested;
+  }
+  /** The officers: the founder, then every listed subject with a live officer grant from the founder or an officer. */
+  officers(nowMillis) {
+    return [peerSubject(this.founder), ...[...this.view(nowMillis).officers].sort()];
+  }
+  /** The subjects an agent is judged under: its peer, itself, and each delegation its peer proves now. */
+  subjectsOf(agent, nowMillis) {
+    return this.subjectsIn(agent, nowMillis, this.view(nowMillis));
+  }
+  subjectsIn(agent, nowMillis, v) {
+    const out = [peerSubject(peerOf(agent))];
+    if (localOf(agent) !== PEER_ASKS) {
+      out.push(agentSubject(agent));
+    }
+    out.push(...[...this.liveDelegations(peerOf(agent), nowMillis, v.book)].sort());
+    return out;
+  }
+  isOfficer(agent, nowMillis) {
+    return this.officerIn(agent, this.view(nowMillis));
+  }
+  officerIn(agent, v) {
+    if (peerOf(agent) === this.founder) {
+      return true;
+    }
+    return v.officers.has(peerSubject(peerOf(agent))) || localOf(agent) !== PEER_ASKS && v.officers.has(agentSubject(agent));
+  }
+  // ---- read secrecy (SPEC §7.5a "Read secrecy"; srad/authorization.md D29, D29a, D29g)
+  /** Per-peer answers of the view they were computed under, dropped when the view moves. */
+  peerAnswers = null;
+  /**
+   * WarrantsIndex.peerReads: whether a peer reads a space now, as a holder judges whom it serves (D29a). The founder and
+   * every officer peer do (an officer listed by its peer subject or by any of its agents); in a space that is not
+   * `closed` every peer does; in a `closed` space a peer does when its peer subject, a delegation it proved that proves
+   * now, or the subject of any of its agents holds a live counted grant of a role with `read` on the space for every
+   * kind (`read <space>` or `read *`), or with `take` on it of any kind, own or any (D29g: take implies serving). A
+   * `read` limited to one kind serves no stream, since a stream carries every kind. `warrants` is read by every peer.
+   * Before any book counts every space is `closed` (D27), so only the founder reads.
+   */
+  peerReads(peer, space, nowMillis) {
+    return this.peerMay(peer, READ, space, nowMillis);
+  }
+  /**
+   * WarrantsIndex.peerWrites: whether a peer may write into a space now by its roles (D29b), as {@link peerReads}
+   * judges, with `write` of any kind, own or any. A `closed` space's writer without `read` is a drop box.
+   */
+  peerWrites(peer, space, nowMillis) {
+    return this.peerMay(peer, WRITE, space, nowMillis);
+  }
+  peerMay(peer, verb, space, nowMillis) {
+    const v = this.view(nowMillis);
+    let cache = this.peerAnswers;
+    if (cache === null || cache.view !== v) {
+      cache = { view: v, answers: /* @__PURE__ */ new Map() };
+      this.peerAnswers = cache;
+    }
+    const key = `${verb}\0${space}\0${peer}`;
+    const known = cache.answers.get(key);
+    if (known !== void 0) {
+      return known;
+    }
+    const may = this.computePeerMay(v, peer, verb, space, nowMillis);
+    if (cache.answers.size < PEER_ANSWERS_MAX) {
+      cache.answers.set(key, may);
+    }
+    return may;
+  }
+  computePeerMay(v, peer, verb, space, nowMillis) {
+    if (space === SPACE) {
+      return verb === READ || peer === this.founder;
+    }
+    if (peer === this.founder) {
+      return true;
+    }
+    for (const officer of v.officers) {
+      if (namesSigner(officer, peer)) {
+        return true;
+      }
+    }
+    if (postureOf(v.book, space) !== "closed") {
+      return true;
+    }
+    const subjects = [];
+    for (const subject of v.newest.keys()) {
+      if (namesSigner(subject, peer)) {
+        subjects.push(subject);
+      }
+    }
+    subjects.push(...v.liveDelegations.get(peer) ?? []);
+    for (const subject of subjects) {
+      const g = v.newest.get(subject);
+      if (g === void 0 || !g.liveAt(nowMillis)) {
+        continue;
+      }
+      for (const role of g.roles) {
+        for (const p of v.rolePermissions.get(role) ?? []) {
+          if (!p.isOperation && coversSpace(p, space) && grantsServing(verb, p)) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+  /** The roles an agent holds now: its live grants' roles, `member` unless observer alone, `officer` for an officer. */
+  roles(agent, nowMillis) {
+    const v = this.view(nowMillis);
+    const granted = this.granted(agent, v, nowMillis);
+    const out = new Set(granted);
+    if (this.officerIn(agent, v)) {
+      out.add(OFFICER);
+    } else {
+      out.delete(OFFICER);
+    }
+    if (!observerOnly(granted)) {
+      out.add(MEMBER);
+    }
+    return [...out].sort();
+  }
+  granted(agent, v, nowMillis) {
+    const roles = /* @__PURE__ */ new Set();
+    for (const subject of this.subjectsIn(agent, nowMillis, v)) {
+      const g = v.newest.get(subject);
+      if (g !== void 0 && g.liveAt(nowMillis)) {
+        g.roles.forEach((r) => roles.add(r));
+      }
+    }
+    return roles;
+  }
+  // ---- judging
+  /**
+   * WarrantsIndex.judge: one act of one agent on one entry. An officer may do anything; a reserved kind needs a
+   * permission naming it; an attested tag needs `stamp` for it; otherwise the space's posture gives a member what
+   * SPEC §7.5a says and the agent's roles add their permissions. Before any book counts every space is closed (D27).
+   */
+  judge(agent, verb, space, kind, own, tags, nowMillis) {
+    const v = this.view(nowMillis);
+    const whose = own ? OWN : ANY;
+    if (this.officerIn(agent, v)) {
+      return allow("officer: every right", true);
+    }
+    const granted = [...this.granted(agent, v, nowMillis)].sort();
+    const member = !observerOnly(new Set(granted));
+    const book = v.book;
+    const posture = postureOf(book, space);
+    const isReserved = reserved(kind);
+    const attested = book === null ? [] : book.attestedOf(space);
+    const claimed = [];
+    if (verb === WRITE && attested.length > 0) {
+      for (const key of Object.keys(tags)) {
+        if (attested.includes(key)) {
+          claimed.push(key);
+        }
+      }
+      claimed.sort();
+    }
+    const byPosture = !isReserved && (member ? memberMay(posture, verb, whose) : verb === READ && posture !== "closed");
+    let covering = null;
+    let spaceNamed = false;
+    let ownOnly = false;
+    search: for (const role of granted) {
+      const perms = v.rolePermissions.get(role);
+      if (perms === void 0) {
+        continue;
+      }
+      for (const p of perms) {
+        if (p.isOperation || p.verb !== verb || !coversSpace(p, space)) {
+          continue;
+        }
+        spaceNamed = true;
+        if (!coversKind(p, kind)) {
+          continue;
+        }
+        if (p.whose !== ANY && !own) {
+          ownOnly = true;
+          continue;
+        }
+        covering = p;
+        break search;
+      }
+    }
+    const acts = byPosture || covering !== null;
+    const stamps = claimed.length === 0 || this.stampsAll(v, granted, space, kind, claimed);
+    const neededWhose = verb === WRITE ? OWN : whose;
+    const neededKind = shortKind(kind);
+    let needed;
+    try {
+      needed = Permission.of(verb, space, neededKind, neededWhose, claimed.length === 0 ? null : claimed).text();
+    } catch {
+      needed = `${verb} ${space}${neededKind === null ? "" : `/${neededKind}`} ${neededWhose}` + (claimed.length === 0 ? "" : ` ${STAMP} ${[...claimed].sort(keyOrder).join(",")}`);
+    }
+    if (acts && stamps) {
+      return allow(covering !== null ? `allowed by ${covering.text()} (roles ${granted.join(",")})` : `allowed by posture ${posture}${member ? "" : " (observer)"}`, false);
+    }
+    const reason = acts ? "stamp" : this.refusalReason(agent, v, nowMillis, isReserved, spaceNamed, ownOnly, granted);
+    const explain = `${needed} needs ${this.holders(v, verb, space, kind, own, claimed)}; posture ${posture}${member ? "" : ", observer only"}; roles ${granted.length === 0 ? "none" : granted.join(",")}; book ${book === null ? "none" : `v${book.version}`}${this.reasonDetail(reason, agent, v, nowMillis)}`;
+    return refuse2(reason, explain);
+  }
+  stampsAll(v, granted, space, kind, claimed) {
+    const covered = /* @__PURE__ */ new Set();
+    for (const role of granted) {
+      for (const p of v.rolePermissions.get(role) ?? []) {
+        if (p.verb === WRITE && p.stamp !== null && coversSpace(p, space) && coversKind(p, kind)) {
+          p.stamp.forEach((t) => covered.add(t));
+        }
+      }
+    }
+    return claimed.every((t) => covered.has(t));
+  }
+  refusalReason(agent, v, now, isReserved, spaceNamed, ownOnly, granted) {
+    const subjects = this.subjectsIn(agent, now, v);
+    if (subjects.some((s) => v.lapsedNewer.has(s))) {
+      return "standing";
+    }
+    for (const subject of subjects) {
+      const g = v.newest.get(subject);
+      if (g !== void 0 && !g.revokes && g.expiredAt(now)) {
+        return "expired";
+      }
+    }
+    for (const subject of this.expiredDelegationsOf(peerOf(agent), now)) {
+      const g = v.newest.get(subject);
+      if (g !== void 0 && !g.revokes) {
+        return "expired";
+      }
+    }
+    for (const subject of this.untrustedDelegationsOf(peerOf(agent), now, v.book)) {
+      const g = v.newest.get(subject);
+      if (g !== void 0 && !g.revokes) {
+        return "standing";
+      }
+    }
+    if (v.book === null) {
+      return "no-book";
+    }
+    const version = v.book.version;
+    if (subjects.some((s) => (v.newest.get(s)?.book ?? 0n) > version)) {
+      return "late-book";
+    }
+    if (ownOnly) {
+      return "others";
+    }
+    if (spaceNamed || isReserved) {
+      return "kind";
+    }
+    if (granted.length === 0) {
+      return "no-grant";
+    }
+    return "posture";
+  }
+  reasonDetail(reason, agent, v, now) {
+    switch (reason) {
+      case "standing": {
+        for (const subject of this.subjectsIn(agent, now, v)) {
+          const lapsed = v.lapsedNewer.get(subject);
+          if (lapsed !== void 0) {
+            return `; the newest grant for ${subject} (v${lapsed.version}) is from ${lapsed.issuer}, which has no standing`;
+          }
+        }
+        const untrusted = this.untrustedDelegationsOf(peerOf(agent), now, v.book);
+        return untrusted.length === 0 ? "" : `; the delegation that proves ${untrusted.join(",")} was signed by a key the book does not trust (delegationKeys)`;
+      }
+      case "expired":
+        return this.expiredDelegationsOf(peerOf(agent), now).some((d) => v.newest.has(d)) ? "; the delegation that proves the granted subject has expired" : "; the newest grant has passed notAfter";
+      case "late-book":
+        return "; a grant names a newer book than this replica holds";
+      case "no-book":
+        return "; this replica holds no counted role book yet, so every space is closed until it arrives (D27)";
+      default:
+        return "";
+    }
+  }
+  /** Who holds a permission covering the act: the book's custom roles that do, and officer. */
+  holders(v, verb, space, kind, own, claimed) {
+    const names = /* @__PURE__ */ new Set();
+    for (const [name, perms] of v.rolePermissions) {
+      for (const p of perms) {
+        if (!p.isOperation && p.verb === verb && coversSpace(p, space) && coversKind(p, kind) && (own || p.whose === ANY) && (claimed.length === 0 || p.stamp !== null && claimed.every((t) => p.stamp.includes(t)))) {
+          names.add(name);
+        }
+      }
+    }
+    names.add(OFFICER);
+    return `role ${[...names].sort().join(" or ")}`;
+  }
+  /**
+   * WarrantsIndex.judgeOperation: null when the book names no `op` permission for the operation (the group's other
+   * authorizer answers); else whether the agent's roles hold one for the scope.
+   */
+  judgeOperation(agent, operation, scope, nowMillis) {
+    const v = this.view(nowMillis);
+    let named = false;
+    for (const perms of v.rolePermissions.values()) {
+      if (perms.some((p) => p.isOperation && p.op === operation)) {
+        named = true;
+      }
+    }
+    if (!named) {
+      return null;
+    }
+    if (this.officerIn(agent, v)) {
+      return true;
+    }
+    for (const role of this.granted(agent, v, nowMillis)) {
+      for (const p of v.rolePermissions.get(role) ?? []) {
+        if (p.isOperation && p.op === operation && (p.scope === null || p.scope === scope)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+  /**
+   * WarrantsIndex.judgeRecord: a book or grant written into `warrants` must verify, name this group, be signed by the
+   * writer's own peer, and come from a signer whose standing allows it. A forgery strikes; late evidence does not.
+   */
+  judgeRecord(value, writer, nowMillis) {
+    if (value instanceof RoleBook) {
+      if (value.group !== this.group || !value.verifies() || value.issuer !== peerOf(writer)) {
+        return { counts: false, reason: "forged", strikes: true, explain: "a role book that does not verify, names another group or was written by a peer other than its signer" };
+      }
+      const v = this.view(nowMillis);
+      const s = v.standing.get(value.issuer)?.standing ?? "none";
+      const refusal = bookRefusal(value, s, v.book);
+      return refusal !== null ? { counts: false, reason: reasonOf(refusal), strikes: false, explain: refusal } : { counts: true, reason: null, strikes: false, explain: `book v${value.version} from a ${s}` };
+    }
+    if (value instanceof RoleGrant) {
+      if (value.group !== this.group || !value.verifies() || value.issuer !== peerOf(writer)) {
+        return { counts: false, reason: "forged", strikes: true, explain: "a role grant that does not verify, names another group or was written by a peer other than its signer" };
+      }
+      const v = this.view(nowMillis);
+      const s = v.standing.get(value.issuer)?.standing ?? "none";
+      let refusal = grantRefusal(value, s);
+      const counted = v.newest.get(value.subject);
+      if (refusal === null && counted !== void 0 && compareGrants(value, counted) > 0) {
+        refusal = replaceRefusal(v.standing.get(counted.issuer)?.standing ?? "none", counted.roles, s, value.roles);
+      }
+      return refusal !== null ? { counts: false, reason: reasonOf(refusal), strikes: false, explain: refusal } : { counts: true, reason: null, strikes: false, explain: `grant v${value.version} for ${value.subject} from a ${s}` };
+    }
+    return {
+      counts: false,
+      reason: "forged",
+      strikes: true,
+      explain: "an entry of a reserved warrants kind that does not decode"
+    };
+  }
+  /** A stable digest of the view (the book, the standing and the counted grants), to compare replicas in tests. */
+  digest(nowMillis) {
+    const v = this.view(nowMillis);
+    const out = [`book=${v.book === null ? "none" : `${v.book.version}/${v.book.issuer}/${toHex(v.book.sig ?? new Uint8Array())}`}`];
+    for (const [p, s] of [...v.standing].sort(([a], [b]) => a < b ? -1 : 1)) {
+      out.push(`s:${p}=${s.standing}@${s.depth}`);
+    }
+    for (const [subject, g] of [...v.newest].sort(([a], [b]) => a < b ? -1 : 1)) {
+      out.push(`g:${subject}=${g.version}/${g.issuer}/${g.roles.join(",")}`);
+    }
+    out.push(`officers=${[...v.officers].sort().join(",")}`);
+    return out.join(";");
+  }
+};
+function floorMillis(nanos) {
+  const q = nanos / NANOS_PER_MILLI;
+  return Number(nanos < 0n && q * NANOS_PER_MILLI !== nanos ? q - 1n : q);
+}
+function sameStanding(a, b) {
+  if (a.size !== b.size) {
+    return false;
+  }
+  for (const [peer, s] of a) {
+    const t = b.get(peer);
+    if (t === void 0 || t.standing !== s.standing || t.depth !== s.depth) {
+      return false;
+    }
+  }
+  return true;
+}
+function sameKeys(a, b, same) {
+  if (a.size !== b.size) {
+    return false;
+  }
+  for (const [k, x] of a) {
+    const y = b.get(k);
+    if (y === void 0 || !same(x, y)) {
+      return false;
+    }
+  }
+  return true;
+}
+function sameSet(a, b) {
+  return a.size === b.size && [...a].every((x) => b.has(x));
+}
+function moved(a, b) {
+  return a.book !== b.book || !sameStanding(a.standing, b.standing) || !sameKeys(a.newest, b.newest, (x, y) => x.key() === y.key()) || !sameSet(a.officers, b.officers) || !sameKeys(a.liveDelegations, b.liveDelegations, sameSet);
+}
+var PEER_ANSWERS_MAX = 65536;
+function grantsServing(verb, p) {
+  if (verb === READ) {
+    return p.verb === READ && p.kind === null || p.verb === TAKE;
+  }
+  return p.verb === verb;
+}
+function observerOnly(granted) {
+  const rest = new Set(granted);
+  rest.delete(MEMBER);
+  return rest.size === 1 && rest.has(OBSERVER);
+}
+function postureOf(book, space) {
+  return book === null ? "closed" : book.postureOf(space);
+}
+function coversSpace(p, space) {
+  return p.space === EVERY_SPACE ? space !== SPACE : p.space === space;
+}
+function coversKind(p, kind) {
+  if (p.kind === null) {
+    return !reserved(kind);
+  }
+  return kindCovers(p.kind, kind);
+}
+function kindCovers(kind, schemaName) {
+  if (schemaName === null || !schemaName.endsWith(kind)) {
+    return false;
+  }
+  const at = schemaName.length - kind.length;
+  return at === 0 || ".$/".includes(schemaName.charAt(at - 1));
+}
+function reserved(kind) {
+  return kind !== null && (kind === BOOK_TYPE || kind === GRANT_TYPE || kind === CREDENTIAL_TYPE);
+}
+function shortKind(kind) {
+  if (kind === null) {
+    return null;
+  }
+  const cut = Math.max(kind.lastIndexOf("."), kind.lastIndexOf("$"), kind.lastIndexOf("/"));
+  const tail = kind.substring(cut + 1);
+  if (validKind(tail)) {
+    return tail;
+  }
+  return validKind(kind) ? kind : null;
+}
+function reasonOf(refusal) {
+  const colon = refusal.indexOf(":");
+  return colon < 0 ? refusal : refusal.substring(0, colon);
+}
+function servingPushes(serving) {
+  return serving === "FULL" || serving === "DELIVER";
+}
+function servingAnswers(serving) {
+  return serving === "FULL" || serving === "DELIVER";
+}
+var WITHHELD_KINDS = [
+  "digest",
+  "want",
+  "pull",
+  "fetch",
+  "audit",
+  "displaced",
+  "graft",
+  "probe",
+  "relay",
+  "payload"
+];
+function spaceOfStream(streamId) {
+  if (streamId.startsWith("space:")) {
+    return streamId.substring("space:".length);
+  }
+  if (streamId.startsWith("pdt:")) {
+    const end = streamId.indexOf(":", "pdt:".length);
+    return end < 0 ? null : streamId.substring("pdt:".length, end);
+  }
+  return null;
+}
+function decodeWarrantsValue(kind, payload) {
+  if (payload === null) {
+    return null;
+  }
+  try {
+    return kind === BOOK_TYPE ? readBook(payload) : kind === GRANT_TYPE ? readGrant(payload) : null;
+  } catch {
+    return null;
+  }
+}
+var Warrants = class {
+  host;
+  founder;
+  index;
+  sourced;
+  credentialHints;
+  /** The `aspace:roles` value this peer carries now, or null when it carries none. */
+  publishedHint = null;
+  ownProved = null;
+  lastBookWrite = null;
+  hintListeners = /* @__PURE__ */ new Set();
+  constructor(host, founder, options = {}) {
+    this.host = host;
+    this.founder = founder;
+    this.index = new WarrantsIndex(host.group, founder, (peer) => host.peerRevoked(peer));
+    const grants = [];
+    for (const g of options.grants ?? []) {
+      for (const grant of typeof g === "string" ? parseGrants(g, "the configured grant") : [g]) {
+        if (grant.group === host.group && grant.verifies() && !grants.some((h) => h.key() === grant.key())) {
+          grants.push(grant);
+        }
+      }
+    }
+    grants.sort((a, b) => compareGrants(b, a));
+    this.sourced = fitHint(grants);
+    const keys = [JOIN_HINT];
+    for (const key of options.credentialHints ?? []) {
+      if (key.trim().length > 0 && !keys.includes(key.trim())) {
+        keys.push(key.trim());
+      }
+    }
+    this.credentialHints = keys;
+    this.index.offerHint(this.sourced, host.now());
+    this.index.onChange(() => this.republish());
+    this.republish();
+  }
+  /** Hears the hint value change (the peer re-advertises). */
+  onHintChange(listener) {
+    this.hintListeners.add(listener);
+    return () => {
+      this.hintListeners.delete(listener);
+    };
+  }
+  /** GroupWarrants.onHints: a member's roles hint and the delegations its credential hints prove. */
+  onHints(peer, hints) {
+    const now = this.host.now();
+    const roles = hints[ROLES_HINT];
+    if (typeof roles === "string") {
+      try {
+        this.index.offerHint(readHint(roles), now);
+      } catch {
+      }
+    }
+    this.index.proveDelegations(peer, this.delegationsOf(peer, this.credentialHints.map((k) => hints[k])), now);
+  }
+  /** GroupWarrants.ownCredentials: the delegations this peer's own credential hints prove, for its own judgements. */
+  proveOwn(hints) {
+    const values = this.credentialHints.map((k) => typeof hints[k] === "string" ? hints[k] : "");
+    const key = values.join("\n");
+    if (key === this.ownProved) {
+      return;
+    }
+    this.ownProved = key;
+    this.index.proveDelegations(this.host.identity.peerId, this.delegationsOf(this.host.identity.peerId, values), this.host.now());
+    this.republish();
+  }
+  delegationsOf(peer, credentials) {
+    const out = [];
+    for (const credential of credentials) {
+      const proof = provenDelegation(credential, peer, this.host.group, this.founder);
+      if (proof === null || this.host.delegationRevoked(proof.hash)) {
+        continue;
+      }
+      out.push({
+        subject: delegationSubject(proof.hash),
+        notAfterMillis: proof.notAfterMillis,
+        signerKeyHex: proof.founder ? null : toHex(proof.signerKey)
+      });
+    }
+    return out;
+  }
+  /**
+   * GroupWarrants.republish: the grants only this peer holds (its own subjects' grants not read in `warrants`, and the
+   * sourced ones not superseded), peer subjects first, then delegations, newest first, fitted to the hint's bounds.
+   */
+  republish() {
+    const now = this.host.now();
+    const self = this.host.identity.peerId;
+    const mine = this.index.subjectsOf(`${self}/${PEER_ASKS}`, now);
+    const agentPrefix = `${AGENT_PREFIX}${self}/`;
+    const grants = [];
+    for (const [subject, g] of this.index.countedGrants(now)) {
+      if ((mine.includes(subject) || subject.startsWith(agentPrefix)) && !this.index.heldInSpace(g)) {
+        grants.push(g);
+      }
+    }
+    for (const g of this.sourced) {
+      const counted = this.index.grant(g.subject, now);
+      if (!grants.some((h) => h.key() === g.key()) && !this.index.heldInSpace(g) && (counted === null || compareGrants(g, counted) >= 0)) {
+        grants.push(g);
+      }
+    }
+    const rank = (g) => g.subject.startsWith(PEER_PREFIX) ? 0 : g.subject.startsWith(DELEGATION_PREFIX) ? 1 : 2;
+    grants.sort((a, b) => rank(a) - rank(b) || compareGrants(b, a));
+    const carried = fitHint(grants);
+    const value = carried.length === 0 ? null : hint(carried);
+    if (value !== this.publishedHint) {
+      this.publishedHint = value;
+      for (const listener of [...this.hintListeners]) {
+        listener(value);
+      }
+    }
+  }
+  // ---- the Warrants view
+  /** The roles an agent holds now (this peer, judged as a peer, when none is named). */
+  roles(agent = `${this.host.identity.peerId}/${PEER_ASKS}`) {
+    return this.index.roles(agent, this.host.now());
+  }
+  /** Whether an agent may act: `verb` read, write or take, on its own entry or another's. */
+  permits(agent, verb, space, kind = null, own = true) {
+    return this.index.judge(agent, verb, space, kind, own, {}, this.host.now()).permitted;
+  }
+  /** Why an act is allowed or refused. */
+  explain(agent, verb, space, kind = null, own = true) {
+    return this.index.judge(agent, verb, space, kind, own, {}, this.host.now()).explain;
+  }
+  officers() {
+    return this.index.officers(this.host.now());
+  }
+  book() {
+    return this.index.book(this.host.now());
+  }
+  onChange(listener) {
+    return this.index.onChange(listener);
+  }
+  /**
+   * WarrantsAuthorizer for the space questions and the book's `op` permissions: SPACE_WRITE, SPACE_TAKE and
+   * SPACE_READ judged from the index, KEY_HOLDER for a space the book names as `read` on it, any operation the book
+   * names in an `op` permission from the roles; null when the book does not answer (the group's other rules do).
+   */
+  permitsOperation(agent, operation, scope = "") {
+    const now = this.host.now();
+    if (this.index.isOfficer(agent, now)) {
+      return true;
+    }
+    if (operation === "SPACE_WRITE" || operation === "SPACE_TAKE" || operation === "SPACE_READ") {
+      if (scope.length === 0) {
+        return null;
+      }
+      const verb = operation === "SPACE_WRITE" ? WRITE : operation === "SPACE_TAKE" ? TAKE : READ;
+      return this.index.judge(agent, verb, scope, null, false, {}, now).permitted || verb !== READ && this.index.judge(agent, verb, scope, null, true, {}, now).permitted;
+    }
+    if (operation === "KEY_HOLDER" && scope.length > 0 && (this.index.book(now)?.spaces.has(scope) ?? false)) {
+      return this.index.judge(agent, READ, scope, null, false, {}, now).permitted;
+    }
+    return this.index.judgeOperation(agent, operation, scope, now);
+  }
+  // ---- admission, per space
+  /** The posture of a space now; closed before any book counts (D27); `warrants` reads as guarded. */
+  posture(space) {
+    return space === SPACE ? "guarded" : postureOf(this.index.book(this.host.now()), space);
+  }
+  /** WarrantsAdmission.admitsRead: whether the agent may read the space now (SPACE_READ). */
+  admitsRead(agent, space, nowMillis = this.host.now()) {
+    return space === SPACE || this.index.judge(agent, READ, space, null, false, {}, nowMillis).permitted;
+  }
+  // ---- read secrecy (SPEC §7.5a "Read secrecy", §5.3 "Gated streams"; srad/authorization.md D29)
+  /**
+   * WarrantsAdmission.serving: how this replica serves a space to a member, judged by this replica's own counted book
+   * for both peers ({@link WarrantsIndex.peerReads}, {@link WarrantsIndex.peerWrites}). Only a `closed` space is ever
+   * withheld; `warrants`, `guarded` and `open` spaces are served to every member, as before. Both read, `FULL`; this
+   * peer reads and the member writes without reading, `COLLECT` (the member is a drop box); this peer writes without
+   * reading and the member reads, `DELIVER` (this replica is the drop box); anything else `NONE`, both ways.
+   */
+  serving(self, peer, space, nowMillis = this.host.now()) {
+    if (space === SPACE || postureOf(this.index.book(nowMillis), space) !== "closed") {
+      return "FULL";
+    }
+    const selfReads = this.index.peerReads(self, space, nowMillis);
+    const peerReads = this.index.peerReads(peer, space, nowMillis);
+    if (selfReads && peerReads) {
+      return "FULL";
+    }
+    if (selfReads && this.index.peerWrites(peer, space, nowMillis)) {
+      return "COLLECT";
+    }
+    if (peerReads && this.index.peerWrites(self, space, nowMillis)) {
+      return "DELIVER";
+    }
+    return "NONE";
+  }
+  /**
+   * GroupWarrants.servingTo, the bus's stream gate (D29c): how a stream this peer holds no replica of is served to a
+   * member. A space's stream (`space:<name>`) and a ref's push stream (`pdt:<space>:<ref>`) go to the space's readers;
+   * every other stream, and every space that is not `closed`, to everyone.
+   */
+  streamServing(streamId, peer, nowMillis = this.host.now()) {
+    const space = spaceOfStream(streamId);
+    return space === null || this.index.peerReads(peer, space, nowMillis) ? "FULL" : "NONE";
+  }
+  /**
+   * WarrantsAdmission.readsAll (D29h): an agent reads every entry of the space when the space is not `closed`, when it
+   * is an officer, or when a role of its subjects holds `read <space>` (or `read *`) without a kind. Before the book
+   * every space is `closed` (D27), so only the founder's agents read.
+   */
+  readsAll(agent, space, nowMillis = this.host.now()) {
+    if (space === SPACE || postureOf(this.index.book(nowMillis), space) !== "closed") {
+      return true;
+    }
+    return this.index.judge(agent, READ, space, null, false, {}, nowMillis).permitted;
+  }
+  /**
+   * WarrantsAdmission.readsAny (D29h): an agent may read some entry when it reads all of them, or when a role of its
+   * subjects holds `read` or `take` on the space for some kind (D29g per agent). A refusal is counted (verb `read`).
+   * The peer does not ask when the agent issued an entry it holds (D44: the agent then reads its own entries).
+   */
+  readsAny(agent, space, nowMillis = this.host.now()) {
+    if (this.readsAll(agent, space, nowMillis) || this.anyKind(agent, READ, space, nowMillis) || this.anyKind(agent, TAKE, space, nowMillis)) {
+      return true;
+    }
+    const decision = this.index.judge(agent, READ, space, null, false, {}, nowMillis);
+    this.index.refusals.refused(space, READ, decision.reason ?? "posture", decision.explain);
+    return false;
+  }
+  /**
+   * WarrantsAdmission.admitsRead per entry (D29h): the agent may read the entry when a permission of its roles covers
+   * reading its kind, or taking it (its own, or any). D44: an agent always reads the entries it issued itself, whatever
+   * its read rights, as its replica holds them; it learns nothing more of what became of them (D29i).
+   */
+  admitsReadEntry(agent, space, facts, nowMillis = this.host.now()) {
+    const own = facts !== null && facts.owner !== null && facts.owner === agent;
+    if (own || this.readsAll(agent, space, nowMillis)) {
+      return true;
+    }
+    const kind = facts === null ? null : facts.kind;
+    return this.index.judge(agent, READ, space, kind, false, {}, nowMillis).permitted || this.index.judge(agent, TAKE, space, kind, own, {}, nowMillis).permitted;
+  }
+  /** WarrantsAdmission.explainRead: why the agent may not read the space, in words it can act on. */
+  explainRead(agent, space, nowMillis = this.host.now()) {
+    return this.index.judge(agent, READ, space, null, false, {}, nowMillis).explain;
+  }
+  /** WarrantsAdmission.dropBox (D29b): this peer may write the `closed` space and may not read it. */
+  dropBox(self, space, nowMillis = this.host.now()) {
+    return space !== SPACE && postureOf(this.index.book(nowMillis), space) === "closed" && !this.index.peerReads(self, space, nowMillis) && this.index.peerWrites(self, space, nowMillis);
+  }
+  /**
+   * WarrantsAdmission.refusesAttach (AZ-E-04): with a counted book, a peer that may neither read nor write a `closed`
+   * space attaches no replica of it; the refusal is counted `no-read`. Before the book counts (D27) the attach proceeds
+   * and holders serve it nothing until their books say this peer reads. Null when the attach may proceed.
+   */
+  refusesAttach(self, space, nowMillis = this.host.now()) {
+    const book = this.index.book(nowMillis);
+    if (space === SPACE || book === null || postureOf(book, space) !== "closed" || this.index.peerReads(self, space, nowMillis) || this.index.peerWrites(self, space, nowMillis)) {
+      return null;
+    }
+    this.index.refusals.refused(space, READ, "no-read", `attach ${space} needs read ${space}: the space is closed (SPEC \xA77.5a, AZ-E-04)`);
+    return `cannot attach the closed space '${space}': peer ${self} holds no read on it (SPEC \xA77.5a, AZ-E-04); a steward or an officer may grant read ${space}, or write ${space} to use it as a drop box`;
+  }
+  /** WarrantsAdmission.admits: the coarse question, whether the agent may perform the scope on some entry of the space. */
+  admits(agent, scope, space, nowMillis = this.host.now()) {
+    if (this.index.isOfficer(agent, nowMillis)) {
+      return true;
+    }
+    if (space === SPACE) {
+      return scope === "WRITE";
+    }
+    const verb = scope === "TAKE" ? TAKE : WRITE;
+    return this.index.judge(agent, verb, space, null, true, {}, nowMillis).permitted || this.index.judge(agent, verb, space, null, false, {}, nowMillis).permitted || this.anyKind(agent, verb, space, nowMillis);
+  }
+  anyKind(agent, verb, space, nowMillis) {
+    const book = this.index.book(nowMillis);
+    if (book === null) {
+      return false;
+    }
+    for (const role of this.index.roles(agent, nowMillis)) {
+      for (const p of book.roles.get(role)?.grants ?? []) {
+        if (!p.isOperation && p.verb === verb && coversSpace(p, space)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+  /**
+   * WarrantsAdmission.admitsEntry: one act on one entry. In `warrants` a book or grant counts when its signer is the
+   * writer's peer and has the standing its rules need (it is then offered to the index); any other kind and every
+   * take need officer. Elsewhere the index judges by posture, roles, kind, own or any, and attested tags. A refusal is
+   * counted.
+   */
+  admitsEntry(agent, scope, space, facts, nowMillis = this.host.now()) {
+    if (facts === null) {
+      return this.admits(agent, scope, space, nowMillis);
+    }
+    const verb = scope === "TAKE" ? TAKE : WRITE;
+    if (space === SPACE) {
+      return this.admitsWarrants(agent, scope, verb, facts, nowMillis);
+    }
+    const own = scope === "WRITE" || facts.owner !== null && facts.owner === agent;
+    const decision = this.index.judge(agent, verb, space, facts.kind, own, facts.tags, nowMillis);
+    if (!decision.permitted) {
+      this.index.refusals.refused(space, verb, decision.reason, decision.explain);
+      return false;
+    }
+    if (decision.officer && scope === "WRITE") {
+      this.index.refusals.officerWrote(this.officerSubject(agent, nowMillis), nowMillis);
+    }
+    return true;
+  }
+  admitsWarrants(agent, scope, verb, facts, nowMillis) {
+    const recordKind = facts.kind === BOOK_TYPE || facts.kind === GRANT_TYPE;
+    if (scope === "WRITE" && recordKind) {
+      const value = facts.value();
+      const verdict = this.index.judgeRecord(value, agent, nowMillis);
+      if (!verdict.counts) {
+        this.index.refusals.refused(SPACE, verb, verdict.reason, verdict.explain);
+        return false;
+      }
+      if (value instanceof RoleBook) {
+        this.index.offerBook(value, nowMillis);
+      } else if (value instanceof RoleGrant) {
+        this.index.offerGrant(value, nowMillis);
+      }
+      if (this.index.isOfficer(agent, nowMillis)) {
+        this.index.refusals.officerWrote(this.officerSubject(agent, nowMillis), nowMillis);
+      }
+      return true;
+    }
+    if (this.index.isOfficer(agent, nowMillis)) {
+      if (scope === "WRITE") {
+        this.index.refusals.officerWrote(this.officerSubject(agent, nowMillis), nowMillis);
+      }
+      return true;
+    }
+    this.index.refusals.refused(SPACE, verb, "posture", `${verb} ${SPACE} needs officer: only books and grants from signers with standing are written there`);
+    return false;
+  }
+  /** WarrantsAdmission.strikesOnRefusal: only a forged book or grant in `warrants`, which can never count. */
+  strikesOnRefusal(agent, space, facts, nowMillis = this.host.now()) {
+    if (space !== SPACE || facts === null || facts.kind !== BOOK_TYPE && facts.kind !== GRANT_TYPE) {
+      return false;
+    }
+    return this.index.judgeRecord(facts.value(), agent, nowMillis).strikes;
+  }
+  /** WarrantsAdmission.explain. */
+  explainEntry(agent, scope, space, facts, nowMillis = this.host.now()) {
+    const verb = scope === "TAKE" ? TAKE : WRITE;
+    if (space === SPACE) {
+      if (facts !== null && scope === "WRITE") {
+        return this.index.judgeRecord(facts.value(), agent, nowMillis).explain;
+      }
+      return `${verb} ${SPACE} needs officer`;
+    }
+    if (facts === null) {
+      const any = this.index.judge(agent, verb, space, null, false, {}, nowMillis);
+      const own2 = this.index.judge(agent, verb, space, null, true, {}, nowMillis);
+      return (own2.permitted ? any : own2).explain;
+    }
+    const own = scope === "WRITE" || facts.owner !== null && facts.owner === agent;
+    return this.index.judge(agent, verb, space, facts.kind, own, facts.tags, nowMillis).explain;
+  }
+  officerSubject(agent, nowMillis) {
+    const subject = agentSubject(agent);
+    return peerOf(agent) !== this.founder && localOf(agent) !== PEER_ASKS && this.index.officers(nowMillis).includes(subject) ? subject : peerSubject(peerOf(agent));
+  }
+  // ---- writing (founder, officers and stewards)
+  stamp(now) {
+    return `${Math.trunc(now)}:0:${this.host.identity.peerId}`;
+  }
+  /** GroupWarrants.writeBook: signs the next book version and writes it into `warrants` under a 365-day lease. */
+  writeBook(fields) {
+    const now = this.host.now();
+    const book = signBook({
+      ...fields,
+      group: this.host.group,
+      version: this.index.bookVersion(now) + 1n,
+      issuedAt: this.stamp(now)
+    }, this.host.identity);
+    this.host.writeWarrantsEntry(BOOK_TYPE, book.dict, BOOK_LEASE_MILLIS);
+    this.lastBookWrite = now;
+    return book;
+  }
+  /** GroupWarrants.signGrant: the next grant version for a subject, signed, not written. */
+  signGrant(subject, roles, lifetimeMillis = DEFAULT_GRANT_LIFETIME_MILLIS, now = this.host.now()) {
+    const version = (this.index.grant(subject, now)?.version ?? 0n) + 1n;
+    const at = Math.trunc(now);
+    return signGrant({
+      group: this.host.group,
+      subject,
+      roles,
+      book: this.index.bookVersion(now),
+      version,
+      issuedAt: this.stamp(now),
+      notBefore: instantIso(at),
+      notAfter: instantIso(at + lifetimeMillis)
+    }, this.host.identity);
+  }
+  /** GroupWarrants.grant: signs and writes a grant, under a lease that ends at its `notAfter`. */
+  grant(subject, roles, lifetimeMillis = DEFAULT_GRANT_LIFETIME_MILLIS) {
+    const now = this.host.now();
+    const grant = this.signGrant(subject, roles, lifetimeMillis, now);
+    this.host.writeWarrantsEntry(GRANT_TYPE, grant.dict, Math.max(1, Math.trunc(lifetimeMillis)));
+    return grant;
+  }
+  /** A newer, empty grant: revokes every role the subject held. */
+  revoke(subject) {
+    return this.grant(subject, []);
+  }
+  /**
+   * GroupWarrants.renewDue: re-signs each live grant this peer signed that is a day old, with the same lifetime (D8),
+   * and re-writes a book it wrote at two thirds of its lease. Returns how many entries it wrote. A host calls it on
+   * its own schedule (Java checks hourly).
+   */
+  renewDue(now = this.host.now()) {
+    const self = this.host.identity.peerId;
+    if (this.index.standing(self, now) === "none") {
+      return 0;
+    }
+    let written = 0;
+    for (const [subject, g] of this.index.countedGrants(now)) {
+      if (g.issuer !== self || g.revokes || !g.liveAt(now) || BigInt(Math.trunc(now)) * NANOS_PER_MILLI < g.notBeforeNanos + BigInt(RENEW_EVERY_MILLIS) * NANOS_PER_MILLI) {
+        continue;
+      }
+      const lifetime = Number((g.notAfterNanos - g.notBeforeNanos) / NANOS_PER_MILLI);
+      try {
+        const renewed = this.signGrant(subject, g.roles, lifetime, now);
+        this.host.writeWarrantsEntry(GRANT_TYPE, renewed.dict, Math.max(1, lifetime));
+        written++;
+      } catch {
+      }
+    }
+    const book = this.index.book(now);
+    if (book !== null && book.issuer === self) {
+      const last = this.lastBookWrite ?? Number(parseHlc(book.issuedAt)?.physical ?? 0n);
+      if (now >= last + BOOK_LEASE_MILLIS * 2 / 3) {
+        this.host.writeWarrantsEntry(BOOK_TYPE, book.dict, BOOK_LEASE_MILLIS);
+        this.lastBookWrite = now;
+        written++;
+      }
+    }
+    return written;
+  }
+};
+
 // ../../agentspaces-typescript/build/src/transport.js
 var defaults = /* @__PURE__ */ new Map();
 var DIALER_PACKAGES = {
@@ -7433,12 +9803,12 @@ var DueLoop = class {
       this.handle = this.timers.setTimeout(() => this.onTimer(), 0);
       return false;
     }
-    const next = this.nextDue();
-    if (next === null || now - next <= graceMillis) {
+    const next2 = this.nextDue();
+    if (next2 === null || now - next2 <= graceMillis) {
       return false;
     }
     this.stats.reinitialised += 1;
-    this.options.log?.(`${this.options.name ?? "loop"}: no run ${Math.round(now - next)} ms past its deadline; re-armed`);
+    this.options.log?.(`${this.options.name ?? "loop"}: no run ${Math.round(now - next2)} ms past its deadline; re-armed`);
     this.clear();
     this.wakeQueued = false;
     this.armedFor = now;
@@ -7446,13 +9816,13 @@ var DueLoop = class {
     return true;
   }
   nextDue() {
-    let next = null;
+    let next2 = null;
     for (const task of this.tasks.values()) {
       if (task.due !== null) {
-        next = next === null ? task.due : Math.min(next, task.due);
+        next2 = next2 === null ? task.due : Math.min(next2, task.due);
       }
     }
-    return next;
+    return next2;
   }
   clear() {
     if (this.handle !== null) {
@@ -7467,8 +9837,8 @@ var DueLoop = class {
       return;
     }
     const now = this.mono();
-    const next = this.nextDue();
-    const at = Math.min(next ?? Number.POSITIVE_INFINITY, now + this.backstopMillis);
+    const next2 = this.nextDue();
+    const at = Math.min(next2 ?? Number.POSITIVE_INFINITY, now + this.backstopMillis);
     if (this.armedFor !== null && this.armedFor === at) {
       return;
     }
@@ -7583,17 +9953,17 @@ var DueLoop = class {
           task.runs += 1;
           task.lastRunAt = now;
           this.stats.runs += 1;
-          let next;
+          let next2;
           try {
-            next = task.run(now);
+            next2 = task.run(now);
           } catch (e) {
             task.failures += 1;
             this.stats.failures += 1;
             this.options.log?.(`${this.options.name ?? "loop"}: task ${task.name} failed: ${e instanceof Error ? e.message : String(e)}`);
-            next = now + this.retryMillis;
+            next2 = now + this.retryMillis;
           }
-          if (task.due === null || next !== null && next < task.due) {
-            task.due = next;
+          if (task.due === null || next2 !== null && next2 < task.due) {
+            task.due = next2;
           }
         }
       }
@@ -7702,7 +10072,7 @@ var systemTimers = {
   clearTimeout: (handle) => globalThis.clearTimeout(handle),
   now: monotonicMillis,
   every(periodMillis, fn) {
-    let next = monotonicMillis() + periodMillis;
+    let next2 = monotonicMillis() + periodMillis;
     let handle = null;
     let stopped = false;
     const state = {
@@ -7716,7 +10086,7 @@ var systemTimers = {
       }
     };
     const schedule = () => {
-      handle = globalThis.setTimeout(run, Math.max(0, next - monotonicMillis()));
+      handle = globalThis.setTimeout(run, Math.max(0, next2 - monotonicMillis()));
       unrefIfPossible2(handle);
     };
     const run = () => {
@@ -7724,9 +10094,9 @@ var systemTimers = {
         return;
       }
       const now = monotonicMillis();
-      state.lastDriftMillis = Math.max(0, now - next);
+      state.lastDriftMillis = Math.max(0, now - next2);
       state.lateRuns = state.lastDriftMillis > periodMillis ? state.lateRuns + 1 : 0;
-      next = Math.max(next + periodMillis, now + 1);
+      next2 = Math.max(next2 + periodMillis, now + 1);
       try {
         fn();
       } finally {
@@ -8742,6 +11112,15 @@ var TrieAudit = class {
       if (trie === void 0) {
         continue;
       }
+      if (this.host.serves !== void 0 && !this.host.serves(stream, from)) {
+        const root = nodes.some((n) => n.count === void 0 && n.path.length === 0);
+        if (root && this.openedWith(from) && (this.host.collects?.(stream, from) ?? false)) {
+          fallback.push(stream);
+          continue;
+        }
+        this.host.withheld?.(from, stream);
+        continue;
+      }
       if (trie === null) {
         if (nodes.some((n) => n.count === void 0 && n.path.length === 0) && this.openedWith(from)) {
           fallback.push(stream);
@@ -8901,7 +11280,7 @@ var TrieAudit = class {
         }
       }
     }
-    const next = [];
+    const next2 = [];
     if (exchanged && descent !== void 0 && byStream.get(stream) === descent) {
       const room = Math.max(0, EXCHANGES_MAX - descent.exchanges) * TREE_NODES_MAX;
       let dropped = false;
@@ -8926,13 +11305,13 @@ var TrieAudit = class {
         }
         descent.pending = [];
       }
-      while (descent.pending.length > 0 && next.length < TREE_NODES_MAX) {
+      while (descent.pending.length > 0 && next2.length < TREE_NODES_MAX) {
         const ask = descent.pending.shift();
         if (descent.inFlight.has(ask.key) || !descent.expected.has(ask.key)) {
           continue;
         }
         descent.inFlight.set(ask.key, ask);
-        next.push({ path: ask.path, count: ask.count });
+        next2.push({ path: ask.path, count: ask.count });
       }
       if (descent.pending.length === 0 && descent.inFlight.size === 0) {
         byStream.delete(stream);
@@ -8944,8 +11323,8 @@ var TrieAudit = class {
     for (const reason of refused) {
       this.refuse(from, stream, reason);
     }
-    if (next.length > 0) {
-      requests[stream] = next;
+    if (next2.length > 0) {
+      requests[stream] = next2;
     }
     if (ids.size > 0) {
       fetch2.push([stream, [...ids]]);
@@ -9258,23 +11637,23 @@ var TrieAudit = class {
         if (w.dueAt > now) {
           continue;
         }
-        const next = members.find((member) => !w.asked.has(member));
-        if (next === void 0) {
+        const next2 = members.find((member) => !w.asked.has(member) && (this.host.serves?.(stream, member) ?? true));
+        if (next2 === void 0) {
           w.parkedAt = now;
           w.asked.clear();
           this.counters.fetchParked += 1;
           continue;
         }
-        w.at = next;
-        let queues = this.ready.get(next);
+        w.at = next2;
+        let queues = this.ready.get(next2);
         if (queues === void 0) {
           queues = /* @__PURE__ */ new Map();
-          this.ready.set(next, queues);
+          this.ready.set(next2, queues);
         }
         const queue = queues.get(stream) ?? /* @__PURE__ */ new Set();
         queues.set(stream, queue);
         queue.add(id);
-        touched.add(next);
+        touched.add(next2);
       }
     }
     for (const [stream, byId] of [...this.wanted]) {
@@ -9473,6 +11852,16 @@ function unref(timer) {
 }
 var RECORDLESS_HINT = "wire.recordless";
 var MAX_PENDING_RECORDLESS = 1024;
+var SpaceAdmissionError = class extends Error {
+  space;
+  agent;
+  constructor(message, space, agent) {
+    super(message);
+    this.space = space;
+    this.agent = agent;
+    this.name = "SpaceAdmissionError";
+  }
+};
 var HASHES_HINT = "wire.hashes";
 var AE_HINT = "wire.ae";
 var AE_LEVEL = "2";
@@ -9482,6 +11871,7 @@ var PROBE_HASH_STREAMS = 32;
 var PROBE_QUIET_ROUNDS = 4;
 var PULL_CONTINUATIONS_MAX = 64;
 var COLLECTED_ACK_HOLD_MILLIS = LAPSED_GRACE_MILLIS;
+var EMPTY_DIGEST_HASH = fromHex("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
 var APPCARD_HINT = "wire.appcard";
 var APPCARD_LEVEL = 2;
 function appCardLevelOf(text) {
@@ -10068,6 +12458,708 @@ var Peer = class {
     const ad = this.founding?.["advertisement"];
     return typeof ad?.["issuer"] === "string" ? ad["issuer"] : null;
   }
+  // ------------------------------------------------------------------ the warrants (SPEC §7.5a, srad/authorization.md)
+  /**
+   * The warrants of this peer's group when it is warranted ({@link enableWarrants}); null in a legacy group, which
+   * judges nothing by them, carries no `wire.authz=1`, and whose wire is untouched.
+   */
+  warrants = null;
+  /** The digest lines of states and claims the warrants refused on evidence that may be late (AZ-J-07). */
+  admissionAcks = /* @__PURE__ */ new Set();
+  /** Times the refusals above were forgotten because the warrants moved, so anti-entropy offers them again. */
+  admissionReconsidered = 0;
+  /**
+   * Claims on entries this replica does not hold yet (srad/authorization.md D50), as Java's pendingClaims: a take is
+   * judged by the entry's real writer, which only its record names, so it waits here, acknowledged like other late
+   * evidence, and is judged when the record arrives ({@link applyPendingClaims}). By entry, at most
+   * DISPLACED_PER_ENTRY claims each and MAX_REFUSED_ACK entries, eldest first.
+   */
+  pendingClaims = /* @__PURE__ */ new Map();
+  /** Claims that arrived before their entry and waited for its record (D50). */
+  claimsHeldPending = 0;
+  /** Waiting claims judged once their entry's record arrived (D50). */
+  claimsJudgedLate = 0;
+  /** How many entries have claims waiting for their record now (D50). */
+  claimsPending() {
+    return this.pendingClaims.size;
+  }
+  /** Whether {@link selfAd} is building, so a hint change it causes does not advertise from inside it. */
+  buildingSelfAd = false;
+  /** SpaceIds of the space names this peer resolved, so a judgement names its space without hashing each time. */
+  spaceIdNames = /* @__PURE__ */ new Map();
+  /**
+   * Makes this peer judge its group by the warrants (SPEC §7.5a; srad/authorization.md AZ-G-07), as Java's
+   * `GroupWarrants` does for a group configured `authz.mode: warrants`: it attaches the reserved space `warrants`,
+   * reads the books and grants held there and the members' `aspace:roles` hints, proves the `delegation:` subjects
+   * members' delegated credentials name under `aspace:join` (and `credentialHints`), carries its own grants (the
+   * `grants` a launcher handed it) in its hint, refuses locally a write, take or completion the book refuses, and as a
+   * replica judges every inbound record, claim, completion and renewal per entry, closed until the book arrives (D27).
+   * Call it before connecting, so the first self-advertisement carries the hint. The founder, which roots every right,
+   * is the verified founding's issuer (join by GroupID) unless `founder` names it.
+   */
+  enableWarrants(options = {}) {
+    if (this.warrants !== null) {
+      return this.warrants;
+    }
+    const founder = options.founder ?? this.founderId();
+    if (founder === null) {
+      throw new Error("a warranted group roots every right at its founder: join by GroupID (a signed founding) or name the founder");
+    }
+    const bound = new Warrants({
+      identity: this.identity,
+      group: this.group,
+      now: () => this.now(),
+      peerRevoked: (peer) => this.revocations.peerRevoked(peer),
+      delegationRevoked: (hash) => this.revocations.credentials.has(`JOIN_CREDENTIAL:${toHex(hash)}`),
+      writeWarrantsEntry: (type, value, leaseMillis) => this.writeEntry(SPACE, type, value, "warrants", leaseMillis)
+    }, founder, options);
+    this.warrants = bound;
+    this.joinSpace(SPACE);
+    const now = this.now();
+    for (const dto of this.states.values()) {
+      const record = dto["record"];
+      if (record === void 0 || this.spaceNameOfId(record["spaceId"]) !== SPACE || !present(dto)) {
+        continue;
+      }
+      const value = decodeWarrantsValue(record["type"], this.payloadOf(dto));
+      if (value instanceof RoleBook) {
+        bound.index.offerBook(value, now);
+      } else if (value instanceof RoleGrant) {
+        bound.index.offerGrant(value, now);
+      }
+    }
+    for (const [issuer, ad] of this.members) {
+      const hints = ad["resourceHints"];
+      if (hints !== null && typeof hints === "object" && !Array.isArray(hints)) {
+        bound.onHints(issuer, hints);
+      }
+    }
+    bound.proveOwn(this.resourceHints);
+    bound.index.onChange(() => this.reconsiderRefused());
+    bound.index.onChange(() => this.servingMoved());
+    for (const dto of this.states.values()) {
+      const space = this.spaceNameOfId(dto["record"]?.["spaceId"]);
+      if (space !== null) {
+        this.bindPayload(dto["record"]["payloadRef"], `space:${space}`);
+      }
+    }
+    bound.onHintChange(() => {
+      if (!this.buildingSelfAd && this.connected()) {
+        this.introduce();
+      }
+    });
+    return bound;
+  }
+  /** The name of a space of this group from its SpaceId: `warrants`, a space this peer joined, or one the book names. */
+  spaceNameOfId(spaceId) {
+    if (typeof spaceId !== "string") {
+      return null;
+    }
+    const known = this.spaceIdNames.get(spaceId);
+    if (known !== void 0) {
+      return known;
+    }
+    const candidates = [SPACE, ...this.joinedSpaces, ...this.warrants?.book()?.spaces.keys() ?? []];
+    for (const name of candidates) {
+      const id = wireSpaceId(this.group, name);
+      if (!this.spaceIdNames.has(id)) {
+        this.spaceIdNames.set(id, name);
+      }
+      if (id === spaceId) {
+        return name;
+      }
+    }
+    return null;
+  }
+  /** What this replica knows of one held entry for a judgement (SpaceAdmission.EntryFacts). */
+  factsOf(dto) {
+    const record = dto?.["record"];
+    if (dto === void 0 || record === void 0) {
+      return { kind: null, owner: null, tags: {}, value: () => null };
+    }
+    const tags = record["tags"];
+    return {
+      kind: typeof record["type"] === "string" ? record["type"] : null,
+      owner: typeof record["issuer"] === "string" ? record["issuer"] : null,
+      tags: tags !== null && typeof tags === "object" && !Array.isArray(tags) ? tags : {},
+      value: () => decodeWarrantsValue(record["type"], this.payloadOf(dto))
+    };
+  }
+  /**
+   * SPEC §7.5 under the warrants, as Java's ReplicatedSpace.admitsState: the actor of the transition an inbound state
+   * carries must be admitted. A new entry needs its issuer admitted to write; a completion of a held entry needs the
+   * claim holder admitted to take that entry; a renewal (a newer lease stamp) needs the issuer admitted to write
+   * again; a state already known and a withdrawal pass. A refusal that may be late evidence is acknowledged in the
+   * digest until the warrants move; a forged book or grant is dropped unacknowledged (Java strikes its writer).
+   */
+  admitsWarranted(dto, record) {
+    const bound = this.warrants;
+    const entryId = String(record["entryId"]);
+    let actor = String(record["issuer"]);
+    let scope = "WRITE";
+    let judged = dto;
+    const local = this.states.get(entryId);
+    if (local !== void 0) {
+      if (dto["completed"] && !local["completed"]) {
+        const claim = this.claims.get(entryId)?.["claim"];
+        if (claim === void 0) {
+          return false;
+        }
+        actor = String(claim["holder"]);
+        scope = "TAKE";
+        judged = local;
+      } else if (dto["completed"] || compareHlc(dto["leaseStamp"], local["leaseStamp"]) <= 0) {
+        return true;
+      }
+    }
+    const now = this.now();
+    const space = this.spaceNameOfId(record["spaceId"]);
+    if (space === null) {
+      bound.index.refusals.refused("?", scope === "TAKE" ? TAKE : WRITE, "unknown-space", `the space ${String(record["spaceId"])} is not one this replica joined`);
+      return false;
+    }
+    const facts = this.factsOf(judged);
+    if (bound.admitsEntry(actor, scope, space, facts, now)) {
+      return true;
+    }
+    if (!bound.strikesOnRefusal(actor, space, facts, now)) {
+      this.acknowledgeAdmission(`e:${entryId}=${stateHash(dto)}`, () => this.acknowledge(dto, record));
+    }
+    return false;
+  }
+  /** Acknowledges a refusal of the warrants in the digest (`acknowledge` names it) and keeps it for reconsideration. */
+  acknowledgeAdmission(line, acknowledge) {
+    acknowledge();
+    if (!this.refusedAck.has(line)) {
+      return;
+    }
+    if (this.admissionAcks.size >= 2 * MAX_REFUSED_ACK) {
+      for (const held of [...this.admissionAcks]) {
+        if (!this.refusedAck.has(held)) {
+          this.admissionAcks.delete(held);
+        }
+      }
+    }
+    this.admissionAcks.add(line);
+  }
+  /**
+   * ReplicatedSpace.reconsiderRefused (AZ-J-07): the warrants moved (a book or grant counts, a grant became live or
+   * lapsed, a delegation was proved or expired), so every refusal they acknowledged is forgotten, anti-entropy offers
+   * those states and claims again, and each is judged on the new evidence.
+   */
+  reconsiderRefused() {
+    if (this.admissionAcks.size === 0) {
+      return;
+    }
+    for (const line of this.admissionAcks) {
+      this.refusedAck.delete(line);
+    }
+    this.admissionAcks.clear();
+    this.admissionReconsidered += 1;
+  }
+  /** Keeps a claim on an entry this replica does not hold yet, to be judged when its record arrives (D50). */
+  holdPendingClaim(entryId, signed, committed) {
+    let waiting = this.pendingClaims.get(entryId);
+    if (waiting === void 0) {
+      if (this.pendingClaims.size >= MAX_REFUSED_ACK) {
+        const eldest = this.pendingClaims.keys().next().value;
+        if (eldest !== void 0) {
+          this.pendingClaims.delete(eldest);
+        }
+      }
+      waiting = [];
+      this.pendingClaims.set(entryId, waiting);
+    }
+    const hash = claimHash(signed["claim"]);
+    if (waiting.some((held) => claimHash(held.signed["claim"]) === hash)) {
+      return;
+    }
+    if (waiting.length >= DISPLACED_PER_ENTRY) {
+      waiting.shift();
+    }
+    waiting.push({ signed, committed });
+    this.claimsHeldPending += 1;
+  }
+  /**
+   * Judges the claims that waited for an entry's record, now that a state carrying the record verified (D50), as
+   * Java's applyPendingClaims: each one's acknowledgement is dropped and the claim folded, admitted or refused by the
+   * entry's real writer. Runs before the arriving state is authenticated, since a completion authenticates against
+   * its holder's claim.
+   */
+  applyPendingClaims(entryId, arriving) {
+    const waiting = this.pendingClaims.get(entryId);
+    if (waiting === void 0) {
+      return;
+    }
+    this.pendingClaims.delete(entryId);
+    for (const { signed } of waiting) {
+      const line = `c:${entryId}=${claimHash(signed["claim"])}`;
+      this.admissionAcks.delete(line);
+      this.refusedAck.delete(line);
+      this.ackForgetAt.delete(line);
+    }
+    for (const { signed, committed } of waiting) {
+      this.claimsJudgedLate += 1;
+      this.foldClaim(entryId, signed, committed, arriving);
+    }
+  }
+  /** Refuses a local act the warrants refuse, naming why (ReplicatedSpace.requireEntryAdmitted). */
+  requireEntryAdmitted(actor, operation, scope, space, facts) {
+    const bound = this.warrants;
+    if (bound === null) {
+      return;
+    }
+    const now = this.now();
+    if (!bound.admitsEntry(actor, scope, space, facts, now)) {
+      throw new SpaceAdmissionError(`agent ${actor} is not admitted to ${operation} on space '${space}': ` + bound.explainEntry(actor, scope, space, facts, now), space, actor);
+    }
+  }
+  // ------------------------------------------------- read secrecy (SPEC §7.5a "Read secrecy", §5.3 "Gated streams")
+  /*
+   * srad/authorization.md D29 as Java's GossipBus, ReplicatedSpace and PeerNode build it: a holder serves a `closed`
+   * space only to a peer that reads it. Every path where this peer serves a space's state to another member asks
+   * {@link servingTo}; every local read judges the agent doing it. A legacy group (no warrants) asks nothing, and every
+   * space that is not `closed` is served `FULL` to everyone, so neither changes a byte on the wire.
+   */
+  withheldCounts = /* @__PURE__ */ new Map();
+  withheldStreams = /* @__PURE__ */ new Map();
+  withheldLogged = /* @__PURE__ */ new Set();
+  /** Pushes (rumors) this peer left out because the stream is not served to the member (GossipBus.pushesSkipped). */
+  pushesSkipped = 0;
+  unroutableCounts = /* @__PURE__ */ new Map();
+  unroutableListeners = /* @__PURE__ */ new Set();
+  /** Answers this replica gave a reader as a drop box, each carrying only its own entries (ReplicatedSpace.dropBoxAnswers). */
+  dropBoxAnswers = 0;
+  /** Own entries a reader acknowledged in a drop box, with the state hash each was acknowledged at (D29b). */
+  dropAcked = /* @__PURE__ */ new Map();
+  /**
+   * D29i: per entry, the join of the states its writer signed (every state that is not completed), the state the writer
+   * itself holds; kept only in a warranted group, forgotten at collection.
+   */
+  writerStates = /* @__PURE__ */ new Map();
+  /** The streams whose entries reference each payload (a block CID or a content root), for {@link servesPayload}. */
+  payloadStreams = /* @__PURE__ */ new Map();
+  /** The members served (FULL or COLLECT) per space at the last change of the warrants, for the targeted rounds. */
+  servedAtEvidence = /* @__PURE__ */ new Map();
+  servingCheckQueued = false;
+  /** Where a withheld request is logged, once per member, kind and stream. */
+  onSecrecyLog = null;
+  /** Whether any stream may be served other than `FULL` here (GossipBus.gated): only in a warranted group. */
+  gated() {
+    return this.warrants !== null;
+  }
+  /**
+   * GossipBus.servingTo: how a stream is served to a member now. A space this peer holds (joined) answers by the
+   * warrants' serving of the pair; a stream it holds no replica of (a closed space it only relays, a ref's push stream)
+   * by the stream gate, to the space's readers alone (D29c); every other stream, and everything in a legacy group, is
+   * `FULL`. A member this peer cannot name (an unidentified link) is served only what is not `closed`.
+   */
+  servingTo(streamId, peer) {
+    const bound = this.warrants;
+    if (bound === null) {
+      return "FULL";
+    }
+    const space = spaceOfStream(streamId);
+    if (space === null) {
+      return "FULL";
+    }
+    const now = this.now();
+    if (peer === null) {
+      return space === SPACE || bound.posture(space) !== "closed" ? "FULL" : "NONE";
+    }
+    if (streamId.startsWith("space:") && this.joinedSpaces.has(space)) {
+      return bound.serving(this.identity.peerId, peer, space, now);
+    }
+    return bound.streamServing(streamId, peer, now);
+  }
+  /** Whether this peer pushes a stream's items (rumors) to a member (D29). */
+  pushesTo(streamId, peer) {
+    return servingPushes(this.servingTo(streamId, peer));
+  }
+  /** Whether a stream is served `FULL` to a member: always outside a warranted group. */
+  fullTo(streamId, peer) {
+    return this.warrants === null || this.servingTo(streamId, peer) === "FULL";
+  }
+  /**
+   * GossipBus.withhold: counts what a member asked of a stream that was not served to it (D29, AZ-E-04). An honest
+   * member never asks, so each count is a stale view or a member trying a way in. Logged once per member, kind and stream.
+   */
+  withhold(kind, from, streamId) {
+    this.withheldCounts.set(kind, (this.withheldCounts.get(kind) ?? 0) + 1);
+    this.withheldStreams.set(streamId, (this.withheldStreams.get(streamId) ?? 0) + 1);
+    const key = `${from ?? "?"}|${kind}|${streamId}`;
+    if (!this.withheldLogged.has(key)) {
+      this.withheldLogged.add(key);
+      if (this.withheldLogged.size > 1024) {
+        this.withheldLogged.delete(this.withheldLogged.values().next().value);
+      }
+      this.onSecrecyLog?.(`withheld ${kind} of ${streamId} from ${from ?? "?"}: the stream is not served to it (SPEC \xA77.5a, D29); counted, logged once per member`);
+    }
+  }
+  /** GossipBus.withheld: what this peer withheld from members, by kind (every kind of {@link warrants.WITHHELD_KINDS}). */
+  withheld() {
+    const out = {};
+    for (const kind of WITHHELD_KINDS) {
+      out[kind] = this.withheldCounts.get(kind) ?? 0;
+    }
+    return out;
+  }
+  /** GossipBus.withheldByStream, a snapshot. */
+  withheldByStream() {
+    return Object.fromEntries([...this.withheldStreams].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0));
+  }
+  /** GossipBus.unroutableByStream: frames of gated streams no carrier with `read` could take to a reader (D29c). */
+  unroutableByStream() {
+    return Object.fromEntries([...this.unroutableCounts].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0));
+  }
+  /** GossipBus.onUnroutable: hears each frame of a gated stream no relay with `read` could carry to a reader (D29c). */
+  onUnroutable(listener) {
+    this.unroutableListeners.add(listener);
+    return () => {
+      this.unroutableListeners.delete(listener);
+    };
+  }
+  /** GossipBus.unroutable: a reader with no reader link, counted and told, for the platform to raise as a finding. */
+  unroutable(streamId, target) {
+    this.unroutableCounts.set(streamId, (this.unroutableCounts.get(streamId) ?? 0) + 1);
+    this.withhold("relay", target, streamId);
+    for (const listener of [...this.unroutableListeners]) {
+      try {
+        listener(streamId, target);
+      } catch {
+      }
+    }
+  }
+  /** GossipBus.mayRelay: whether a relay may carry a frame of these streams, each served `FULL` to it (D29c). */
+  mayRelay(relay, streams) {
+    for (const stream of streams) {
+      if (this.servingTo(stream, relay) !== "FULL") {
+        return false;
+      }
+    }
+    return true;
+  }
+  /**
+   * PeerNode.streamsOf: the streams a frame names (a rumor's stream, the streams of a digest or a pull answer, the
+   * hashes of a probe's answer), read back from the body this peer made; asked only in a warranted group.
+   */
+  streamsOfFrame(kind, body) {
+    const out = /* @__PURE__ */ new Set();
+    if (kind !== "RUMOR" && kind !== "DIGEST" && kind !== "PULL_RESP" && kind !== "PING" && kind !== "ACK") {
+      return out;
+    }
+    let decoded;
+    try {
+      decoded = decodeBody({ kind, body });
+    } catch {
+      return out;
+    }
+    if (decoded === null) {
+      return out;
+    }
+    const keysOf2 = (value) => {
+      if (value !== null && typeof value === "object" && !Array.isArray(value) && !(value instanceof Uint8Array)) {
+        for (const key of Object.keys(value)) {
+          out.add(key);
+        }
+      }
+    };
+    if (kind === "RUMOR") {
+      if (typeof decoded["streamId"] === "string") {
+        out.add(decoded["streamId"]);
+      }
+    } else if (kind === "DIGEST") {
+      keysOf2(decoded["digests"]);
+      keysOf2(decoded["hashes"]);
+      keysOf2(decoded["tree"]);
+      keysOf2(decoded["ids"]);
+      if (Array.isArray(decoded["want"])) {
+        for (const stream of decoded["want"]) {
+          out.add(String(stream));
+        }
+      }
+    } else if (kind === "PULL_RESP") {
+      keysOf2(decoded["deltas"]);
+      keysOf2(decoded["remainder"]);
+    } else {
+      keysOf2(decoded["hashes"]);
+    }
+    return out;
+  }
+  /**
+   * PeerNode.sendViaRelay's gate (D29c): whether a frame bound for `to` may cross `carrier`, a member that relays it
+   * (the seed of a dial-only peer, or the link a frame for a stranger goes out on). Every stream the frame names must be
+   * served `FULL` to the carrier; when one is not, the frame is not sent and, for each stream the target is served, the
+   * reader with no reader link is counted unroutable. Always true outside a warranted group.
+   */
+  carrierAllows(kind, body, carrier, to) {
+    if (this.warrants === null || carrier === to) {
+      return true;
+    }
+    const streams = this.streamsOfFrame(kind, body);
+    if (streams.size === 0 || this.mayRelay(carrier, streams)) {
+      return true;
+    }
+    for (const stream of streams) {
+      if (this.servingTo(stream, to) !== "NONE") {
+        this.unroutable(stream, to);
+      }
+    }
+    return false;
+  }
+  /** The member at the other end of a link (null: the dialed channel), or null when this peer cannot name it. */
+  peerOfLink(link) {
+    const channel = link === null ? this.channel : link.channel;
+    const session = link === null ? this.session : link.session;
+    const attested = channel?.attestedPeer() ?? null;
+    if (attested !== null) {
+      return attested;
+    }
+    if (session !== null && session.established() !== null) {
+      return session.remote;
+    }
+    if (link === null) {
+      return this.seedPeer ?? (this.dialPeers.size === 1 ? this.dialPeers.values().next().value : null);
+    }
+    return link.peers.size === 1 ? link.peers.values().next().value : null;
+  }
+  /** Whether a frame to `to` crosses another member on its way: a relayed path, or the dialed channel to a stranger. */
+  crossesRelay(to, heardRelayed) {
+    if (heardRelayed || this.relayFor(to) !== null) {
+      return true;
+    }
+    if (this.linkFor(to) !== null || this.channel === null) {
+      return false;
+    }
+    return this.peerOfLink(null) !== to;
+  }
+  /**
+   * GossipBus.bindPayload: an entry of a stream references a payload held outside it (a block CID or a content root),
+   * so the payload is served as the stream is (D29d). Only in a warranted group.
+   */
+  bindPayload(ref, streamId) {
+    if (typeof ref !== "string" || ref.length === 0 || this.warrants === null) {
+      return;
+    }
+    let streams = this.payloadStreams.get(ref);
+    if (streams === void 0) {
+      streams = /* @__PURE__ */ new Set();
+      this.payloadStreams.set(ref, streams);
+    }
+    streams.add(streamId);
+  }
+  unbindPayload(ref, streamId) {
+    if (typeof ref !== "string") {
+      return;
+    }
+    const streams = this.payloadStreams.get(ref);
+    if (streams !== void 0) {
+      streams.delete(streamId);
+      if (streams.size === 0) {
+        this.payloadStreams.delete(ref);
+      }
+    }
+  }
+  /**
+   * GossipBus.servesPayload (D29d): a payload no stream references here is served as before; one that streams reference
+   * is served when one of them answers the member, so a block or blob a `closed` space references goes only to its
+   * readers (and to the writer whose own entry it is). A refusal is counted as `payload`.
+   */
+  servesPayload(requester, ref) {
+    const streams = this.payloadStreams.get(ref);
+    if (streams === void 0 || streams.size === 0) {
+      return true;
+    }
+    for (const stream of streams) {
+      if (servingAnswers(this.servingTo(stream, requester))) {
+        return true;
+      }
+    }
+    this.withhold("payload", requester, streams.values().next().value);
+    return false;
+  }
+  /** ReplicatedSpace.dropBox (D29b): this peer may write the `closed` space and may not read it. */
+  dropBox(space) {
+    return this.warrants !== null && this.warrants.dropBox(this.identity.peerId, space, this.now());
+  }
+  /** Whether an entry's record was written by an agent of `peer`. */
+  writtenBy(dto, peer) {
+    const issuer = dto["record"]?.["issuer"];
+    return typeof issuer === "string" && peerOf(issuer) === peer;
+  }
+  /**
+   * ReplicatedSpace.acknowledgementsFor (D29b, D29i): what a reader offers a drop box's writer in place of its digest,
+   * an `e:<id>=<hash>` line for each entry the writer's peer wrote that this replica holds, sorted, and nothing else.
+   * The hash is that of the state the writer itself wrote, never this replica's current state, so a later take or
+   * completion here changes nothing the writer sees.
+   */
+  acknowledgementsFor(space, peer) {
+    const lines = [];
+    for (const [entryId, dto] of this.statesOf(space)) {
+      if (this.writtenBy(dto, peer)) {
+        const written = this.writerStates.get(entryId);
+        if (written !== void 0) {
+          lines.push(`e:${entryId}=${stateHash(written)}`);
+        }
+      }
+    }
+    lines.sort();
+    return utf8(lines.map((line) => `${line}
+`).join(""));
+  }
+  /**
+   * ReplicatedSpace.dropBoxDigest (D29b): an `e:` line for each entry this peer wrote that no reader acknowledged at its
+   * current state, and nothing else; empty, hence equal to the empty digest a reader opens with, once every own entry
+   * has arrived.
+   */
+  dropBoxDigest(space) {
+    const self = this.identity.peerId;
+    const lines = [];
+    for (const [entryId, dto] of this.statesOf(space)) {
+      const hash = this.stateHashOf(dto);
+      if (this.writtenBy(dto, self) && this.dropAcked.get(entryId) !== hash) {
+        lines.push(`e:${entryId}=${hash}`);
+      }
+    }
+    lines.sort();
+    return utf8(lines.map((line) => `${line}
+`).join(""));
+  }
+  /**
+   * ReplicatedSpace.dropBoxDelta (D29b): the own entries a drop box answers a reader's acknowledgements with, each own
+   * entry the reader did not name and no reader acknowledged at its current state, and each it named at another hash.
+   * Every own entry the reader named counts as acknowledged at its current state from then on. Nothing but this peer's
+   * own entries ever goes.
+   */
+  dropBoxOffers(space, remoteDigest) {
+    const named = /* @__PURE__ */ new Map();
+    for (const line of parseDigestLines(remoteDigest)) {
+      const eq2 = line.indexOf("=");
+      if (line.startsWith("e:") && eq2 > 2) {
+        named.set(line.substring(2, eq2), line.substring(eq2 + 1));
+      }
+    }
+    const self = this.identity.peerId;
+    const offers = [];
+    let moved3 = false;
+    for (const [entryId, dto] of this.statesOf(space)) {
+      if (!this.writtenBy(dto, self)) {
+        continue;
+      }
+      const hash = this.stateHashOf(dto);
+      const theirs = named.get(entryId);
+      if (theirs === void 0) {
+        if (this.dropAcked.get(entryId) !== hash) {
+          offers.push({ id: entryId, dto });
+        }
+        continue;
+      }
+      if (theirs !== hash) {
+        offers.push({ id: entryId, dto });
+      }
+      if (this.dropAcked.get(entryId) !== hash) {
+        this.dropAcked.set(entryId, hash);
+        moved3 = true;
+      }
+    }
+    for (const entryId of [...this.dropAcked.keys()]) {
+      if (!this.states.has(entryId)) {
+        this.dropAcked.delete(entryId);
+      }
+    }
+    if (moved3) {
+      this.replicaVersion += 1;
+    }
+    if (offers.length > 0) {
+      this.dropBoxAnswers += 1;
+    }
+    return offers;
+  }
+  /**
+   * ReplicatedSpace.servingMoved: the warrants moved, so the digests are taken again (a drop box's lines and a member's
+   * serving may have changed), and each member now served (as a reader, or as a drop box this replica collects from)
+   * that was not at the last change gets a targeted round, so a grant that arrives starts the flow within one round.
+   * Run after the change settles (a microtask), never inside the fold that moved the view.
+   */
+  servingMoved() {
+    this.replicaVersion += 1;
+    if (this.servingCheckQueued) {
+      return;
+    }
+    this.servingCheckQueued = true;
+    queueMicrotask(() => {
+      this.servingCheckQueued = false;
+      this.replicaVersion += 1;
+      const members = this.linkedMembers();
+      const newly = /* @__PURE__ */ new Set();
+      for (const space of this.pulledSpaces) {
+        if (space === SPACE) {
+          continue;
+        }
+        const stream = `space:${space}`;
+        const now = /* @__PURE__ */ new Set();
+        for (const member of members) {
+          const s = this.servingTo(stream, member);
+          if (s === "FULL" || s === "COLLECT") {
+            now.add(member);
+          }
+        }
+        const before = this.servedAtEvidence.get(space) ?? /* @__PURE__ */ new Set();
+        for (const member of now) {
+          if (!before.has(member)) {
+            newly.add(member);
+          }
+        }
+        this.servedAtEvidence.set(space, now);
+      }
+      for (const member of newly) {
+        try {
+          this.digestTo(member);
+        } catch {
+        }
+      }
+    });
+  }
+  /**
+   * ReplicatedSpace.readable (D29h): the judgement of one agent's local read of a space. Null when the agent reads every
+   * entry, which is every space but a `closed` one of a warranted group; else the test of each entry. An agent that may
+   * read no entry of the space and holds no entry of its own there is refused at once, naming what it needs, and the
+   * refusal is counted (verb `read`). D44: an agent always reads the entries it issued itself, so one that holds an
+   * entry of its own reads those, as this replica holds them.
+   */
+  readableBy(agent, space, operation = "read") {
+    const bound = this.warrants;
+    if (bound === null) {
+      return null;
+    }
+    const now = this.now();
+    if (bound.readsAll(agent, space, now)) {
+      return null;
+    }
+    if (!this.issuedAny(agent, space, now) && !bound.readsAny(agent, space, now)) {
+      throw new SpaceAdmissionError(`agent ${agent} is not admitted to ${operation} on space '${space}': ` + bound.explainRead(agent, space, now), space, agent);
+    }
+    return (dto) => bound.admitsReadEntry(agent, space, this.factsOf(dto), now);
+  }
+  /** D44: whether this replica holds a live entry of the space the agent issued itself. */
+  issuedAny(agent, space, now) {
+    for (const dto of this.states.values()) {
+      const record = dto["record"];
+      if (record !== void 0 && record["issuer"] === agent && present(dto) && leaseExpiryOf(dto) > now && this.spaceNameOfId(record["spaceId"]) === space) {
+        return true;
+      }
+    }
+    return false;
+  }
+  /** D29h for one event or candidate: whether an agent may read an entry of a space; never throws, counts nothing. */
+  readsEntry(agent, space, dto) {
+    const bound = this.warrants;
+    if (bound === null) {
+      return true;
+    }
+    const now = this.now();
+    return bound.readsAll(agent, space, now) || bound.admitsReadEntry(agent, space, this.factsOf(dto), now);
+  }
   /** Dials the seed (`tcp` unless `scheme` says otherwise, `tls` for instance) and introduces this peer to the group. */
   async connect(host, port, scheme) {
     await this.connectAny([scheme === void 0 ? { host, port } : { host, port, scheme }]);
@@ -10217,7 +13309,7 @@ var Peer = class {
         reject2(new Error("no seed to dial"));
         return;
       }
-      let next = 0;
+      let next2 = 0;
       let inFlight = 0;
       let settled = false;
       let lastError = new Error("the peer was closed while dialing");
@@ -10229,7 +13321,7 @@ var Peer = class {
         }
       };
       const giveUpIfDone = () => {
-        if (!settled && inFlight === 0 && (next >= order.length || !this.running)) {
+        if (!settled && inFlight === 0 && (next2 >= order.length || !this.running)) {
           settled = true;
           stopStagger();
           reject2(lastError);
@@ -10237,16 +13329,16 @@ var Peer = class {
       };
       const start = () => {
         stopStagger();
-        if (settled || next >= order.length || !this.running) {
+        if (settled || next2 >= order.length || !this.running) {
           giveUpIfDone();
           return;
         }
         if (inFlight >= SEED_DIALS_IN_FLIGHT_MAX) {
           return;
         }
-        const i = order[next++];
+        const i = order[next2++];
         inFlight += 1;
-        if (next < order.length) {
+        if (next2 < order.length) {
           stagger = this.timers.setTimeout(() => {
             stagger = null;
             start();
@@ -10689,6 +13781,21 @@ var Peer = class {
   selfAd() {
     const now = this.now();
     const hints = { ...this.resourceHints, [RECORDLESS_HINT]: "1" };
+    if (this.warrants !== null) {
+      hints[AUTHZ_HINT] = AUTHZ_HINT_VALUE;
+      this.buildingSelfAd = true;
+      try {
+        this.warrants.proveOwn(this.resourceHints);
+      } finally {
+        this.buildingSelfAd = false;
+      }
+      const roles = this.warrants.publishedHint;
+      if (roles !== null) {
+        hints[ROLES_HINT] = roles;
+      } else {
+        delete hints[ROLES_HINT];
+      }
+    }
     if (this.channelAuth === "session") {
       hints[SESSION_HINT] = "1";
     }
@@ -10724,6 +13831,16 @@ var Peer = class {
       throw new Error(`${agent.agentId} is revoked in this group`);
     }
     let payload = dumps(value);
+    if (this.warrants !== null) {
+      const actor = agent !== null ? agent.agentId : this.identity.agent(agentName);
+      const written = payload;
+      this.requireEntryAdmitted(actor, "write", "WRITE", space, {
+        kind: typeName,
+        owner: actor,
+        tags,
+        value: () => decodeWarrantsValue(typeName, written)
+      });
+    }
     let payloadRef = null;
     if (this.content !== null && this.content.escalateAbove > 0 && payload.length > this.content.escalateAbove) {
       payloadRef = this.content.publishOpaque(payload, leaseMillis);
@@ -10805,7 +13922,7 @@ var Peer = class {
   }
   /** The earliest wall instant a member's advertisement lapses ({@link expireMembers}'s next due), or null. */
   nextMemberExpiry() {
-    let next = null;
+    let next2 = null;
     const linked = new Set(this.linkedMembers());
     for (const [peer, ad] of this.members) {
       if (linked.has(peer) || ad["issued"] === void 0) {
@@ -10817,11 +13934,11 @@ var Peer = class {
         if (held !== null && held > at) {
           at = held;
         }
-        next = next === null ? at : Math.min(next, at);
+        next2 = next2 === null ? at : Math.min(next2, at);
       } catch {
       }
     }
-    return next;
+    return next2;
   }
   /** The wall instant a wake's hold on a member's drop ends ({@link wakeHolds}), or null with none. */
   wakeHeldUntil(peer) {
@@ -10907,7 +14024,7 @@ var Peer = class {
     if (expires <= this.now()) {
       return null;
     }
-    const entry = { type: String(s["adType"]), ad, stored: s, issuer: String(ad["issuer"]), expires };
+    const entry2 = { type: String(s["adType"]), ad, stored: s, issuer: String(ad["issuer"]), expires };
     const id = String(ad["id"]);
     const previous = this.ads.get(id);
     if (previous !== void 0 && parseInstantMillis(previous.ad["issued"]) > parseInstantMillis(ad["issued"])) {
@@ -10921,8 +14038,8 @@ var Peer = class {
       }
     }
     this.cachedBytes += adBytes.length - (this.ads.get(id)?.stored["adBytes"] ?? new Uint8Array()).length;
-    this.ads.set(id, entry);
-    return entry;
+    this.ads.set(id, entry2);
+    return entry2;
   }
   /** Whether an advertisement of `length` bytes fits both bounds, given what the cache holds for its id. */
   fitsCache(id, length2) {
@@ -10935,10 +14052,10 @@ var Peer = class {
   /** Drops the cached advertisements whose TTL has passed. */
   evictExpiredAds() {
     const now = this.now();
-    for (const [id, entry] of this.ads) {
-      if (entry.expires <= now) {
+    for (const [id, entry2] of this.ads) {
+      if (entry2.expires <= now) {
         this.ads.delete(id);
-        this.cachedBytes -= entry.stored["adBytes"].length;
+        this.cachedBytes -= entry2.stored["adBytes"].length;
       }
     }
   }
@@ -11147,6 +14264,13 @@ var Peer = class {
       this.send(kind, body, to);
       return;
     }
+    if (this.warrants !== null) {
+      for (const hop of [relay, ...(via ?? []).filter((v) => v !== relay && v !== to)]) {
+        if (!this.carrierAllows(kind, body, hop, to)) {
+          return;
+        }
+      }
+    }
     const inner = encodeFrame(envelope(this.group, kind, this.identity.peerId, hlcNow(this.identity.peerId, this.now()), body, to), this.identity);
     const path = [relay, ...(via ?? []).filter((v) => v !== relay && v !== to)].slice(0, Math.max(1, this.maxPathHops));
     this.relayedFrames += 1;
@@ -11324,6 +14448,7 @@ var Peer = class {
           this.sessionPeers.delete(String(ad["issuer"]));
         }
         this.noteReplicationHints(issuer, hints);
+        this.warrants?.onHints(issuer, hints);
       }
     } catch {
     }
@@ -11404,6 +14529,12 @@ var Peer = class {
    * without decoding it (HLC round five, 2026-11-08).
    */
   joinSpace(space) {
+    if (this.warrants !== null && !this.joinedSpaces.has(space)) {
+      const refused = this.warrants.refusesAttach(this.identity.peerId, space, this.now());
+      if (refused !== null) {
+        throw new SpaceAdmissionError(refused, space, this.identity.agent(PEER_ASKS));
+      }
+    }
     this.joinedSpaces.add(space);
   }
   /**
@@ -11435,9 +14566,18 @@ var Peer = class {
     }
     const released = /* @__PURE__ */ new Set();
     for (const entryId of collected) {
-      const ref = this.states.get(entryId)["record"]?.["payloadRef"];
+      const record = this.states.get(entryId)["record"];
+      const ref = record?.["payloadRef"];
       if (typeof ref === "string" && (this.blocks.has(ref) || this.isBulk(ref))) {
         released.add(ref);
+      }
+      if (this.warrants !== null) {
+        const space = this.spaceNameOfId(record?.["spaceId"]);
+        if (space !== null) {
+          this.unbindPayload(ref, `space:${space}`);
+        }
+        this.writerStates.delete(entryId);
+        this.dropAcked.delete(entryId);
       }
       this.states.delete(entryId);
       this.claims.delete(entryId);
@@ -11472,8 +14612,8 @@ var Peer = class {
       this.collector = true;
       loop.add(COLLECT_TASK, (nowMono) => {
         this.collectTombstones();
-        const next = this.nextCollection();
-        return next === null ? null : nowMono + Math.max(0, next - this.now());
+        const next2 = this.nextCollection();
+        return next2 === null ? null : nowMono + Math.max(0, next2 - this.now());
       }, null);
     }
     const at = loop.now() + Math.max(0, wallMillis - this.now());
@@ -11491,9 +14631,9 @@ var Peer = class {
   /** The earliest wall instant the collection has anything to do: a horizon, a claim's lapse, a forgotten line. */
   nextCollection() {
     const now = this.now();
-    let next = Number.POSITIVE_INFINITY;
+    let next2 = Number.POSITIVE_INFINITY;
     const due = (at) => {
-      next = Math.min(next, at > now ? at : now + COLLECT_PERIOD_MILLIS);
+      next2 = Math.min(next2, at > now ? at : now + COLLECT_PERIOD_MILLIS);
     };
     for (const [entryId, signed] of this.claims) {
       if (!this.states.has(entryId)) {
@@ -11515,7 +14655,7 @@ var Peer = class {
         due(at);
       }
     }
-    return Number.isFinite(next) ? next : null;
+    return Number.isFinite(next2) ? next2 : null;
   }
   /**
    * The instants a state could become collectable, under each rule (the rule in force moves with the view; running
@@ -11601,13 +14741,45 @@ var Peer = class {
     }
     const digests = { [`space:${space}`]: utf8(this.acknowledgedLines(space)), ...revocationDigests() };
     const seed = this.seedPeer;
-    if (seed !== null && this.audits(seed)) {
+    const budgeted = seed !== null && this.audits(seed);
+    if (budgeted) {
       this.expectPull(seed);
       this.awaitBudgetedPull(seed);
+    }
+    if (this.warrants !== null) {
+      this.pullGated(space, budgeted);
+      return;
+    }
+    if (budgeted) {
       this.send("DIGEST", digestRecord({ digests, budget: this.trieAudit.budget }), null, "dial");
       return;
     }
     this.send("DIGEST", digestBody(digests), null, "dial");
+  }
+  /**
+   * {@link pullSpace} in a warranted group (D29): each destination gets the space as it is served to it, the whole-space
+   * pull toward a reader, the acknowledgements of its own entries toward a drop box this peer collects from, and nothing
+   * of the space otherwise (a drop box offers its stream in nothing it opens).
+   */
+  pullGated(space, budgeted) {
+    const stream = `space:${space}`;
+    const bodyFor = (peer) => {
+      const served = this.servingTo(stream, peer);
+      const digests = { ...revocationDigests() };
+      if (served === "FULL") {
+        digests[stream] = utf8(this.acknowledgedLines(space));
+      } else if (served === "COLLECT" && peer !== null) {
+        digests[stream] = this.acknowledgementsFor(space, peer);
+      }
+      return budgeted ? digestRecord({ digests, budget: this.trieAudit.budget }) : digestBody(digests);
+    };
+    if (this.channel !== null) {
+      this.sendOn(null, "DIGEST", bodyFor(this.peerOfLink(null)), this.session?.confirmed ? this.session.remote : null);
+      return;
+    }
+    for (const link of this.inbound.values()) {
+      this.sendOn(link, "DIGEST", bodyFor(this.peerOfLink(link)), link.session?.confirmed ? link.session.remote : null);
+    }
   }
   /**
    * Anti-entropy pull of the membership view (SPEC §5.2, v0.1.17: the view is reconcilable
@@ -11652,8 +14824,15 @@ var Peer = class {
   /** Returns decoded values of known live entries of one schema type. */
   find(typeName) {
     const results = [];
+    const reader = this.warrants === null ? null : this.identity.agent(PEER_ASKS);
     for (const dto of this.states.values()) {
       const record = dto["record"];
+      if (reader !== null && record !== void 0) {
+        const space = this.spaceNameOfId(record["spaceId"]);
+        if (space === null || !this.readsEntry(reader, space, dto)) {
+          continue;
+        }
+      }
       if (record && record["type"] === typeName && present(dto)) {
         const read = applicationValue(this.payloadOf(dto));
         if (read !== null) {
@@ -11684,6 +14863,9 @@ var Peer = class {
     if (this.revocations.refuses(holder, agent?.publicRaw ?? null, null)) {
       return null;
     }
+    if (this.warrants !== null && !this.warrants.admits(holder, "TAKE", space)) {
+      throw new SpaceAdmissionError(`agent ${holder} is not admitted to take on space '${space}' (${this.warrants.explainEntry(holder, "TAKE", space, null)})`, space, holder);
+    }
     const deadline = this.monotonic() + timeoutMillis;
     while (this.monotonic() < deadline) {
       this.pullSpacePaced(space, settleMillis);
@@ -11699,6 +14881,12 @@ var Peer = class {
         }
         const current = this.claims.get(entryId)?.["claim"];
         if (current && Number(current["expiresAtMillis"]) > now) {
+          continue;
+        }
+        if (this.warrants !== null && !this.warrants.admitsEntry(holder, "TAKE", space, this.factsOf(dto))) {
+          continue;
+        }
+        if (this.warrants !== null && !this.readsEntry(holder, space, dto)) {
           continue;
         }
         const read = applicationValue(this.payloadOf(dto));
@@ -11720,7 +14908,7 @@ var Peer = class {
         this.pullSpacePaced(space, settleMillis);
         await this.foldOrTimeout(takeFollowUpMillis(settleMillis));
         const winner = this.claims.get(entryId)?.["claim"];
-        if (winner && winner["holder"] === holder && Number(winner["epoch"]) === epoch && Number(winner["expiresAtMillis"]) > this.now() && present(this.states.get(entryId) ?? {}) && !this.revocations.refuses(holder, agent?.publicRaw ?? null, null)) {
+        if (winner && winner["holder"] === holder && Number(winner["epoch"]) === epoch && winner["stamp"] === claim["stamp"] && Number(winner["expiresAtMillis"]) > this.now() && present(this.states.get(entryId) ?? {}) && !this.revocations.refuses(holder, agent?.publicRaw ?? null, null)) {
           if (this.outbidCompletions.get(entryId) === epoch) {
             try {
               this.acknowledgeDisplacedCompletion(space, entryId, agent);
@@ -11743,6 +14931,10 @@ var Peer = class {
    */
   completeEntry(space, entryId, agent = null) {
     this.requireHeld(space, entryId, agent);
+    if (this.warrants !== null) {
+      const holder = agent?.agentId ?? String(this.claims.get(entryId)["claim"]["holder"]);
+      this.requireEntryAdmitted(holder, "complete", "TAKE", space, this.factsOf(this.states.get(entryId)));
+    }
     const heldEpoch = claimNumber(this.claims.get(entryId)["claim"]["epoch"]);
     if (this.outbidCompletions.get(entryId) === heldEpoch) {
       this.outbidCompletions.delete(entryId);
@@ -11808,7 +15000,13 @@ var Peer = class {
       }
       this.foldClaim(id, claim);
     }
-    for (const held of snapshot["states"] ?? []) {
+    let states = snapshot["states"] ?? [];
+    if (this.warrants !== null) {
+      const warrantsId = wireSpaceId(this.group, SPACE);
+      const inWarrants = (held) => (held?.["record"] ?? {})["spaceId"] === warrantsId;
+      states = [...states.filter(inWarrants), ...states.filter((held) => !inWarrants(held))];
+    }
+    for (const held of states) {
       const dto = conformed(held, ENTRY_STATE);
       if (dto === null) {
         this.deltasUndecodable += 1;
@@ -12035,21 +15233,54 @@ var Peer = class {
     if (to !== null) {
       const link = this.linkFor(to);
       if (link !== null || this.channel !== null) {
+        if (link === null && this.warrants !== null && !this.carrierAllows(kind, body, this.peerOfLink(null), to)) {
+          return;
+        }
         this.sendOn(link, kind, body, to);
       } else {
+        const streams = this.warrants === null ? null : this.streamsOfFrame(kind, body);
+        let refused = false;
+        let sent = false;
         for (const other of this.inbound.values()) {
+          const carrier = streams === null ? null : this.peerOfLink(other);
+          if (streams !== null && carrier !== to && !this.mayRelay(carrier, streams)) {
+            refused = true;
+            continue;
+          }
+          sent = true;
           this.sendOn(other, kind, body, to);
+        }
+        if (refused && !sent) {
+          this.carrierAllows(kind, body, null, to);
         }
       }
       return;
     }
+    const pushed = kind === "RUMOR" && this.warrants !== null ? this.rumorStream(body) : null;
     if (this.channel !== null) {
-      this.sendOn(null, kind, body, this.session?.confirmed ? this.session.remote : null);
+      if (pushed === null || this.pushesTo(pushed, this.peerOfLink(null))) {
+        this.sendOn(null, kind, body, this.session?.confirmed ? this.session.remote : null);
+      } else {
+        this.pushesSkipped += 1;
+      }
     }
     if (scope === "all" || this.channel === null) {
       for (const link of this.inbound.values()) {
+        if (pushed !== null && !this.pushesTo(pushed, this.peerOfLink(link))) {
+          this.pushesSkipped += 1;
+          continue;
+        }
         this.sendOn(link, kind, body, link.session?.confirmed ? link.session.remote : null);
       }
+    }
+  }
+  /** The stream of a rumor body this peer made, or null when it does not read. */
+  rumorStream(body) {
+    try {
+      const stream = loads(body)["streamId"];
+      return typeof stream === "string" ? stream : null;
+    } catch {
+      return null;
     }
   }
   /** One frame on one link (null: the dialed channel), under that link's session when it has one. */
@@ -12230,7 +15461,7 @@ var Peer = class {
     } else if (kind === "PING") {
       const answer = typeof sender === "string" ? (body) => this.answerProbe(body, sender, link, heardRelayed, carrier) : (body) => this.send("ACK", body);
       if (this.auditOn && typeof sender === "string" && (decoded["hashes"] !== void 0 || decoded["root"] !== void 0)) {
-        this.onProbeHashes(sender, decoded, answer);
+        this.onProbeHashes(sender, decoded, answer, this.warrants !== null && this.crossesRelay(sender, heardRelayed));
       } else {
         answer(ackBody(decoded["nonce"]));
       }
@@ -12263,7 +15494,7 @@ var Peer = class {
       }
     } else if (kind === "BLOCK_WANT") {
       const data = this.blocks.get(String(decoded["cid"]));
-      if (data !== void 0) {
+      if (data !== void 0 && (this.warrants === null || typeof sender === "string" && this.servesPayload(sender, String(decoded["cid"])))) {
         this.sendAddressed("BLOCK", blockBody(String(decoded["cid"]), data), String(sender));
       }
     } else if (kind === "BLOCK") {
@@ -12376,12 +15607,22 @@ var Peer = class {
     if (!first || hops <= 1 || this.inbound.size === 0 || this.inbound.size === 1 && from !== null && this.channel === null) {
       return;
     }
-    const body = rumorBody(String(rumor["streamId"]), String(rumor["itemId"] ?? ""), hops - 1, payload);
+    const stream = String(rumor["streamId"]);
+    const body = rumorBody(stream, String(rumor["itemId"] ?? ""), hops - 1, payload);
+    const gated = this.warrants !== null;
     if (from !== null && this.channel !== null) {
-      this.sendOn(null, "RUMOR", body, this.session?.confirmed ? this.session.remote : null);
+      if (!gated || this.pushesTo(stream, this.peerOfLink(null))) {
+        this.sendOn(null, "RUMOR", body, this.session?.confirmed ? this.session.remote : null);
+      } else {
+        this.pushesSkipped += 1;
+      }
     }
     for (const link of this.inbound.values()) {
       if (link !== from) {
+        if (gated && !this.pushesTo(stream, this.peerOfLink(link))) {
+          this.pushesSkipped += 1;
+          continue;
+        }
         this.sendOn(link, "RUMOR", body, link.session?.confirmed ? link.session.remote : null);
       }
     }
@@ -12423,6 +15664,11 @@ var Peer = class {
     if (held !== void 0 && held.version === this.replicaVersion) {
       return held;
     }
+    if (this.dropBox(space)) {
+      const text2 = { version: this.replicaVersion, bytes: this.dropBoxDigest(space), hash: null };
+      this.spaceTexts.set(space, text2);
+      return text2;
+    }
     const summary = /* @__PURE__ */ new Map();
     const states = this.statesOf(space);
     for (const [entryId, dto] of states) {
@@ -12445,6 +15691,10 @@ var Peer = class {
   spaceTexts = /* @__PURE__ */ new Map();
   /** `ReplicatedSpace.deltaFor`: the states and claims the remote digest does not name, as a SyncDelta. */
   spaceDeltaFor(space, remoteDigest, only = null) {
+    if (only === null && this.dropBox(space)) {
+      const offers = this.dropBoxOffers(space, remoteDigest);
+      return offers.length === 0 ? new Uint8Array() : dumps({ states: offers.map((o) => this.signedStateOf(o.id, o.dto)), claims: canonicalMap({}) });
+    }
     const remote = parseDigestLines(remoteDigest);
     const states = [];
     const claims = {};
@@ -12481,9 +15731,9 @@ var Peer = class {
   adsDigest() {
     const keys = /* @__PURE__ */ new Map();
     const now = this.now();
-    for (const [id, entry] of this.ads) {
-      if (entry.expires > now) {
-        keys.set(id, String(parseInstantMillis(entry.ad["issued"])));
+    for (const [id, entry2] of this.ads) {
+      if (entry2.expires > now) {
+        keys.set(id, String(parseInstantMillis(entry2.ad["issued"])));
       }
     }
     return adDigest(keys);
@@ -12493,9 +15743,9 @@ var Peer = class {
     const remote = parseAdDigestKeys(remoteDigest);
     const now = this.now();
     const missing = [];
-    for (const [id, entry] of this.ads) {
-      if (entry.expires > now && !remote.has(`${id}=${parseInstantMillis(entry.ad["issued"])}`)) {
-        missing.push(entry.stored);
+    for (const [id, entry2] of this.ads) {
+      if (entry2.expires > now && !remote.has(`${id}=${parseInstantMillis(entry2.ad["issued"])}`)) {
+        missing.push(entry2.stored);
       }
     }
     return missing.length === 0 ? new Uint8Array() : dumps({ ads: missing });
@@ -12539,11 +15789,52 @@ var Peer = class {
     return digests;
   }
   /**
+   * GossipBus.fullDigests toward one member (D29): {@link fullDigests} with each space as it is served to the member,
+   * its digest when `FULL`, the acknowledgements of the member's own entries when this peer collects from it (a drop
+   * box), and left out otherwise. The same object as {@link fullDigests} outside a warranted group.
+   */
+  fullDigestsFor(to) {
+    if (this.warrants === null) {
+      return this.fullDigests();
+    }
+    const digests = { ads: this.adsDigest(), view: this.viewDigest() };
+    for (const space of this.pulledSpaces) {
+      const text = this.spaceTextToward(space, to);
+      if (text !== null) {
+        digests[`space:${space}`] = text;
+      }
+    }
+    for (const stream of STREAMS) {
+      digests[stream] = new Uint8Array();
+    }
+    return digests;
+  }
+  /** A space's text digest toward one member (D29): its digest, the member's acknowledgements, or null (left out). */
+  spaceTextToward(space, to) {
+    const served = this.servingTo(`space:${space}`, to);
+    if (served === "FULL") {
+      return this.spaceDigest(space);
+    }
+    return served === "COLLECT" ? this.acknowledgementsFor(space, to) : null;
+  }
+  /** GossipBus.countWithheld: each stream a member asked for that the answer left out because it is not served (D29). */
+  countWithheld(kind, from, asked, sent) {
+    if (this.warrants === null) {
+      return;
+    }
+    for (const stream of asked) {
+      if (sent[stream] === void 0 && this.servesStream(stream)) {
+        this.withhold(kind, from, stream);
+      }
+    }
+  }
+  /**
    * One anti-entropy round (GossipBus.antiEntropy): this peer's full digests to one member it
    * has a connection to, chosen at random, which answers with what this peer lacks. A host's
    * tick calls it; a dial-only peer pulls on demand instead.
    */
   antiEntropyRound() {
+    this.warrants?.index.refresh(this.now());
     const partners = this.linkedMembers();
     if (partners.length === 0) {
       return null;
@@ -12555,6 +15846,14 @@ var Peer = class {
       this.trieAudit.retry(this.linkedMembers());
     }
     return partner;
+  }
+  /**
+   * One anti-entropy round with a named member (GossipBus.antiEntropyWith): this peer's digests, in the form the
+   * member's card names and as each stream is served to it, which it answers with what this peer lacks.
+   */
+  antiEntropyWith(member) {
+    this.warrants?.index.refresh(this.now());
+    this.digestTo(member);
   }
   /**
    * Answers a DIGEST (GossipBus.onDigest): for each stream the asker names and this peer serves,
@@ -12609,7 +15908,8 @@ var Peer = class {
     const asked = digest["want"];
     if (Array.isArray(asked) && asked.length > 0 && this.expectedPulls.has(from)) {
       this.pacing.wantsReceived += 1;
-      const digests2 = this.textDigests(asked);
+      const digests2 = this.textDigestsFor(from, asked);
+      this.countWithheld("want", from, asked, digests2);
       if (Object.keys(digests2).length > 0) {
         this.sendAddressed("DIGEST", this.textPull(from, digests2), from);
         answered = true;
@@ -12623,6 +15923,10 @@ var Peer = class {
         if (!(hash instanceof Uint8Array) || !stream.startsWith("space:") || !this.servesStream(stream)) {
           continue;
         }
+        if (!this.fullTo(stream, from)) {
+          this.withhold("displaced", from, stream);
+          continue;
+        }
         if (this.displacedAnswerable(stream.substring("space:".length)).size > 0 && !equals(this.streamHashOf(stream, false), hash)) {
           want.push(stream);
         }
@@ -12633,6 +15937,10 @@ var Peer = class {
     if (digests !== null && typeof digests === "object" && !Array.isArray(digests)) {
       for (const [stream, remote] of Object.entries(digests)) {
         if (!(remote instanceof Uint8Array) || !stream.startsWith("space:") || !this.servesStream(stream)) {
+          continue;
+        }
+        if (!this.fullTo(stream, from)) {
+          this.withhold("displaced", from, stream);
           continue;
         }
         const space = stream.substring("space:".length);
@@ -12717,6 +16025,10 @@ var Peer = class {
       if (!(remote instanceof Uint8Array) || !this.servesStream(stream)) {
         continue;
       }
+      if (this.warrants !== null && !servingAnswers(this.servingTo(stream, from))) {
+        this.withhold("pull", from, stream);
+        continue;
+      }
       const delta = stream === "ads" ? this.adsDeltaFor(remote) : stream === "view" ? this.viewDeltaFor(remote) : STREAMS.includes(stream) ? this.revocationDeltaFor(stream, remote) : this.spaceDeltaFor(stream.substring("space:".length), remote);
       if (delta.length > 0) {
         deltas[stream] = delta;
@@ -12772,16 +16084,16 @@ var Peer = class {
       return;
     }
     if (path !== null && hop + 1 < path.length) {
-      const next = path[hop + 1];
-      const link2 = this.linkFor(next);
-      if (link2 !== null || this.dialPeers.has(next)) {
+      const next2 = path[hop + 1];
+      const link2 = this.linkFor(next2);
+      if (link2 !== null || this.dialPeers.has(next2)) {
         this.relayedForwarded += 1;
-        this.sendOn(link2, "RELAY_FRAME", relayFrameBody(target, frame, path, hop + 1), next);
+        this.sendOn(link2, "RELAY_FRAME", relayFrameBody(target, frame, path, hop + 1), next2);
         return;
       }
       const origin = decodeFrame(frame)?.["from"];
       if (typeof origin === "string") {
-        this.sendAddressed("PIPE_DATA", relaySignalBody(target, next), origin);
+        this.sendAddressed("PIPE_DATA", relaySignalBody(target, next2), origin);
       }
     }
     this.relayedDroppedUnreachable += 1;
@@ -12913,6 +16225,9 @@ var Peer = class {
     if (typeof entryId !== "string" || !dotsBoundToIssuer(dto, record)) {
       return;
     }
+    if (this.pendingClaims.has(entryId) && !this.states.has(entryId) && this.recordVerifies(dto, record)) {
+      this.applyPendingClaims(entryId, dto);
+    }
     if (!this.verifyState(dto, record)) {
       if (dto["completed"] && this.rememberUnproven(entryId, dto)) {
         this.judgeDisplaced(entryId);
@@ -12944,6 +16259,9 @@ var Peer = class {
       this.countOnce(this.deferredStamps, stateOfferKey(dto, record), () => this.stampsFarFutureDeferred++);
       return;
     }
+    if (this.warrants !== null && !this.admitsWarranted(dto, record)) {
+      return;
+    }
     this.observeLease(dto);
     if (this.collectableHere(dto, this.now())) {
       this.acknowledgeCollected(dto, record);
@@ -12951,6 +16269,18 @@ var Peer = class {
     }
     this.pendingStates.delete(entryId);
     const previous = this.states.get(entryId);
+    if (this.warrants !== null) {
+      if (!dto["completed"]) {
+        const written = this.writerStates.get(entryId);
+        this.writerStates.set(entryId, written === void 0 ? dto : joinStates(written, dto));
+      }
+      if (previous === void 0) {
+        const space = this.spaceNameOfId(record["spaceId"]);
+        if (space !== null) {
+          this.bindPayload(record["payloadRef"], `space:${space}`);
+        }
+      }
+    }
     this.storeJoined(entryId, previous, dto);
     this.collectBy(this.horizonOf(this.states.get(entryId)));
     this.onState?.(this.states.get(entryId), previous);
@@ -12999,6 +16329,11 @@ var Peer = class {
    * peer key verifies at `signedAt`, and verify under its agent key; and an
    * agent-attested party's transitions must be agent-signed (A6, v0.1.13).
    */
+  /** Whether a state's record verifies under its issuer key (the first half of {@link verifyState}). */
+  recordVerifies(dto, record) {
+    const issuerKey = dto["issuerPublicKey"];
+    return issuerKey instanceof Uint8Array && issuerKey.length === 32 && verifyRecord(record, issuerKey, dto["agentCertificate"]);
+  }
   verifyState(dto, record, proof = null) {
     const issuerKey = dto["issuerPublicKey"];
     if (!(issuerKey instanceof Uint8Array) || issuerKey.length !== 32) {
@@ -13205,15 +16540,19 @@ var Peer = class {
    * contests `current`, another holder's claim, with a stamp before now - MAX_HLC_SKEW_MILLIS -
    * CLAIM_SETTLE_WINDOW_MILLIS. The claim's stamp parses, as foldClaim refused it otherwise.
    */
-  claimOutOfTime(entryId, claim, current) {
+  claimOutOfTime(entryId, claim, current, arriving = null) {
     const physical = parseHlc(claim["stamp"]).physical;
-    const issued = parseHlc(this.states.get(entryId)?.["record"]?.["issued"]);
+    const issued = parseHlc((this.states.get(entryId) ?? arriving ?? void 0)?.["record"]?.["issued"]);
     if (issued !== null && physical < issued.physical - BigInt(MAX_CLAIM_PREDATES_ISSUE_MILLIS)) {
       return true;
     }
     return current !== void 0 && current["holder"] !== claim["holder"] && physical < BigInt(Math.trunc(this.now()) - MAX_HLC_SKEW_MILLIS - CLAIM_SETTLE_WINDOW_MILLIS);
   }
-  foldClaim(entryId, signed, committed = false) {
+  /**
+   * Folds one received claim. `arriving` is the verified state whose record is arriving now, for a claim that waited
+   * for it (D50): the take is judged against that record when this replica holds none yet.
+   */
+  foldClaim(entryId, signed, committed = false, arriving = null) {
     const claim = canonicalClaim(signed["claim"]);
     if (claim === null || claim["entryId"] !== entryId) {
       return;
@@ -13232,6 +16571,31 @@ var Peer = class {
       this.forgetRefusedAfter(line, expires + LAPSED_GRACE_MILLIS);
       return;
     }
+    if (this.warrants !== null) {
+      const space = this.spaceNameOfId(claim["spaceId"]);
+      const holder = String(claim["holder"]);
+      const held = this.states.get(entryId);
+      const judged = held?.["record"] != null ? held : arriving;
+      if (space !== null && judged === null) {
+        this.holdPendingClaim(entryId, signed, committed);
+        const line = `c:${entryId}=${claimHash(claim)}`;
+        this.acknowledgeAdmission(line, () => {
+          this.acknowledgeLine(line, String(claim["spaceId"]));
+          this.forgetRefusedAfter(line, expires + LAPSED_GRACE_MILLIS);
+        });
+        return;
+      }
+      if (space === null || !this.warrants.admitsEntry(holder, "TAKE", space, this.factsOf(judged ?? void 0))) {
+        if (space !== null) {
+          const line = `c:${entryId}=${claimHash(claim)}`;
+          this.acknowledgeAdmission(line, () => {
+            this.acknowledgeLine(line, String(claim["spaceId"]));
+            this.forgetRefusedAfter(line, expires + LAPSED_GRACE_MILLIS);
+          });
+        }
+        return;
+      }
+    }
     if (this.refusesClaimStamp(entryId, signed)) {
       return;
     }
@@ -13245,7 +16609,7 @@ var Peer = class {
     if (epoch > observed + MAX_CLAIM_EPOCH_JUMP || expires > this.now() + MAX_CLAIM_HOLD_MILLIS) {
       return;
     }
-    if (!committed && this.claimOutOfTime(entryId, claim, current)) {
+    if (!committed && this.claimOutOfTime(entryId, claim, current, arriving)) {
       return;
     }
     if (ahead === "deferred") {
@@ -13509,7 +16873,7 @@ var Peer = class {
     const self = this.identity.peerId;
     const wall = this.now();
     const partners = /* @__PURE__ */ new Map();
-    let next = Number.POSITIVE_INFINITY;
+    let next2 = Number.POSITIVE_INFINITY;
     for (const [entryId, pull] of [...this.displacedPulls]) {
       const held = this.claims.get(entryId)?.["claim"];
       const state = this.states.get(entryId);
@@ -13530,7 +16894,7 @@ var Peer = class {
         pull.next = nowMono + REOFFER_BACKOFF_MILLIS * 2 ** pull.rounds;
         pull.rounds += 1;
       }
-      next = Math.min(next, pull.next);
+      next2 = Math.min(next2, pull.next);
     }
     for (const [holder, entryIds] of partners) {
       this.displacedPullRounds += 1;
@@ -13539,7 +16903,7 @@ var Peer = class {
       } catch {
       }
     }
-    return Number.isFinite(next) ? next : null;
+    return Number.isFinite(next2) ? next2 : null;
   }
   /**
    * One anti-entropy round with a named member (Java GossipBus.antiEntropyWith): a text DIGEST of the asked entries' spaces,
@@ -13553,10 +16917,16 @@ var Peer = class {
     for (const entryId of entryIds) {
       const space = this.spaceNameOf(entryId);
       if (space !== null) {
-        digests[`space:${space}`] = this.spaceDigest(space);
+        const text = this.warrants === null ? this.spaceDigest(space) : this.spaceTextToward(space, holder);
+        if (text !== null) {
+          digests[`space:${space}`] = text;
+        }
       } else {
-        Object.assign(digests, this.fullDigests());
+        Object.assign(digests, this.fullDigestsFor(holder));
       }
+    }
+    if (this.warrants !== null && Object.keys(digests).length === 0) {
+      return;
     }
     this.sendAddressed("DIGEST", digestBody(digests), holder);
   }
@@ -13613,7 +16983,11 @@ var Peer = class {
     audits: (member) => this.audits(member),
     now: () => this.now(),
     random: () => Math.random(),
-    log: (message) => this.onReplicationLog?.(message)
+    log: (message) => this.onReplicationLog?.(message),
+    // D29: the audit answers, descends and fetches a stream only with members it is served to
+    serves: (stream, member) => this.fullTo(stream, member),
+    collects: (stream, member) => this.warrants !== null && this.servingTo(stream, member) === "COLLECT",
+    withheld: (member, stream) => this.withhold("audit", member, stream)
   });
   audited = new AuditedSets({
     holding: (id, now) => this.holdingOf(id, now),
@@ -13862,6 +17236,30 @@ var Peer = class {
     }
     return digests;
   }
+  /**
+   * GossipBus.fullDigests over named streams toward one member (D29): each space as it is served to the member (its
+   * digest, the member's acknowledgements, or left out); {@link textDigests} outside a warranted group.
+   */
+  textDigestsFor(to, streams) {
+    if (this.warrants === null) {
+      return this.textDigests(streams);
+    }
+    const digests = {};
+    for (const stream of streams) {
+      if (!this.servesStream(stream)) {
+        continue;
+      }
+      if (stream.startsWith("space:")) {
+        const text = this.spaceTextToward(stream.substring("space:".length), to);
+        if (text !== null) {
+          digests[stream] = text;
+        }
+      } else {
+        digests[stream] = this.textDigestOf(stream);
+      }
+    }
+    return digests;
+  }
   /** A stream's hash toward a partner of one kind: its trie's stream hash toward `wire.ae=2`, else its text's. */
   streamHashOf(stream, trie) {
     if (trie) {
@@ -13915,13 +17313,18 @@ var Peer = class {
     }
     this.lastForm.set(partner, form);
     if (form === "text") {
-      this.send("DIGEST", digestBody(this.fullDigests()), partner);
+      this.send("DIGEST", digestBody(this.fullDigestsFor(partner)), partner);
       return;
     }
     this.expectPull(partner);
     const hashes = {};
     for (const stream of this.heldStreams()) {
-      hashes[stream] = this.streamHashOf(stream, form === "ae");
+      const served = this.warrants === null ? "FULL" : this.servingTo(stream, partner);
+      if (served === "FULL") {
+        hashes[stream] = this.streamHashOf(stream, form === "ae");
+      } else if (served === "COLLECT") {
+        hashes[stream] = EMPTY_DIGEST_HASH;
+      }
     }
     if (form === "ae") {
       this.trieAudit.opening(partner);
@@ -13983,7 +17386,8 @@ var Peer = class {
     const want = digest["want"];
     if (want !== void 0 && want.length > 0 && this.expectedPulls.has(from)) {
       this.pacing.wantsReceived += 1;
-      const digests = this.textDigests(want);
+      const digests = this.textDigestsFor(from, want);
+      this.countWithheld("want", from, want, digests);
       if (Object.keys(digests).length > 0) {
         this.send("DIGEST", this.textPull(from, digests), from);
       }
@@ -13993,7 +17397,7 @@ var Peer = class {
       const budget = digest["budget"] === void 0 ? null : Number(digest["budget"]);
       const fallback = this.trieAudit.onTree(from, tree, budget, textRound);
       if (fallback.length > 0) {
-        const digests = this.textDigests(fallback);
+        const digests = this.textDigestsFor(from, fallback);
         if (Object.keys(digests).length > 0) {
           this.expectPull(from);
           this.send("DIGEST", this.textPull(from, digests), from);
@@ -14023,6 +17427,17 @@ var Peer = class {
     for (const stream of Object.keys(theirs).sort()) {
       const hash = theirs[stream];
       if (!(hash instanceof Uint8Array) || !this.servesStream(stream)) {
+        continue;
+      }
+      const served = this.warrants === null ? "FULL" : this.servingTo(stream, from);
+      if (served === "DELIVER") {
+        if (!equals(this.streamHashOf(stream, false), hash)) {
+          want.push(stream);
+        }
+        continue;
+      }
+      if (served !== "FULL") {
+        this.withhold("digest", from, stream);
         continue;
       }
       const audited = trie && stream.startsWith("space:");
@@ -14060,6 +17475,7 @@ var Peer = class {
     const deltas = {};
     const remainder = asked === null ? null : {};
     let used = 32;
+    let withheldHere = 0;
     const named = /* @__PURE__ */ new Set([...Object.keys(texts), ...Object.keys(ids)]);
     const order = [...STREAMS, "view", "ads"].filter((stream) => named.has(stream));
     order.push(...[...named].filter((stream) => !order.includes(stream)).sort());
@@ -14067,6 +17483,11 @@ var Peer = class {
       const text = texts[stream];
       const wanted = ids[stream];
       const space = stream.startsWith("space:") ? stream.substring("space:".length) : null;
+      if (this.warrants !== null && this.servesStream(stream) && !servingAnswers(this.servingTo(stream, from))) {
+        this.withhold(text !== void 0 ? "pull" : "fetch", from, stream);
+        withheldHere += 1;
+        continue;
+      }
       const fetch2 = wanted !== void 0 && wanted.length > 0 && space !== null && this.servesStream(stream);
       if (!this.servesStream(stream) || text === void 0 && !fetch2) {
         if (remainder !== null && wanted !== void 0) {
@@ -14099,6 +17520,9 @@ var Peer = class {
     if (Object.keys(deltas).length === 0 && !(Object.keys(ids).length > 0 && asked !== null)) {
       return;
     }
+    if (Object.keys(deltas).length === 0 && remainder !== null && Object.keys(remainder).length === 0 && withheldHere > 0) {
+      return;
+    }
     this.pullsAnswered += 1;
     this.pacing.pullRespSent += 1;
     if (asked !== null) {
@@ -14116,6 +17540,18 @@ var Peer = class {
     const spaceId = wireSpaceId(this.group, space);
     const remote = text === null ? null : parseDigestLines(text);
     const offers = [];
+    if (text !== null && this.dropBox(space)) {
+      for (const { id, dto } of this.dropBoxOffers(space, text)) {
+        offers.push({
+          id,
+          state: this.signedStateOf(id, dto),
+          claim: null,
+          rank: present(dto) ? 0 : 1,
+          stamp: dto["leaseStamp"]
+        });
+      }
+      return this.cutOffers(offers, budget, first);
+    }
     const consider = (id) => {
       const dto = this.states.get(id);
       const state = dto !== void 0 && dto["record"]?.["spaceId"] === spaceId ? dto : void 0;
@@ -14153,6 +17589,10 @@ var Peer = class {
         consider(id);
       }
     }
+    return this.cutOffers(offers, budget, first);
+  }
+  /** The annex's order and the budget's cut of a space's offers (ReplicatedSpace.bounded): the first item always goes. */
+  cutOffers(offers, budget, first) {
     offers.sort((a, b) => a.rank - b.rank || compareHlc(b.stamp, a.stamp) || compare(utf8(a.id), utf8(b.id)));
     const states = [];
     const claims = {};
@@ -14223,7 +17663,11 @@ var Peer = class {
       if (!this.servesStream(stream) || Number(left) <= 0) {
         continue;
       }
-      if (this.audits(from) && stream.startsWith("space:")) {
+      const served = this.warrants === null ? "FULL" : this.servingTo(stream, from);
+      if (served !== "FULL" && served !== "COLLECT") {
+        continue;
+      }
+      if (served === "FULL" && this.audits(from) && stream.startsWith("space:")) {
         reopen = true;
       } else {
         text.push(stream);
@@ -14240,7 +17684,7 @@ var Peer = class {
     this.pacing.pullContinued += 1;
     if (text.length > 0) {
       this.expectPull(from);
-      this.send("DIGEST", this.textPull(from, this.textDigests(text)), from);
+      this.send("DIGEST", this.textPull(from, this.textDigestsFor(from, text)), from);
     }
     if (reopen) {
       this.digestTo(from);
@@ -14249,10 +17693,10 @@ var Peer = class {
   }
   // ---- probes (SPEC §5.2)
   /** The hashes a probe's answer carries toward a member of one kind: one per stream, or their root past the bound. */
-  probeDigests(trie) {
-    const streams = this.heldStreams();
+  probeDigests(trie, to = null) {
+    const streams = this.servedStreams(to);
     if (streams.length > PROBE_HASH_STREAMS) {
-      return { root: this.rootDigest(trie), hashes: null };
+      return { root: this.rootDigest(trie, to), hashes: null };
     }
     const hashes = {};
     for (const stream of streams) {
@@ -14260,10 +17704,18 @@ var Peer = class {
     }
     return { root: null, hashes };
   }
+  /**
+   * GossipBus.servedStates: the held streams served `FULL` to a member (D29), so a closed space's hash goes only to its
+   * readers and the two sides of a pair compare the same set; every held stream toward null or outside the warrants.
+   */
+  servedStreams(to) {
+    const held = this.heldStreams();
+    return to === null || this.warrants === null ? held : held.filter((stream) => this.fullTo(stream, to));
+  }
   /** SHA-256 over each stream id in Java's String order, a zero byte, its hash, and a zero byte (annex I.6). */
-  rootDigest(trie) {
+  rootDigest(trie, to = null) {
     const parts = [];
-    for (const stream of this.heldStreams().sort()) {
+    for (const stream of this.servedStreams(to).sort()) {
       parts.push(utf8(stream), new Uint8Array(1), this.streamHashOf(stream, trie), new Uint8Array(1));
     }
     let size = 0;
@@ -14283,23 +17735,37 @@ var Peer = class {
    * differ from this peer's on a stream both hold, a targeted round with the pinger, at most once per round per member,
    * so a persistent difference costs one round per period and no more. An absent value is no information.
    */
-  onProbeHashes(from, ping, answer = (body) => this.send("ACK", body, from)) {
+  onProbeHashes(from, ping, answer = (body) => this.send("ACK", body, from), bare = false) {
     const trie = this.audits(from);
     const hashes = ping["hashes"];
+    const toward = this.warrants === null ? null : from;
     let mismatch = false;
     if (hashes !== void 0) {
       for (const [stream, hash] of Object.entries(hashes)) {
-        if (hash instanceof Uint8Array && this.servesStream(stream) && !this.sameStream(stream, trie, hash)) {
+        if (!(hash instanceof Uint8Array) || !this.servesStream(stream)) {
+          continue;
+        }
+        if (toward !== null && !this.fullTo(stream, from)) {
+          this.withhold("probe", from, stream);
+          continue;
+        }
+        if (!mismatch && !this.sameStream(stream, trie, hash)) {
           mismatch = true;
-          break;
+          if (toward === null) {
+            break;
+          }
         }
       }
     } else if (ping["root"] instanceof Uint8Array) {
       const root = ping["root"];
-      mismatch = !equals(this.rootDigest(trie), root) && !equals(this.rootDigest(!trie), root);
+      mismatch = !equals(this.rootDigest(trie, toward), root) && !equals(this.rootDigest(!trie, toward), root);
     }
-    const probe = this.probeDigests(trie);
-    answer(probeBody("ACK", ping["nonce"], probe.root, probe.hashes));
+    if (bare) {
+      answer(ackBody(ping["nonce"]));
+    } else {
+      const probe = this.probeDigests(trie, toward);
+      answer(probeBody("ACK", ping["nonce"], probe.root, probe.hashes));
+    }
     const now = this.now();
     if (this.quietSince === null) {
       this.quietSince = now;
@@ -14694,6 +18160,12 @@ function durationMillis(value) {
   }
   return Math.floor(Number(m[1]) * UNITS[m[2]]);
 }
+function entry(schema2) {
+  return (value, _context) => {
+    value.schema = schema2;
+    return value;
+  };
+}
 function schemaOf(type) {
   if (typeof type === "string") {
     return type;
@@ -15005,6 +18477,10 @@ var Space = class {
   mine(dto) {
     return dto["record"]?.["spaceId"] === this.spaceId;
   }
+  /** The agent this space acts and reads as: its own agent identity, else the peer's agent of `agentName`. */
+  get reader() {
+    return this.agent !== null ? this.agent.agentId : this.peer.identity.agent(this.agentName);
+  }
   // ---------------------------------------------------------------- verbs
   write(value, lease = "10m", tags = {}) {
     const schema2 = schemaOf(value.constructor);
@@ -15012,11 +18488,15 @@ var Space = class {
   }
   /** Every live entry matching the template, with its metadata. */
   entries(template, limit = 100, includeTaken = true) {
+    const readable = this.peer.readableBy(this.reader, this.name);
     const now = this.peer.now();
     const found = [];
     for (const [entryId, dto] of this.peer.states) {
       const record = dto["record"] ?? {};
       if (!template.accepts(record["type"]) || !this.mine(dto) || !present(dto)) {
+        continue;
+      }
+      if (readable !== null && !readable(dto)) {
         continue;
       }
       const expires = leaseExpiryOf(dto);
@@ -15145,6 +18625,12 @@ var Space = class {
     if (judging.length === 0) {
       return true;
     }
+    if (!this.peer.readsEntry(this.reader, this.name, dto)) {
+      for (const { judged } of judging) {
+        judged.set(entryId, (judged.get(entryId) ?? /* @__PURE__ */ new Set()).add(mark));
+      }
+      return true;
+    }
     const raw = this.peer.payloadOf(dto);
     if (raw === null) {
       return false;
@@ -15230,9 +18716,9 @@ var Space = class {
       return null;
     }
     const now = this.peer.now();
-    let next = null;
+    let next2 = null;
     const due = (at) => {
-      next = next === null ? at : Math.min(next, at);
+      next2 = next2 === null ? at : Math.min(next2, at);
     };
     for (const [entryId, dto] of this.peer.states) {
       if (!this.mine(dto) || !present(dto)) {
@@ -15258,7 +18744,7 @@ var Space = class {
         }
       }
     }
-    return next;
+    return next2;
   }
 };
 var SWEEP_RETRY_MILLIS = 1e3;
@@ -15301,18 +18787,18 @@ function install(peer) {
       }
     };
     peer.loop.add(SPACE_SWEEP_TASK, (nowMono) => {
-      let next = null;
+      let next2 = null;
       for (const s of [...spaces]) {
         try {
           const at = s.sweep();
           if (at !== null) {
-            next = next === null ? at : Math.min(next, at);
+            next2 = next2 === null ? at : Math.min(next2, at);
           }
         } catch {
-          next = Math.min(next ?? Number.POSITIVE_INFINITY, peer.now() + SWEEP_RETRY_MILLIS);
+          next2 = Math.min(next2 ?? Number.POSITIVE_INFINITY, peer.now() + SWEEP_RETRY_MILLIS);
         }
       }
-      return next === null ? null : nowMono + Math.max(0, next - peer.now());
+      return next2 === null ? null : nowMono + Math.max(0, next2 - peer.now());
     }, null);
   }
   return holder.agentspacesSpaces;
@@ -15456,7 +18942,7 @@ var Aggregate = class {
     for (const epochId of this.knownEpochs()) {
       const estimate = this.estimate(epochId);
       const before = this.lastEstimate.get(epochId) ?? null;
-      if (!this.activeAt.has(epochId) || estimate !== null && (before === null || moved(before, estimate))) {
+      if (!this.activeAt.has(epochId) || estimate !== null && (before === null || moved2(before, estimate))) {
         this.activeAt.set(epochId, now);
       }
       this.lastEstimate.set(epochId, estimate);
@@ -15690,7 +19176,7 @@ var Aggregate = class {
     }
   }
 };
-function moved(previous, current) {
+function moved2(previous, current) {
   const scale = Math.max(Math.abs(previous), Math.abs(current), 1e-9);
   return Math.abs(current - previous) > 1e-9 * scale;
 }
@@ -15698,11 +19184,14 @@ function moved(previous, current) {
 // ../../agentspaces-typescript/build/src/capabilities/index.js
 var capabilities_exports = {};
 __export(capabilities_exports, {
+  ACTION_TAG: () => ACTION_TAG,
   Aggregate: () => Aggregate,
+  CALLER_PEER_TAG: () => CALLER_PEER_TAG,
   CONTENT_TYPE: () => TYPE3,
   Content: () => Content,
   ContentSpillStore: () => ContentSpillStore,
   DEFAULT_PIECE_SIZE: () => DEFAULT_PIECE_SIZE,
+  EMBABEL_ACTION: () => EMBABEL_ACTION,
   Fetch: () => Fetch,
   HASH_BYTES: () => HASH_BYTES,
   HOLDING_TYPE: () => HOLDING_TYPE,
@@ -15713,9 +19202,14 @@ __export(capabilities_exports, {
   ORDERED_LOG_TYPE: () => ORDERED_LOG_TYPE,
   OrderedLog: () => OrderedLog,
   Pipes: () => Pipes,
+  REPLY_TAG: () => REPLY_TAG,
+  Refused: () => Refused,
+  RemoteRefused: () => RemoteRefused,
   Semantic: () => Semantic,
   Settle: () => Settle,
+  TAKE: () => TAKE2,
   actions: () => actions,
+  addressTags: () => addressTags,
   base32Lower: () => base32Lower,
   cancel: () => cancel,
   claimCommand: () => claimCommand,
@@ -15883,13 +19377,13 @@ var Semantic = class {
     const q = this.embedder.embed(text);
     const now = this.pipes.peer.now();
     const matches = [];
-    for (const entry of this.pipes.peer.ads.values()) {
-      if (entry.expires <= now) {
+    for (const entry2 of this.pipes.peer.ads.values()) {
+      if (entry2.expires <= now) {
         continue;
       }
-      const score = cosine(q, this.embedder.embed(textOf2(entry.type, entry.ad)));
+      const score = cosine(q, this.embedder.embed(textOf2(entry2.type, entry2.ad)));
       if (score >= MIN_SCORE) {
-        matches.push({ adType: entry.type, ad: entry.ad, score });
+        matches.push({ adType: entry2.type, ad: entry2.ad, score });
       }
     }
     return matches.sort((a, b) => b.score - a.score).slice(0, limit);
@@ -15937,13 +19431,13 @@ var Semantic = class {
     const q = this.embedder.embed(String(query["text"]));
     const now = this.pipes.peer.now();
     const scored = [];
-    for (const entry of this.pipes.peer.ads.values()) {
-      if (entry.expires <= now) {
+    for (const entry2 of this.pipes.peer.ads.values()) {
+      if (entry2.expires <= now) {
         continue;
       }
-      const score = cosine(q, this.embedder.embed(textOf2(entry.type, entry.ad)));
+      const score = cosine(q, this.embedder.embed(textOf2(entry2.type, entry2.ad)));
       if (score >= MIN_SCORE) {
-        scored.push({ score, stored: entry.stored });
+        scored.push({ score, stored: entry2.stored });
       }
     }
     scored.sort((a, b) => b.score - a.score);
@@ -15959,6 +19453,53 @@ var Semantic = class {
 };
 
 // ../../agentspaces-typescript/build/src/capabilities/remote.js
+var __esDecorate = function(ctor, descriptorIn, decorators, contextIn, initializers, extraInitializers) {
+  function accept(f) {
+    if (f !== void 0 && typeof f !== "function") throw new TypeError("Function expected");
+    return f;
+  }
+  var kind = contextIn.kind, key = kind === "getter" ? "get" : kind === "setter" ? "set" : "value";
+  var target = !descriptorIn && ctor ? contextIn["static"] ? ctor : ctor.prototype : null;
+  var descriptor = descriptorIn || (target ? Object.getOwnPropertyDescriptor(target, contextIn.name) : {});
+  var _, done = false;
+  for (var i = decorators.length - 1; i >= 0; i--) {
+    var context = {};
+    for (var p in contextIn) context[p] = p === "access" ? {} : contextIn[p];
+    for (var p in contextIn.access) context.access[p] = contextIn.access[p];
+    context.addInitializer = function(f) {
+      if (done) throw new TypeError("Cannot add initializers after decoration has completed");
+      extraInitializers.push(accept(f || null));
+    };
+    var result = (0, decorators[i])(kind === "accessor" ? { get: descriptor.get, set: descriptor.set } : descriptor[key], context);
+    if (kind === "accessor") {
+      if (result === void 0) continue;
+      if (result === null || typeof result !== "object") throw new TypeError("Object expected");
+      if (_ = accept(result.get)) descriptor.get = _;
+      if (_ = accept(result.set)) descriptor.set = _;
+      if (_ = accept(result.init)) initializers.unshift(_);
+    } else if (_ = accept(result)) {
+      if (kind === "field") initializers.unshift(_);
+      else descriptor[key] = _;
+    }
+  }
+  if (target) Object.defineProperty(target, contextIn.name, descriptor);
+  done = true;
+};
+var __runInitializers = function(thisArg, initializers, value) {
+  var useValue = arguments.length > 2;
+  for (var i = 0; i < initializers.length; i++) {
+    value = useValue ? initializers[i].call(thisArg, value) : initializers[i].call(thisArg);
+  }
+  return useValue ? value : void 0;
+};
+var TAKE2 = "take";
+var EMBABEL_ACTION = "embabel-action";
+var ACTION_TAG = "aspace.action";
+var REPLY_TAG = "aspace.reply";
+var CALLER_PEER_TAG = "aspace.caller-peer";
+function addressTags(agent, actionName) {
+  return { [ACTION_TAG]: `${agent.slice(agent.lastIndexOf("/") + 1)}.${actionName.split("(")[0]}` };
+}
 function actions(peer) {
   const found = [];
   for (const card of peer.cards()) {
@@ -15968,15 +19509,18 @@ function actions(peer) {
       for (const a of declared) {
         const consumes = a["consumes"] ?? [];
         const produces = a["produces"] ?? [];
-        if (a["kind"] === "take" && a["space"] && consumes.length === 1 && produces.length === 1) {
+        const kind = a["kind"];
+        if ((kind === TAKE2 || kind === EMBABEL_ACTION) && a["space"] && consumes.length === 1 && produces.length === 1) {
+          const name = String(a["name"]);
           found.push({
             card,
             agent,
-            name: String(a["name"]),
+            name,
             description: String(a["description"] || card["description"] || ""),
             consumes: consumes[0],
             produces: produces[0],
-            space: String(a["space"])
+            space: String(a["space"]),
+            tags: kind === EMBABEL_ACTION ? addressTags(agent, name) : {}
           });
         }
       }
@@ -16005,6 +19549,45 @@ function actions(peer) {
 function sharedFields(input, candidate) {
   return Object.entries(input).every(([k, v]) => !(k in candidate) || candidate[k] === v);
 }
+var Refused = (() => {
+  let _classDecorators = [entry("ai.badmonkey.agentspaces.agent.remote.Refused#v1")];
+  let _classDescriptor;
+  let _classExtraInitializers = [];
+  let _classThis;
+  var Refused2 = class {
+    static {
+      _classThis = this;
+    }
+    static {
+      const _metadata = typeof Symbol === "function" && Symbol.metadata ? /* @__PURE__ */ Object.create(null) : void 0;
+      __esDecorate(null, _classDescriptor = { value: _classThis }, _classDecorators, { kind: "class", name: _classThis.name, metadata: _metadata }, null, _classExtraInitializers);
+      Refused2 = _classThis = _classDescriptor.value;
+      if (_metadata) Object.defineProperty(_classThis, Symbol.metadata, { enumerable: true, configurable: true, writable: true, value: _metadata });
+      __runInitializers(_classThis, _classExtraInitializers);
+    }
+    v;
+    unit;
+    key;
+    kind;
+    reason;
+    constructor(v = 1, unit = "", key = "", kind = "", reason = "") {
+      this.v = v;
+      this.unit = unit;
+      this.key = key;
+      this.kind = kind;
+      this.reason = reason;
+    }
+  };
+  return Refused2 = _classThis;
+})();
+var RemoteRefused = class extends Error {
+  refused;
+  constructor(refused) {
+    super(`refused (${refused.kind}): ${refused.reason}`);
+    this.refused = refused;
+    this.name = "RemoteRefused";
+  }
+};
 async function invoke(peer, action, value, options = {}) {
   const agent = options.agent ?? null;
   const agentName = options.agentName ?? "typescript";
@@ -16013,11 +19596,30 @@ async function invoke(peer, action, value, options = {}) {
   const template = new Template(options.resultType ?? action.produces);
   const input = toPayload(value);
   const baseline = new Set(results.entries(template, 1e3).map((e) => e.entryId));
-  taskSpace.write(value, options.lease ?? "10m");
+  const reply = randomUuid().replaceAll("-", "");
+  const tags = { ...action.tags ?? {}, [REPLY_TAG]: reply };
+  const caller = peer.identity?.peerId;
+  if (caller) {
+    tags[CALLER_PEER_TAG] = caller;
+  }
+  taskSpace.write(value, options.lease ?? "10m", tags);
   const deadline = peer.monotonic() + (options.timeoutMillis ?? 3e4);
+  const refusals = new Template(Refused);
   while (peer.monotonic() < deadline) {
+    for (const e of results.entries(refusals, 100)) {
+      if ((e.tags ?? {})[REPLY_TAG] === reply) {
+        throw new RemoteRefused(e.value);
+      }
+    }
     for (const e of results.entries(template, 1e3)) {
       if (baseline.has(e.entryId)) {
+        continue;
+      }
+      const tagged2 = (e.tags ?? {})[REPLY_TAG];
+      if (tagged2 !== void 0 && tagged2 !== null) {
+        if (tagged2 === reply) {
+          return e.value;
+        }
         continue;
       }
       if (sharedFields(input, toPayload(e.value))) {
@@ -16061,11 +19663,11 @@ var OrderedLog = class {
   members() {
     const now = this.peer.now();
     const out = [];
-    for (const entry of this.peer.ads.values()) {
-      if (entry.type !== "CapabilityAdvertisement" || entry.expires <= now || entry.ad["capabilityType"] !== ORDERED_LOG_TYPE) {
+    for (const entry2 of this.peer.ads.values()) {
+      if (entry2.type !== "CapabilityAdvertisement" || entry2.expires <= now || entry2.ad["capabilityType"] !== ORDERED_LOG_TYPE) {
         continue;
       }
-      const parameters = entry.ad["parameters"] ?? {};
+      const parameters = entry2.ad["parameters"] ?? {};
       let leaseUntil = null;
       try {
         leaseUntil = parameters["leaseUntil"] == null ? null : parseInstantMillis(parameters["leaseUntil"]);
@@ -16073,7 +19675,7 @@ var OrderedLog = class {
         leaseUntil = null;
       }
       out.push({
-        peer: entry.issuer,
+        peer: entry2.issuer,
         role: String(parameters["role"] ?? ""),
         term: Number(parameters["term"] ?? 0),
         leaseUntilMillis: leaseUntil
@@ -17278,6 +20880,9 @@ var Content = class _Content {
     } else if (t === REJECT) {
       this.fetches.get(root)?.onReject(sender, msg);
     } else if (t === MANIFEST_WANT) {
+      if (this.peer.warrants !== null && !this.peer.servesPayload(sender, root)) {
+        return;
+      }
       const m = this.store.manifest(root);
       if (m !== null) {
         this.send(sender, manifestReply(root, dumps(m)));
@@ -17306,7 +20911,7 @@ var Content = class _Content {
       this.refuse(sender, want, REASON_UNKNOWN_ROOT);
       return;
     }
-    if (this.mayServe !== null && !this.mayServe(sender, m) || m["sealing"] !== SEALING_NONE) {
+    if (this.peer.warrants !== null && !this.peer.servesPayload(sender, root) || this.mayServe !== null && !this.mayServe(sender, m) || m["sealing"] !== SEALING_NONE) {
       this.refuse(sender, want, REASON_POLICY);
       return;
     }
@@ -17875,8 +21480,8 @@ var ConnectorRuntime = class {
   }
   remember(id, result) {
     const now = this.peer.now();
-    for (const [key, entry] of this.answered) {
-      if (now - entry.at > this.invocationRetention) {
+    for (const [key, entry2] of this.answered) {
+      if (now - entry2.at > this.invocationRetention) {
         this.answered.delete(key);
       }
     }
@@ -17904,9 +21509,9 @@ var ConnectorRuntime = class {
   /** A live entry of `schema` with `field == value` that this connector's own peer issued, or null. */
   ownResult(space, schema2, field, value) {
     const prefix = `${this.peer.identity.peerId}/`;
-    for (const entry of space.entries(new Template(schema2, { [field]: eq(value) }), 16, true)) {
-      if (entry.issuer.startsWith(prefix)) {
-        return entry.value;
+    for (const entry2 of space.entries(new Template(schema2, { [field]: eq(value) }), 16, true)) {
+      if (entry2.issuer.startsWith(prefix)) {
+        return entry2.value;
       }
     }
     return null;
@@ -18138,12 +21743,12 @@ var OP_PARAM = "op";
 var OBJECT_PARAM = "object";
 var DEFAULT_FRESHNESS = "PT1M";
 var DEFAULT_TTL = "PT2M";
-function refuse2(rule, detail) {
+function refuse3(rule, detail) {
   throw new Error(`manifest rule ${rule}: ${detail}`);
 }
 function checkSegment(rule, what, value) {
   if (typeof value !== "string" || !SAFE_SEGMENT.test(value)) {
-    refuse2(rule, `${what} '${String(value)}' must match ${SAFE_SEGMENT}`);
+    refuse3(rule, `${what} '${String(value)}' must match ${SAFE_SEGMENT}`);
   }
   return value;
 }
@@ -18152,7 +21757,7 @@ function checkOps(asset, ops, kind) {
   for (const op of ops ?? []) {
     checkSegment("operation-name", `${kind} operation of ${asset}`, op.name);
     if (seen.has(op.name)) {
-      refuse2("operation-name", `${kind} operation '${op.name}' of ${asset} is listed twice`);
+      refuse3("operation-name", `${kind} operation '${op.name}' of ${asset} is listed twice`);
     }
     seen.add(op.name);
     checkParams(`${asset}.${op.name}`, [...op.params, ...op.optional ?? []]);
@@ -18163,10 +21768,10 @@ function checkParams(where, params) {
   for (const name of params) {
     checkSegment("parameter-name", `parameter of ${where}`, name);
     if (name === OP_PARAM || name === OBJECT_PARAM) {
-      refuse2("parameter-name", `parameter '${name}' of ${where} is reserved by the protocol`);
+      refuse3("parameter-name", `parameter '${name}' of ${where} is reserved by the protocol`);
     }
     if (seen.has(name)) {
-      refuse2("parameter-name", `parameter '${name}' of ${where} is listed twice`);
+      refuse3("parameter-name", `parameter '${name}' of ${where} is listed twice`);
     }
     seen.add(name);
   }
@@ -18174,12 +21779,12 @@ function checkParams(where, params) {
 function validateManifest(manifest2) {
   checkSegment("application", "application", manifest2.application);
   if (manifest2.runtime !== void 0 && !["celld", "workerd", "cloudflare"].includes(manifest2.runtime)) {
-    refuse2("runtime", `runtime '${String(manifest2.runtime)}' is not celld, workerd, or cloudflare`);
+    refuse3("runtime", `runtime '${String(manifest2.runtime)}' is not celld, workerd, or cloudflare`);
   }
   const assets = /* @__PURE__ */ new Set();
   const claim = (asset) => {
     if (assets.has(asset)) {
-      refuse2("asset-name", `asset '${asset}' is listed twice`);
+      refuse3("asset-name", `asset '${asset}' is listed twice`);
     }
     assets.add(asset);
   };
@@ -18207,11 +21812,11 @@ function validateManifest(manifest2) {
     for (const query of spec.queries) {
       checkSegment("operation-name", `query of d1/${spec.binding}`, query.name);
       if (names.has(query.name)) {
-        refuse2("operation-name", `query '${query.name}' of d1/${spec.binding} is listed twice`);
+        refuse3("operation-name", `query '${query.name}' of d1/${spec.binding} is listed twice`);
       }
       names.add(query.name);
       if (typeof query.sql !== "string" || query.sql.trim().length === 0) {
-        refuse2("d1-sql", `query '${query.name}' of d1/${spec.binding} has no SQL`);
+        refuse3("d1-sql", `query '${query.name}' of d1/${spec.binding} has no SQL`);
       }
       checkParams(`d1/${spec.binding}.${query.name}`, query.params);
     }
@@ -18233,16 +21838,16 @@ function validateManifest(manifest2) {
   const routeNames = /* @__PURE__ */ new Map();
   for (const route of manifest2.routes ?? []) {
     if (typeof route.path !== "string" || !route.path.startsWith("/")) {
-      refuse2("route-path", `route path '${String(route.path)}' must start with /`);
+      refuse3("route-path", `route path '${String(route.path)}' must start with /`);
     }
     if (route.method !== "GET" && route.method !== "POST") {
-      refuse2("route-method", `route ${route.path} uses ${String(route.method)}; only GET and POST are allowed`);
+      refuse3("route-method", `route ${route.path} uses ${String(route.method)}; only GET and POST are allowed`);
     }
     const group = checkSegment("route-group", "route group", route.group ?? "default");
     const name = checkSegment("operation-name", `route ${route.path}`, routeName(route));
     const names = routeNames.get(group) ?? /* @__PURE__ */ new Set();
     if (names.has(name)) {
-      refuse2("operation-name", `route operation '${name}' of route/${group} is listed twice`);
+      refuse3("operation-name", `route operation '${name}' of route/${group} is listed twice`);
     }
     names.add(name);
     routeNames.set(group, names);
@@ -19379,8 +22984,8 @@ var AgentSpacesConnectorCell = class extends CellHost {
   busy() {
     const runtime = this.runtime;
     if (runtime !== null) {
-      const moved2 = runtime.executed !== this.lastServed.executed || runtime.invoked !== this.lastServed.invoked || runtime.refused !== this.lastServed.refused;
-      if (moved2) {
+      const moved3 = runtime.executed !== this.lastServed.executed || runtime.invoked !== this.lastServed.invoked || runtime.refused !== this.lastServed.refused;
+      if (moved3) {
         this.lastServed = { executed: runtime.executed, invoked: runtime.invoked, refused: runtime.refused };
         this.markBusy();
       }

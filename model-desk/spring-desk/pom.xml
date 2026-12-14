@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The model desk's Spring JVMs: the desk (a Spring AI Agent ModelGraphAgent, served by replicas A and B) and, in JVM 2,
+  the Spring AI model server with its reviewer, as a second Spring application on its own AgentSpaces peer.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>ai.badmonkey.agentspaces</groupId>
+    <artifactId>agentspaces-springai-parent</artifactId>
+    <version>0.8.0</version>
+    <relativePath/>
+  </parent>
+  <groupId>ai.badmonkey.agentspaces.examples</groupId>
+  <artifactId>model-desk-spring</artifactId>
+  <version>0.8.0</version>
+  <name>Model desk :: Spring (Spring AI Agent, Spring AI)</name>
+  <dependencies>
+    <dependency>
+      <groupId>ai.badmonkey.agentspaces.examples</groupId>
+      <artifactId>model-desk-wire</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>ai.badmonkey.agentspaces</groupId>
+      <artifactId>agentspaces-springai-agent</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.ai</groupId>
+      <artifactId>spring-ai-autoconfigure-model-tool</artifactId>
+    </dependency>
+    <dependency>
+      <!-- the binder's Micrometer instrumentation: the served runs' steps as observations (the run tree, moment 2) -->
+      <groupId>ai.badmonkey.agentspaces</groupId>
+      <artifactId>agentspaces-observability</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <!-- the ObservationRegistry the usage meter (ModelUsage per model call) hangs on -->
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-micrometer-observation</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <!-- target/classpath.txt, so the fleet test and run-demo.sh start these JVMs with their own classpath. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <version>3.8.1</version>
+        <executions>
+          <execution>
+            <id>write-classpath</id>
+            <phase>package</phase>
+            <goals><goal>build-classpath</goal></goals>
+            <configuration>
+              <outputFile>${project.build.directory}/classpath.txt</outputFile>
+              <includeScope>runtime</includeScope>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

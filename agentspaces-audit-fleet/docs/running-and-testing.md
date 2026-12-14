@@ -2,7 +2,7 @@
 
 Written for: Java developers who run the audit and want to know what its tests prove.
 
-Requires JDK 21. The AgentSpaces 0.7.0 libraries resolve from Maven Central. The fleet
+Requires JDK 21. The AgentSpaces 0.8.0 libraries resolve from Maven Central. The fleet
 is four peers (`audit-security`, `audit-licensing`, `audit-privacy`, `audit-lead`) and seven
 agents in one JVM, talking over loopback TCP; the demo uses ports 7681 to 7684, the test
 picks free ports. Nothing calls a model or needs a key.

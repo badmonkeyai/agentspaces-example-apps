@@ -4,7 +4,7 @@ Unstructured documents to compliance on a peer-to-peer fleet of agents: several 
 
 ## Quick start: run the intake pipeline
 
-You need JDK 21 and Maven. The AgentSpaces 0.7.0 libraries resolve from Maven Central. No model key is needed.
+You need JDK 21 and Maven. The AgentSpaces 0.8.0 libraries resolve from Maven Central. No model key is needed.
 
 ```
 ./run-demo.sh      # the live demo: three scans, one of which lands in review (mvn -q compile exec:java)
@@ -24,13 +24,13 @@ The demo intakes an easy scan, a moderate one, and a barely legible one. The fir
 
 ## Add it to your build
 
-The intake fleet builds on these AgentSpaces 0.7.0 artifacts from Maven Central, all with `groupId` `ai.badmonkey.agentspaces`:
+The intake fleet builds on these AgentSpaces 0.8.0 artifacts from Maven Central, all with `groupId` `ai.badmonkey.agentspaces`:
 
 ```xml
 <dependency>
   <groupId>ai.badmonkey.agentspaces</groupId>
   <artifactId>agentspaces-agent</artifactId>
-  <version>0.7.0</version>
+  <version>0.8.0</version>
 </dependency>
 ```
 

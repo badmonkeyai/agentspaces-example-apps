@@ -7,6 +7,7 @@ This folder is the GitHub Pages site. [`index.html`](index.html) lists the repor
 | Path | What it is |
 |---|---|
 | [index.html](index.html) | The landing page: every report, newest first. |
+| [model-desk/](model-desk/README.md) | The model desk: what a fleet of three JVMs adds to one agent, through a kill, a leave, a person and a fooled model. |
 | [interop-desk/](interop-desk/README.md) | Six frameworks, one conversation: the interop desk blog post on 0.8.0-SNAPSHOT. |
 | [springai-jev/](springai-jev/README.md) | The Spring AI and TypeSafe Jev support desk on AgentSpaces 0.7.0. |
 | [decision-rerank/](decision-rerank/README.md) | `gemini-decision-1` as a fleet reranking service. |

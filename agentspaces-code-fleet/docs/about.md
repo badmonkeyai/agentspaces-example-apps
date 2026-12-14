@@ -9,7 +9,7 @@ no dispatcher and no queue broker. Expensive specialist capacity routes itself t
 the hard problems in its area while a cheap generalist sweeps the mechanical ones,
 and a thousand-step migration survives any worker's death by construction. This is
 the "coding swarm" scenario from the AgentSpaces use-case analysis, built on the
-AgentSpaces 0.7.0 libraries from Maven Central.
+AgentSpaces 0.8.0 libraries from Maven Central.
 
 It is the second of the four teaching fleets. It adds one idea to the petclinic
 fleet: allocation by auction (`@BidFunction` with `@SpaceTake` on an `AUCTION`

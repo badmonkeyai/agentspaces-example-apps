@@ -56,8 +56,9 @@ whose provenance runs from the scan's content hash to the filed paperwork.
 | [`browser-council`](../browser-council) | One fleet across Java, browsers, Node, and a Durable Object | Spring Boot, the `@agentspaces/*` JavaScript packages, WebRTC, workerd |
 | [`decision-rerank`](../decision-rerank) | RAG reranking with Gemini's decision model as a fleet service, with fallback and guardrails | LangChain4j 1.24, `gemini-decision-1`, 3 peers in one JVM |
 | [`interop-desk`](../interop-desk) | Six frameworks answering one case in one shared conversation, none of them changed | Spring AI Agent, Embabel, LangChain4j, Micronaut, Groovy, Clojure, 2 JVMs |
+| [`model-desk`](../model-desk) | One `ModelGraphAgent` on a fleet: killed and resumed elsewhere with nothing paid twice, a model server that leaves, a rule that asks a person, a fooled model held to the approved amount | Spring AI Agent, Spring AI, LangChain4j, Micronaut, Clojure, 3 JVMs |
 
-All six run on a laptop with no API keys: scripted or fixture models stand in for the
+All seven run on a laptop with no API keys: scripted or fixture models stand in for the
 real ones and keep each run deterministic. Set a vendor's key and that peer switches to
 the live model. Each app's README has its run commands, prerequisites, and fleet layout.
 
@@ -129,8 +130,19 @@ calls an Embabel classifier, answers with Spring AI's session advisors, and cons
 LangChain4j specialist whose memory is the fleet's session log. A Clojure guardrail in a
 Micronaut JVM screens the draft. Micronaut serves the case's history, and Groovy counts
 the words of every conversation. Every turn lands in one log, with the model's signed
-reasoning kept, and no framework is changed. Built on 0.8.0-SNAPSHOT; the
+reasoning kept, and no framework is changed. Built on 0.8.0; the
 [post](reports/interop-desk/index.html) tells the story.
+
+### model-desk — one graph agent, a fleet behind it
+
+A refund desk written as one Spring AI Agent `ModelGraphAgent`, served by two replicas in
+two JVMs, with two model servers (Spring AI, LangChain4j), three reviewers behind three
+models, Clojure tools, a signed rule book and a desk of people. The demo kills a replica
+mid-thought (the other resumes it; the meter shows the same 6 model calls and 1,626 tokens
+as a run with no kill), takes a model server out of the fleet and back, has a rule stop a
+180 EUR refund for a person while the replica holding it leaves, and tries to talk the
+refund up to 1,800 EUR. Scripted models; `./run-demo.sh` plays it in about three minutes.
+Built on 0.8.0; the [post](reports/model-desk/index.html) tells the story.
 
 ## ScienceLab: four collaborating notebooks
 

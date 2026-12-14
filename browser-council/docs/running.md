@@ -2,7 +2,7 @@
 
 Written for: developers who run the demo, the fleet test, or the Compose recipe.
 
-Prerequisites: JDK 21, Maven (the AgentSpaces 0.7.0 libraries resolve from Maven Central through the `agentspaces-dependencies` BOM), Node 22 or later, and the built TypeScript workspace two
+Prerequisites: JDK 21, Maven (the AgentSpaces 0.8.0 libraries resolve from Maven Central through the `agentspaces-dependencies` BOM), Node 22 or later, and the built TypeScript workspace two
 directories up (`agentspaces-typescript` with `npm run build` and `npm run build:packages` done,
 and its `node_modules` holding esbuild, Playwright with Chromium, and workerd). The example resolves
 the `@agentspaces/*` packages and the tools from that workspace (`tools/paths.mjs`); `npm install`

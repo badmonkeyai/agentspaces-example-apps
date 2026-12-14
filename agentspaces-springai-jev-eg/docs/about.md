@@ -13,7 +13,7 @@ very angry customer gets a person.
 
 This is the example from the Spring blog post
 [Spring AI and TypeSafe Jev: Fast, Cheap, Structured Decisions](https://spring.io/blog/2026/09/21/spring-ai-typesafe-structured-judgment)
-uplifted onto AgentSpaces (first on 0.6.0, now built on 0.7.0): the same typed questions, run by a fleet of small Spring Boot
+uplifted onto AgentSpaces (first on 0.6.0, now built on 0.8.0): the same typed questions, run by a fleet of small Spring Boot
 peers that share one `agentspaces:` configuration. It runs on a laptop with no keys.
 
 `BLOG-DRAFT.md`, beside the README, is a draft post about this example for Spring developers.

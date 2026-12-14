@@ -13,7 +13,7 @@ The question is simple: **can temperature explain a building’s hourly energy u
 
 ## Run it
 
-Use the current **0.8.0-SNAPSHOT agentspaces-groovy-console** with Clojure cells and notebook publications. This is a notebook project, so it uses the console’s existing runtime and dependencies rather than another Maven application or notebook engine. JDK 25 is the supported workspace runtime.
+Use the current **0.8.0 agentspaces-groovy-console** with Clojure cells and notebook publications. This is a notebook project, so it uses the console’s existing runtime and dependencies rather than another Maven application or notebook engine. JDK 25 is the supported workspace runtime.
 
 From the sibling `agentspaces-groovy` checkout, build the console if necessary:
 

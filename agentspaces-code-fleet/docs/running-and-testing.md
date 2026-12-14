@@ -2,7 +2,7 @@
 
 Written for: Java developers who run the swarm and want to know what its flow test proves.
 
-Requires JDK 21 and Maven. The AgentSpaces 0.7.0 libraries resolve from Maven Central.
+Requires JDK 21 and Maven. The AgentSpaces 0.8.0 libraries resolve from Maven Central.
 No API key and no model are involved.
 
 ```

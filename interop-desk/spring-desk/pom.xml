@@ -11,12 +11,12 @@
   <parent>
     <groupId>ai.badmonkey.agentspaces</groupId>
     <artifactId>agentspaces-springai-parent</artifactId>
-    <version>0.8.0-SNAPSHOT</version>
+    <version>0.8.0</version>
     <relativePath/>
   </parent>
   <groupId>ai.badmonkey.agentspaces.examples</groupId>
   <artifactId>interop-desk-spring</artifactId>
-  <version>0.8.0-SNAPSHOT</version>
+  <version>0.8.0</version>
   <name>Interop desk :: Spring (Spring AI Agent, Embabel, LangChain4j)</name>
   <properties>
     <embabel-agent.version>1.5.2</embabel-agent.version>

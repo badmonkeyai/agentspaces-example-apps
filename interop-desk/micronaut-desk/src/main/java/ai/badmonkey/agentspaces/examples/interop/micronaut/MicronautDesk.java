@@ -77,8 +77,8 @@ public class MicronautDesk {
 
     /** Runs the second JVM: {@code MicronautDesk <port> <seed port> <http port>}. */
     public static void main(String[] args) {
-        int port = args.length > 0 ? Integer.parseInt(args[0]) : 7711;
-        int seed = args.length > 1 ? Integer.parseInt(args[1]) : 7710;
+        int port = args.length > 0 ? Integer.parseInt(args[0]) : 7728;
+        int seed = args.length > 1 ? Integer.parseInt(args[1]) : 7727;
         int http = args.length > 2 ? Integer.parseInt(args[2]) : 8711;
         start(port, seed, http);
         System.out.println("{\"ready\":true,\"jvm\":\"micronaut\",\"port\":" + port + ",\"http\":" + http + "}");

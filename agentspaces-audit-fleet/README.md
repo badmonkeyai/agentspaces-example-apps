@@ -4,7 +4,7 @@ A release is audited by a panel of security, licensing, and privacy specialists 
 
 ## Quick start: run the audit
 
-You need JDK 21 and Maven. The AgentSpaces 0.7.0 libraries resolve from Maven Central. Nothing calls a model or needs a key.
+You need JDK 21 and Maven. The AgentSpaces 0.8.0 libraries resolve from Maven Central. Nothing calls a model or needs a key.
 
 ```
 ./run-demo.sh      # the live demo: four findings, three specialists, one verdict (mvn -q compile exec:java)
@@ -24,13 +24,13 @@ The demo confirms three of the four planted findings, dismisses `SEC-2`, and end
 
 ## Add it to your build
 
-The audit fleet builds on these AgentSpaces 0.7.0 artifacts from Maven Central, all with `groupId` `ai.badmonkey.agentspaces`:
+The audit fleet builds on these AgentSpaces 0.8.0 artifacts from Maven Central, all with `groupId` `ai.badmonkey.agentspaces`:
 
 ```xml
 <dependency>
   <groupId>ai.badmonkey.agentspaces</groupId>
   <artifactId>agentspaces-capabilities</artifactId>
-  <version>0.7.0</version>
+  <version>0.8.0</version>
 </dependency>
 ```
 

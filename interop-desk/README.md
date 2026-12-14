@@ -8,7 +8,7 @@ The post about it, with thanks to the frameworks' teams: [Six frameworks, one co
 
 ## Quick start
 
-You need JDK 21 (or newer) and Maven 3.9, with the AgentSpaces 0.8.0-SNAPSHOT libraries in `~/.m2` (Java, Spring AI, LangChain4j,
+You need JDK 21 (or newer) and Maven 3.9, with the AgentSpaces 0.8.0 libraries in `~/.m2` (Java, Spring AI, LangChain4j,
 Micronaut, Groovy and `agentspaces-clj`). From this directory:
 
 ```

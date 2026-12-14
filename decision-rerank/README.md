@@ -43,7 +43,7 @@ Each question prints the embedding order, the reranked order and which model sco
 <dependency>
   <groupId>ai.badmonkey.agentspaces</groupId>
   <artifactId>agentspaces-guardrail</artifactId>
-  <version>0.7.0</version>
+  <version>0.8.0</version>
 </dependency>
 <dependency>
   <groupId>dev.langchain4j</groupId>

@@ -4,7 +4,7 @@
 
 ## Quick start: run the clinic
 
-You need JDK 21 and Maven. The AgentSpaces 0.7.0 libraries resolve from Maven Central. No API key and no model are involved.
+You need JDK 21 and Maven. The AgentSpaces 0.8.0 libraries resolve from Maven Central. No API key and no model are involved.
 
 ```
 ./run-demo.sh      # the live demo: four pets, six peers, no orchestrator (mvn -q compile exec:java)
@@ -24,13 +24,13 @@ The demo ends with the day's charts. The emergency and the urgent case go to the
 
 ## Add it to your build
 
-The clinic builds on these AgentSpaces 0.7.0 artifacts from Maven Central, all with `groupId` `ai.badmonkey.agentspaces`:
+The clinic builds on these AgentSpaces 0.8.0 artifacts from Maven Central, all with `groupId` `ai.badmonkey.agentspaces`:
 
 ```xml
 <dependency>
   <groupId>ai.badmonkey.agentspaces</groupId>
   <artifactId>agentspaces-agent</artifactId>
-  <version>0.7.0</version>
+  <version>0.8.0</version>
 </dependency>
 ```
 

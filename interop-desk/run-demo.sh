@@ -27,7 +27,7 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-BASE=${INTEROP_DESK_PORT_BASE:-7710}
+BASE=${INTEROP_DESK_PORT_BASE:-7727}
 SPRING=$BASE; MICRONAUT=$((BASE+1)); CUSTOMER_PORT=$((BASE+2)); HTTP=${INTEROP_DESK_HTTP_PORT:-8711}
 LOGS="$ROOT/out/logs"; mkdir -p "$LOGS"
 PIDS=()

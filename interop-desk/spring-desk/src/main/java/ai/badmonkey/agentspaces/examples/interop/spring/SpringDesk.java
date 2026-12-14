@@ -440,7 +440,7 @@ public final class SpringDesk {
      * Runs the first JVM: {@code SpringDesk <port> [seed port]}. It founds the group unless given a seed.
      */
     public static void main(String[] args) throws InterruptedException {
-        int port = args.length > 0 ? Integer.parseInt(args[0]) : 7710;
+        int port = args.length > 0 ? Integer.parseInt(args[0]) : 7727;
         int seed = args.length > 1 ? Integer.parseInt(args[1]) : 0;
         ConfigurableApplicationContext app = start(port, seed);
         System.out.println("{\"ready\":true,\"jvm\":\"spring\",\"port\":" + port + "}");

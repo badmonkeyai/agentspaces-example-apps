@@ -1,0 +1,11 @@
+[
+  {"name":"kill to first node on the other replica","value":"60195 ms","goal":"the take lease (60 s) plus under 5 s","outOfBounds":"5 min"},
+  {"name":"tokens per run, killed vs not killed","value":"1626 vs 1626","goal":"equal","outOfBounds":"any difference"},
+  {"name":"open-ticket executions per run","value":"1","goal":"1","outOfBounds":"more than 1"},
+  {"name":"quorum reached (2 of 3)","value":"683 ms","goal":"under 2 s","outOfBounds":"30 s (the window)"},
+  {"name":"leave reaches the other members (card withdrawn)","value":"928 ms","goal":"under 1 s","outOfBounds":"1 min"},
+  {"name":"rejoin to card visible again","value":"105 ms","goal":"under 5 s","outOfBounds":"1 min"},
+  {"name":"resume after the desk's decision","value":"683 ms","goal":"under 2 s","outOfBounds":"30 s"},
+  {"name":"rule version 2 in force after publication","value":"2177 ms","goal":"under 2 s","outOfBounds":"1 min"},
+  {"name":"model calls on a screened-out case","value":"0","goal":"0","outOfBounds":"any"}
+]

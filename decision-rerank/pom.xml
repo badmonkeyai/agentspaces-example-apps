@@ -7,7 +7,7 @@
   FleetScoringModel; a keyless lexical peer is the fallback; a guardrail policy in the fleet
   screens every chunk before it is scored.
 
-  agentspaces-langchain4j 0.8.0-SNAPSHOT (FleetScoringModel, LangChain4j 1.24) resolves from
+  agentspaces-langchain4j 0.8.0 (FleetScoringModel, LangChain4j 1.24) resolves from
   ~/.m2 until 0.8.0 is released: build it first with `mvn install` in agentspaces-langchain4j.
 -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
@@ -16,7 +16,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>ai.badmonkey.agentspaces.examples</groupId>
   <artifactId>decision-rerank</artifactId>
-  <version>0.8.0-SNAPSHOT</version>
+  <version>0.8.0</version>
   <packaging>jar</packaging>
   <name>decision-rerank: Gemini decision-model reranking on a fleet</name>
   <description>RAG reranking with gemini-decision-1 served by one peer of an AgentSpaces fleet, with fallback and guardrails.</description>
@@ -30,8 +30,8 @@
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <agentspaces.version>0.8.0-SNAPSHOT</agentspaces.version>
-    <agentspaces-langchain4j.version>0.8.0-SNAPSHOT</agentspaces-langchain4j.version>
+    <agentspaces.version>0.8.0</agentspaces.version>
+    <agentspaces-langchain4j.version>0.8.0</agentspaces-langchain4j.version>
     <jackson.version>2.21.7</jackson.version>
     <langchain4j.version>1.24.1</langchain4j.version>
     <langchain4j-beta.version>1.24.1-beta34</langchain4j-beta.version>
