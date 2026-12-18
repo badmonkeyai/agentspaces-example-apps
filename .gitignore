@@ -12,6 +12,7 @@ pom.xml.versionsBackup
 # Run output and JavaScript build output of the showcase apps
 /superfriends/out/
 /interop-desk/out/
+/model-desk/out/
 /browser-council/site/dist/
 node_modules/
 

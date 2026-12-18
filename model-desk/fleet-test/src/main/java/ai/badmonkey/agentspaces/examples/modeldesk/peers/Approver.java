@@ -48,7 +48,7 @@ import java.util.function.Function;
  * after a wait, writing its single-use ticket and then its decision ({@code ticket=true}) as the ask's result, as a
  * desk's issuer does (srad/springai-callback-updates.md SCU-A-02). In the demo, "a person" is the decide function.
  */
-public final class Approver implements AutoCloseable {
+public final class Approver implements Decides {
 
     /** What a person decides: approve, and why. */
     public record Choice(boolean approve, String reason) {
@@ -80,6 +80,16 @@ public final class Approver implements AutoCloseable {
     }
 
     /** The asks seen, in order. */
+    @Override
+    public String approver() {
+        return deskId();
+    }
+
+    @Override
+    public int askedCount() {
+        return asked().size();
+    }
+
     public List<AssetInvocation> asked() {
         return List.copyOf(asked);
     }
@@ -92,7 +102,7 @@ public final class Approver implements AutoCloseable {
     private static AssetCard card(PeerIdentity identity, AgentSpaces.GroupContext group) {
         Map<String, String> access = new LinkedHashMap<>(Map.of("mode", "invoke", "invoke", AssetInvocations.CAPABILITY,
                 "invoke-ops", "ask,status,cancel,pending,decide", "deciders", "role:refund-lead", "quorum", "1",
-                "decide-within", "PT4H", Hitl.SPACE, Desk.DESK));
+                "decide-within", "P3D", Hitl.SPACE, Desk.DESK));
         return new AssetCard("aspace://" + group.id().value() + "/asset/" + identity.peerId().value() + "/" + Desk.REFUND_DESK,
                 identity.peerId(), group.id(), Instant.now(), Duration.ofMinutes(15), Desk.REFUND_DESK, "desk://refund",
                 "Refund leads approve refunds over " + Desk.APPROVAL_LIMIT + " EUR", Hitl.SHAPE_PREFIX + "approval", "PT5M",
@@ -128,11 +138,12 @@ public final class Approver implements AutoCloseable {
                 Map<String, String> result = new LinkedHashMap<>(Map.of(Hitl.VERDICT, choice.approve() ? Hitl.APPROVED : Hitl.REJECTED,
                         Hitl.BY, "person:refund-lead", Hitl.REASON, choice.reason(), Hitl.ARGS_HASH, ask.params().get(Hitl.ARGS_HASH),
                         Hitl.DECIDED_AT, now.toString(), Hitl.VALID_UNTIL, now.plus(Duration.ofHours(1)).toString()));
+                if (choice.approve()) {
+                    result.put(Hitl.TICKET, "true");
+                }
                 AssetInvocationResult decision = new AssetInvocationResult(1, ask.invocationId(), Desk.REFUND_DESK, "ask", true,
                         result, null);
                 if (choice.approve()) {
-                    result.put(Hitl.TICKET, "true");
-                    decision = new AssetInvocationResult(1, ask.invocationId(), Desk.REFUND_DESK, "ask", true, result, null);
                     HitlTickets.issue(desk, Hitl.Decision.of(decision), InstantSource.system()); // the ticket first
                 }
                 desk.complete(taken.get(), decision, Lease.of(Duration.ofHours(1)));

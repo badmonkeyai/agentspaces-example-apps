@@ -1,0 +1,42 @@
+# Every Spring peer of the model desk: one group, its spaces, the fleet's model service, and the usage meter.
+# SpringDesk.main passes modeldesk.port and modeldesk.seed; application-desk.yml and application-models.yml add the
+# rest for a desk replica and for JVM 2's models peer.
+spring:
+  main:
+    web-application-type: none
+    banner-mode: "off"
+
+agentspaces:
+  security:
+    profile: dev-local
+  bind: 127.0.0.1:${modeldesk.port}
+  groups:
+    - name: model-desk
+      # a founding text by default; a warranted run passes the founder's signed founding instead (srad/warrants-parity.md
+      # §7.3): -Dmodeldesk.founding= -Dmodeldesk.founding-document=<base64> -Dmodeldesk.authz=warrants
+      founding: ${modeldesk.founding:model-desk-v1}
+      founding-document: ${modeldesk.founding-document:}
+      authz:
+        mode: ${modeldesk.authz:legacy}
+      seeds: ["127.0.0.1:${modeldesk.seed}"]
+      spaces:
+        - name: desk
+        - name: tools
+        - name: reviews
+        - name: reviews-lc4j
+        - name: reviews-slow
+        - name: model-requests
+        - name: checkpoints
+        - name: constraints
+        - name: usage
+  springai:
+    # models by name, from whichever peer serves them
+    model-client:
+      enabled: true
+    agent:
+      checkpoint:
+        allow-plaintext: true
+    # one ModelUsage entry per model call, under the run that made it: the "paid once" proof (moment 1)
+    usage:
+      enabled: true
+      metrics-space: usage

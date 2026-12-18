@@ -1,0 +1,54 @@
+# The model desk's third JVM (MicronautDesk): the group's seed. MicronautDesk.main passes modeldesk.port.
+micronaut:
+  server:
+    port: -1
+
+agentspaces:
+  security:
+    profile: dev-local
+  bind: 127.0.0.1:${modeldesk.port}
+  groups:
+    - name: model-desk
+      # a founding text by default; a warranted run passes the founder's signed founding instead (srad/warrants-parity.md
+      # §7.3): -Dmodeldesk.founding= -Dmodeldesk.founding-document=<base64> -Dmodeldesk.authz=warrants
+      founding: ${modeldesk.founding:model-desk-v1}
+      founding-document: ${modeldesk.founding-document:}
+      authz:
+        mode: ${modeldesk.authz:legacy}
+      spaces:
+        - name: desk
+        - name: tools
+        - name: reviews
+        - name: reviews-lc4j
+        - name: reviews-slow
+        - name: model-requests
+        - name: checkpoints
+        - name: constraints
+        - name: usage
+  micronaut:
+    langchain4j:
+      # the LangChain4j model server: the desk's model, as the Spring one serves it, and this JVM's reviewer model
+      model-server:
+        enabled: true
+        models: [desk-model, reviewer-b]
+        # signed model cards: withdrawn when the server leaves, published again when it rejoins
+        card:
+          publish: true
+        model-beans:
+          desk-model: scriptedDesk
+          reviewer-b: scriptedReviewer
+      model-client:
+        enabled: true
+        model: reviewer-b
+      tools:
+        enabled: false
+      # one ModelUsage per model call, under the caller's run
+      usage:
+        enabled: true
+        metrics-space: usage
+  # the rule gate: a refund is written only as the refunds book says, and the book is required
+  rules:
+    gate: true
+    space: constraints
+    require:
+      refunds: Refund

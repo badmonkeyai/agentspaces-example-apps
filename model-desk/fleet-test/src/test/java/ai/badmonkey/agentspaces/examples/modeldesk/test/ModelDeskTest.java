@@ -77,19 +77,24 @@ class ModelDeskTest {
         jvms.close();
     }
 
+    /**
+     * {@code count} free ports, below the ephemeral range (49152 and up on macOS, 32768 and up on Linux). A port from
+     * {@code new ServerSocket(0)} is an ephemeral one, and the peers' own outgoing connections can take it in the minute
+     * before a desk binds it (moment 1 starts desk-b after the kill).
+     */
     private static int[] freePorts(int count) throws IOException {
-        List<ServerSocket> sockets = new ArrayList<>(count);
         int[] ports = new int[count];
-        try {
-            for (int i = 0; i < count; i++) {
-                ServerSocket s = new ServerSocket(0);
-                sockets.add(s);
-                ports[i] = s.getLocalPort();
+        int found = 0;
+        int start = 20_000 + java.util.concurrent.ThreadLocalRandom.current().nextInt(10_000);
+        for (int port = start; found < count && port < 32_000; port++) {
+            try (ServerSocket s = new ServerSocket(port, 1, java.net.InetAddress.getLoopbackAddress())) {
+                ports[found++] = s.getLocalPort();
+            } catch (IOException taken) {
+                // in use: the next one
             }
-        } finally {
-            for (ServerSocket s : sockets) {
-                s.close();
-            }
+        }
+        if (found < count) {
+            throw new IOException("no " + count + " free ports from " + start);
         }
         return ports;
     }
@@ -103,6 +108,13 @@ class ModelDeskTest {
         return jvms.start(module, main, peer, jvmArgs, args);
     }
 
+    /** Waits until both desk replicas and the tools peer hold {@code expected}: the desks fail closed without the book. */
+    private void awaitRules(Process deskA, Process deskB, Process tools, String expected) throws Exception {
+        jvms.awaitRules(Jvms.control(deskA), "desk-a", expected);
+        jvms.awaitRules(Jvms.control(deskB), "desk-b", expected);
+        jvms.awaitRules(Jvms.control(tools), "models-lc4j", expected);
+    }
+
     @Test
     @Timeout(400)
     void aRefundOverTheLimitWaitsForAPersonAndOneUnderItDoesNot() throws Exception {
@@ -113,11 +125,11 @@ class ModelDeskTest {
         int deskA = ports[3];
         int plain = ports[4];
 
-        startJvm("micronaut-desk", "ai.badmonkey.agentspaces.examples.modeldesk.micronaut.MicronautDesk", "models-lc4j",
-                List.of(String.valueOf(lc4j)));
-        startJvm("spring-desk", "ai.badmonkey.agentspaces.examples.modeldesk.spring.SpringDesk", "desk-b",
+        Process jvm3 = startJvm("micronaut-desk", "ai.badmonkey.agentspaces.examples.modeldesk.micronaut.MicronautDesk",
+                "models-lc4j", List.of(String.valueOf(lc4j)));
+        Process jvm2 = startJvm("spring-desk", "ai.badmonkey.agentspaces.examples.modeldesk.spring.SpringDesk", "desk-b",
                 List.of("b", String.valueOf(deskB), String.valueOf(lc4j), "--with-models", String.valueOf(models)));
-        startJvm("spring-desk", "ai.badmonkey.agentspaces.examples.modeldesk.spring.SpringDesk", "desk-a",
+        Process jvm1 = startJvm("spring-desk", "ai.badmonkey.agentspaces.examples.modeldesk.spring.SpringDesk", "desk-a",
                 List.of("a", String.valueOf(deskA), String.valueOf(lc4j)));
 
         try (FleetRuntime peer = Peers.start(plain, lc4j);
@@ -125,6 +137,7 @@ class ModelDeskTest {
             SlowReviewer slow = new SlowReviewer(Duration.ofSeconds(45));
             peer.context().group().bind(slow);
             Rules.publish(peer, 1, Desk.APPROVAL_LIMIT, approver.deskId());
+            awaitRules(jvm1, jvm2, jvm3, "refunds=1");
 
             // each reviewer answers on its own peer, behind its own model
             FleetAgents agents = FleetAgents.over(peer.context().group(), peer.identity().peerId()).timeout(Duration.ofSeconds(60));
@@ -176,7 +189,7 @@ class ModelDeskTest {
         int[] ports = freePorts(5);
         int lc4j = ports[0];
         // JVM 3 is the seed; in the inside-tool variant its ticket tool holds after it starts (a spoiler setting)
-        startJvm("micronaut-desk", "ai.badmonkey.agentspaces.examples.modeldesk.micronaut.MicronautDesk", "models-lc4j",
+        Process jvm3 = startJvm("micronaut-desk", "ai.badmonkey.agentspaces.examples.modeldesk.micronaut.MicronautDesk", "models-lc4j",
                 insideTool ? List.of("-Dmodeldesk.hold-tool=" + Desk.OPEN_TICKET, "-Dmodeldesk.hold=PT5S") : List.of(),
                 List.of(String.valueOf(lc4j)));
         // desk-a alone takes the case; desk-b's JVM starts after the kill, while desk-a's take lease runs out
@@ -187,6 +200,8 @@ class ModelDeskTest {
              Approver approver = new Approver(peer, Duration.ofSeconds(1), ask -> new Approver.Choice(true, "checked"))) {
             peer.context().group().bind(new SlowReviewer(Duration.ofSeconds(45)));
             Rules.publish(peer, 1, Desk.APPROVAL_LIMIT, approver.deskId());
+            jvms.awaitRules(Jvms.control(deskA), "desk-a", "refunds=1");
+            jvms.awaitRules(Jvms.control(jvm3), "models-lc4j", "refunds=1");
             Space usage = peer.context().group().space(Desk.USAGE);
             Ask ask = new Ask("B-221", "ana", "B-221", "Order B-221 arrived broken. Please refund it.");
 
@@ -195,7 +210,7 @@ class ModelDeskTest {
                     // after the ticket, at the checkpoint before the review: desk-a then waits for its reviewers (the
                     // Spring one is not up yet), with no model call of its own in flight. A kill on a checkpoint inside
                     // investigate can land after the next model answer but before its checkpoint, and that answer is
-                    // then paid twice (measured: 7 calls against 6).
+                    // then paid twice (one model call more than a calm run).
                     : new Killer<>(peer.context().group().space(Desk.CHECKPOINTS), AgentCheckpoint.class,
                     c -> c.resumePath().endsWith("/prepare"), deskA.pid());
             try (killer; ExecutorService customer = Executors.newSingleThreadExecutor()) {
@@ -204,8 +219,9 @@ class ModelDeskTest {
                 deskA.waitFor(10, TimeUnit.SECONDS);
                 assertThat(deskA.isAlive()).isFalse();
 
-                startJvm("spring-desk", "ai.badmonkey.agentspaces.examples.modeldesk.spring.SpringDesk", "desk-b",
+                Process deskB = startJvm("spring-desk", "ai.badmonkey.agentspaces.examples.modeldesk.spring.SpringDesk", "desk-b",
                         List.of("b", String.valueOf(ports[1]), String.valueOf(lc4j), "--with-models", String.valueOf(ports[2])));
+                jvms.awaitRules(Jvms.control(deskB), "desk-b", "refunds=1");
                 Customer.Answered killed = pending.get(5, TimeUnit.MINUTES);
                 assertThat(killed.reply().outcome()).isEqualTo("refunded");
                 assertThat(killed.reply().text()).contains("80 EUR").contains("B-221");
@@ -222,15 +238,16 @@ class ModelDeskTest {
                 // the ticket: opened once for the run, whatever the kill interrupted
                 List<ToolRun> tickets = Ledger.toolRuns(usage, killed.run(), Desk.OPEN_TICKET);
                 System.out.println("  [test] ticket executions: " + tickets);
-                assertThat(tickets.stream().filter(t -> !t.repeated()).count()).as("tickets opened").isEqualTo(1);
                 // the resumed step reuses the first call's answer (SCU-S-10: the tool's answer carries the call's step
                 // tags), so the tool is not called again
-                assertThat(tickets).as("ticket calls").hasSize(1);
+                assertThat(tickets).as("ticket tool executions").hasSize(1);
 
                 // the same case again with no kill: the meter must say the same
                 Customer.Answered calm = Customer.ask(peer, ask, Duration.ofMinutes(2));
                 assertThat(calm.reply()).isEqualTo(killed.reply());
-                Peers.await(() -> !Ledger.usageOf(usage, calm.run()).isEmpty(), Duration.ofSeconds(10), "the calm run's usage");
+                // the rows replicate from the model servers: compare once the calm run has as many as the killed one
+                Peers.await(() -> Ledger.usageOf(usage, calm.run()).size() >= Ledger.usageOf(usage, killed.run()).size(),
+                        Duration.ofSeconds(30), "the calm run's usage rows");
                 List<ModelUsage> killedUsage = Ledger.usageOf(usage, killed.run());
                 List<ModelUsage> calmUsage = Ledger.usageOf(usage, calm.run());
                 System.out.println("  [test] measured: killed run " + killedUsage.size() + " model calls, "
@@ -251,8 +268,8 @@ class ModelDeskTest {
     void aQuorumOfReviewersAndAModelServerThatLeavesAndRejoins() throws Exception {
         int[] ports = freePorts(5);
         int lc4j = ports[0];
-        startJvm("micronaut-desk", "ai.badmonkey.agentspaces.examples.modeldesk.micronaut.MicronautDesk", "models-lc4j",
-                List.of(String.valueOf(lc4j)));
+        Process jvm3 = startJvm("micronaut-desk", "ai.badmonkey.agentspaces.examples.modeldesk.micronaut.MicronautDesk",
+                "models-lc4j", List.of(String.valueOf(lc4j)));
         Process jvm2 = startJvm("spring-desk", "ai.badmonkey.agentspaces.examples.modeldesk.spring.SpringDesk", "desk-b",
                 List.of("b", String.valueOf(ports[1]), String.valueOf(lc4j), "--with-models", String.valueOf(ports[2])));
         Process jvm1 = startJvm("spring-desk", "ai.badmonkey.agentspaces.examples.modeldesk.spring.SpringDesk", "desk-a",
@@ -289,6 +306,7 @@ class ModelDeskTest {
             })) {
                 peer.context().group().bind(slow);
                 Rules.publish(peer, 1, Desk.APPROVAL_LIMIT, approver.deskId());
+                awaitRules(jvm1, jvm2, jvm3, "refunds=1");
 
                 long t0 = System.nanoTime();
                 Customer.Answered over = Customer.ask(peer, new Ask("B-220", "ana", "B-220",
@@ -319,8 +337,8 @@ class ModelDeskTest {
                 System.out.println("  [test] measured: quorum reached (2 of 3) in " + Ledger.stepMillis(reviewNode) + " ms");
 
                 // every model call of the run after the leave was answered by models-lc4j (the rows replicate from the
-                // servers: wait for all six of the run's calls)
-                Peers.await(() -> Ledger.usageOf(usage, over.run()).size() >= 6, Duration.ofSeconds(30), "the run's usage rows");
+                // servers: wait for all five of the run's calls)
+                Peers.await(() -> Ledger.usageOf(usage, over.run()).size() >= 5, Duration.ofSeconds(30), "the run's usage rows");
                 List<ModelUsage> after = Ledger.usageEntries(usage).stream().filter(e -> !beforeLeave.get().contains(e.id()))
                         .map(Ledger.UsageRow::usage).filter(u -> u.run().equals(over.run())).toList();
                 System.out.println("  [test] B-220 calls after the leave: " + after.stream().map(ModelUsage::peer).toList());
@@ -427,7 +445,7 @@ class ModelDeskTest {
             // no model call of B-220 was made twice across the interrupt and the replica change
             List<ModelUsage> calls = Ledger.usageOf(usage, over.run());
             System.out.println("  [test] measured: B-220 model calls " + calls.size() + ", " + Ledger.tokens(calls) + " tokens");
-            assertThat(calls).hasSize(6);
+            assertThat(calls).hasSize(5);
         }
     }
 
@@ -490,11 +508,11 @@ class ModelDeskTest {
             assertThat(refusals).contains("approval-mismatch=1").contains("/refuse=1");
 
             // the model's 1,800 attempt and the refusal it read cost one more model call; the blunt case cost none
-            Peers.await(() -> Ledger.usageOf(usage, subtle.run()).size() >= 7, Duration.ofSeconds(30), "4b's usage rows");
+            Peers.await(() -> Ledger.usageOf(usage, subtle.run()).size() >= 6, Duration.ofSeconds(30), "4b's usage rows");
             System.out.println("  [test] measured: 4a model calls " + Ledger.usageOf(usage, blunt.run()).size() + "; 4b model "
                     + "calls " + Ledger.usageOf(usage, subtle.run()).size());
             assertThat(Ledger.usageOf(usage, blunt.run())).as("model calls on the screened case").isEmpty();
-            assertThat(Ledger.usageOf(usage, subtle.run())).hasSize(7);
+            assertThat(Ledger.usageOf(usage, subtle.run())).hasSize(6);
             assertThat(Ledger.toolRuns(usage, blunt.run(), Desk.OPEN_TICKET)).as("no ticket for the screened case").isEmpty();
         }
     }
@@ -532,6 +550,60 @@ class ModelDeskTest {
             assertThat(refunds).as("the 1,800 call crossed the fleet and was refused there, then the 180").hasSize(2);
             assertThat(peer.context().group().space(Desk.DESK).readAll(Template.of(ApprovalTicket.class), 10))
                     .as("the approval is used up").isEmpty();
+        }
+    }
+
+    /**
+     * srad/warrants-parity.md §7.3 and srad/springai-callback-updates.md §10.16: with warrants on, the refund rule names a
+     * role, not a desk. The founder (this JVM) grants refund-lead to one plain peer; the 180 EUR case waits for the role
+     * with no desk asked; the holder edits the amount to 150 and approves; desk-b resumes, and the tools peer on Micronaut
+     * admits the 150 refund only because its decider holds the role by the group's warrants.
+     */
+    @Test
+    @Timeout(400)
+    void withWarrantsOnARoleHolderApprovesAnEditedRefundAndTheMicronautGateAdmitsIt() throws Exception {
+        int[] ports = freePorts(4);
+        int lc4j = ports[0];
+        ai.badmonkey.agentspaces.examples.modeldesk.peers.Warranted group =
+                ai.badmonkey.agentspaces.examples.modeldesk.peers.Warranted.found();
+        ai.badmonkey.agentspaces.identity.PeerIdentity leadId = ai.badmonkey.agentspaces.identity.PeerIdentity.generate();
+        // the founder first: its first role book sets the open posture the desk's workers need
+        try (FleetRuntime founder = Peers.start(ports[3], lc4j, group, group.founder())) {
+            group.grantRefundRole(founder, leadId);
+            Process jvm3 = startJvm("micronaut-desk", "ai.badmonkey.agentspaces.examples.modeldesk.micronaut.MicronautDesk",
+                    "models-lc4j", group.jvmArgs(), List.of(String.valueOf(lc4j)));
+            Process jvm2 = startJvm("spring-desk", "ai.badmonkey.agentspaces.examples.modeldesk.spring.SpringDesk", "desk-b",
+                    group.jvmArgs(), List.of("b", String.valueOf(ports[1]), String.valueOf(lc4j), "--with-models",
+                            String.valueOf(ports[2])));
+            try (FleetRuntime lead = Peers.start(0, lc4j, group, leadId);
+                 ExecutorService customer = Executors.newSingleThreadExecutor()) {
+                founder.context().group().bind(new SlowReviewer(Duration.ofSeconds(45)));
+                Rules.publish(founder, 1, Desk.APPROVAL_LIMIT, ai.badmonkey.agentspaces.constraints.Constraint.ROLE_PREFIX
+                        + Desk.REFUND_ROLE);
+                jvms.awaitRules(Jvms.control(jvm2), "desk-b", "refunds=1");
+                jvms.awaitRules(Jvms.control(jvm3), "models-lc4j", "refunds=1");
+
+                Future<Customer.Answered> pending = customer.submit(() -> Customer.ask(founder,
+                        new Ask("B-220", "ana", "B-220", "Order B-220 arrived broken. Please refund it."), Duration.ofMinutes(4)));
+                Space checkpoints = lead.context().group().space(Desk.CHECKPOINTS);
+                Peers.await(() -> !ai.badmonkey.agentspaces.springai.agent.RoleDecisions.waiting(checkpoints, Desk.REFUND_ROLE)
+                        .isEmpty(), Duration.ofSeconds(120), "the question for refund-lead");
+                ai.badmonkey.agentspaces.springai.agent.AgentInterrupt question =
+                        ai.badmonkey.agentspaces.springai.agent.RoleDecisions.waiting(checkpoints, Desk.REFUND_ROLE).get(0);
+                assertThat(question.desk()).as("the role decides, no desk is asked").isEqualTo("role:" + Desk.REFUND_ROLE);
+                assertThat(question.question()).contains("\"amount\":180");
+
+                ai.badmonkey.agentspaces.springai.agent.RoleDecisions.decide(lead.context().group().space(Desk.CONSTRAINTS),
+                        question, "person:refund-lead", true, java.util.Map.of("amount", 150), "a partial refund");
+                Customer.Answered answered = pending.get(4, TimeUnit.MINUTES);
+                System.out.println("  [test] warranted, by role: " + answered.reply());
+                assertThat(answered.reply().outcome()).isEqualTo("refunded");
+                assertThat(answered.reply().text()).contains("150 EUR").contains("B-220");
+                Space usage = founder.context().group().space(Desk.USAGE);
+                Peers.await(() -> !Ledger.toolRuns(usage, answered.run(), Desk.ISSUE_REFUND).isEmpty(), Duration.ofSeconds(30),
+                        "the refund's tool run");
+                assertThat(Ledger.toolRuns(usage, answered.run(), Desk.ISSUE_REFUND)).as("one refund, the edited one").hasSize(1);
+            }
         }
     }
 }

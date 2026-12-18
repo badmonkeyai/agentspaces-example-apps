@@ -1,0 +1,32 @@
+# A desk replica (SpringDesk.DeskApp, profile "desk"): the graph served on the fleet, its guardrails, and the rules.
+agentspaces:
+  springai:
+    model-client:
+      model: desk-model
+    # the desk serves its graph: a leased take per case, a checkpoint after every node
+    agent:
+      serve:
+        - name: model-desk
+          bean: deskAgent
+          description: Answers a refund case
+          version: 1.0.0
+          input: ai.badmonkey.agentspaces.examples.modeldesk.wire.Desk$Ask
+          output: ai.badmonkey.agentspaces.examples.modeldesk.wire.Desk$Reply
+          space: desk
+          lease: ${modeldesk.lease:PT1M}
+          session: none
+    # guardrails on every model call, tool results included (moment 4)
+    guardrails:
+      enabled: true
+      checks: [prompt-injection, "personal-data:redact"]
+      screen-tool-results: true
+    # the refund tool's calls are dry-checked against the rules before they cross the fleet (moment 4b);
+    # -Dmodeldesk.rules-tool-check=false leaves the tools peer's gate to refuse on its own
+    rules:
+      tool-check: ${modeldesk.rules-tool-check:true}
+  # the rule gate on this peer: the graph's check node asks it, and the refunds book is required
+  rules:
+    gate: true
+    space: constraints
+    require:
+      refunds: Refund

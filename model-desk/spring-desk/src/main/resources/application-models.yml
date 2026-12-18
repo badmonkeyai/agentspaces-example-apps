@@ -1,0 +1,22 @@
+# JVM 2's models peer (SpringDesk.ModelsApp, profile "models"): the Spring AI model server and the Spring reviewer.
+agentspaces:
+  springai:
+    model-client:
+      model: reviewer-a
+    # serve desk-model and reviewer-a with this peer's ChatModel, and publish signed model cards for them
+    model-server:
+      enabled: true
+      models: [desk-model, reviewer-a]
+      card:
+        publish: true
+        engine: provider
+    agent:
+      serve:
+        - name: review-spring
+          bean: reviewerAgent
+          description: Reviews whether a refund is fair
+          input: ai.badmonkey.agentspaces.examples.modeldesk.wire.Desk$ReviewAsk
+          output: ai.badmonkey.agentspaces.examples.modeldesk.wire.Desk$Review
+          space: reviews
+          checkpoint: false
+          session: none

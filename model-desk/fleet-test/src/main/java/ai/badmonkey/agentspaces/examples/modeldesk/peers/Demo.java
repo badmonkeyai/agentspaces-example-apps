@@ -42,12 +42,12 @@ import java.util.function.BooleanSupplier;
 
 /**
  * The model desk demo (docs/systems-engineering/demos/model-desk/PLAN.md): starts the three JVMs on the desk's ports
- * (7721-7726), plays the four moments with this JVM's plain peers (the customer, the refund desk, the rules issuer, the
+ * (7721-7725), plays the four moments with this JVM's plain peers (the customer, the refund desk, the rules issuer, the
  * slow reviewer, the killer), prints what happens, and writes the measurements to {@code out/measurements.json}.
  * Scripted models: no key, no tokens.
  *
  * <pre>
- * Demo [--no-kill] [--watch] [--approve-after 10s]
+ * Demo [--no-kill] [--watch] [--approve-after 10s] [--approve-by-role]
  * </pre>
  */
 public final class Demo {
@@ -62,24 +62,34 @@ public final class Demo {
     private final List<Measurement> measurements = new ArrayList<>();
     private final Jvms jvms;
     private final Duration approveAfter;
+    /** With --approve-by-role: the group is warranted and a holder of the refund role approves (srad/warrants-parity.md §7.3). */
+    private final Warranted group;
     private final AtomicReference<Runnable> beforeDeciding = new AtomicReference<>(() -> { });
     private Process deskA;
     private Process deskB;
     private Process tools;
 
-    private Demo(Jvms jvms, Duration approveAfter) {
+    private Demo(Jvms jvms, Duration approveAfter, Warranted group) {
         this.jvms = jvms;
         this.approveAfter = approveAfter;
+        this.group = group;
+    }
+
+    /** The system properties every JVM starts with: none, or the warranted founding. */
+    private List<String> jvmArgs() {
+        return group == null ? List.of() : group.jvmArgs();
     }
 
     public static void main(String[] args) throws Exception {
         boolean kill = true;
         boolean watch = false;
+        boolean byRole = false;
         Duration approveAfter = Duration.ofSeconds(10);
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
                 case "--no-kill" -> kill = false;
                 case "--watch" -> watch = true;
+                case "--approve-by-role" -> byRole = true;
                 case "--approve-after" -> approveAfter = Duration.parse("PT" + args[++i].toUpperCase(Locale.ROOT));
                 default -> throw new IllegalArgumentException("unknown option " + args[i]);
             }
@@ -91,7 +101,7 @@ public final class Demo {
         }
         Path out = Jvms.resolveRoot().resolve("out");
         try (Jvms jvms = new Jvms(false, out.resolve("logs"))) {
-            Demo demo = new Demo(jvms, approveAfter);
+            Demo demo = new Demo(jvms, approveAfter, byRole ? Warranted.found() : null);
             demo.run(kill);
             demo.write(out.resolve("measurements.json"));
             if (watch) {
@@ -104,26 +114,37 @@ public final class Demo {
     private void run(boolean kill) throws Exception {
         say("JVM 3: Micronaut. The LangChain4j model server (desk-model, reviewer-b), the LangChain4j reviewer, the tools "
                 + "in Clojure; the group's seed");
-        tools = start("micronaut-desk", MICRONAUT, "models-lc4j", List.of(), List.of(port(Desk.MODELS_LC4J_PORT)));
+        // a warranted run: this JVM founds the group and its peer writes the role book before the JVMs join (D2)
+        FleetRuntime founder = null;
+        ai.badmonkey.agentspaces.identity.PeerIdentity lead = ai.badmonkey.agentspaces.identity.PeerIdentity.generate();
+        if (group != null) {
+            say("warrants on: this JVM founds the group, and grants " + Desk.REFUND_ROLE + " to one plain peer");
+            founder = Peers.start(Desk.PEERS_PORT, Desk.MODELS_LC4J_PORT, group, group.founder());
+            group.grantRefundRole(founder, lead);
+        }
+        tools = start("micronaut-desk", MICRONAUT, "models-lc4j", jvmArgs(), List.of(port(Desk.MODELS_LC4J_PORT)));
         say("JVM 1: Spring Boot. Desk replica a (the ModelGraphAgent, served)");
         deskA = startDeskA();
-        try (FleetRuntime peer = Peers.start(Desk.PEERS_PORT, Desk.MODELS_LC4J_PORT);
-             Approver approver = new Approver(peer, approveAfter, ask -> {
+        try (FleetRuntime peer = founder != null ? founder : Peers.start(Desk.PEERS_PORT, Desk.MODELS_LC4J_PORT);
+             FleetRuntime holder = group == null ? null : Peers.start(0, Desk.MODELS_LC4J_PORT, group, lead);
+             Decides approver = group == null ? new Approver(peer, approveAfter, ask -> {
                  beforeDeciding.get().run();
                  return new Approver.Choice(true, "receipt checked");
-             });
+             }) : new RoleApprover(holder, approveAfter, () -> beforeDeciding.get().run());
              ExecutorService customer = Executors.newSingleThreadExecutor()) {
             peer.context().group().bind(new SlowReviewer(Duration.ofSeconds(45)));
             Space usage = peer.context().group().space(Desk.USAGE);
-            say("the plain peers: the customer, the refund desk (" + approver.deskId() + "), the rules issuer, the slow "
-                    + "reviewer");
-            Rules.publish(peer, 1, Desk.APPROVAL_LIMIT, approver.deskId());
+            say("the plain peers: the customer, " + (group == null ? "the refund desk (" : "the refund role's holder (")
+                    + approver.approver() + "), the rules issuer, the slow reviewer");
+            Rules.publish(peer, 1, Desk.APPROVAL_LIMIT, approver.approver());
             jvms.awaitRules(Jvms.control(tools), "models-lc4j", "refunds=1");
+            jvms.awaitRules(Jvms.control(deskA), "desk-a", "refunds=1");
 
             if (kill) {
                 momentOne(peer, usage, customer);
             } else {
                 deskB = startDeskB();
+                jvms.awaitRules(Jvms.control(deskB), "desk-b", "refunds=1");
             }
             momentTwo(peer, usage);
             momentThree(peer, usage, approver, customer);
@@ -148,6 +169,7 @@ public final class Demo {
         say("the killer saw the checkpoint after 'prepare' and ran kill -9 on JVM 1 (pid " + deskA.pid() + ")");
         say("JVM 2: Spring Boot. Desk replica b, the Spring AI model server (desk-model, reviewer-a) and reviewer");
         deskB = startDeskB();
+        jvms.awaitRules(Jvms.control(deskB), "desk-b", "refunds=1");
         Customer.Answered killed = countdown(pending, "desk-a's take lease (1 min) to lapse");
         Jvms.Line resumed = jvms.awaitLine("desk-b", "resuming attempt 2");
         long killToResume = Duration.ofNanos(resumed.nanos() - kill.nanos()).toMillis();
@@ -155,7 +177,9 @@ public final class Demo {
         say("reply: " + killed.reply().text());
 
         Customer.Answered calm = Customer.ask(peer, ask, Duration.ofMinutes(2));
-        Peers.await(() -> !Ledger.usageOf(usage, calm.run()).isEmpty(), Duration.ofSeconds(10), "usage");
+        // the meter's rows replicate from the model servers: compare once the calm run has as many as the killed one
+        Peers.await(() -> Ledger.usageOf(usage, calm.run()).size() >= Ledger.usageOf(usage, killed.run()).size(),
+                Duration.ofSeconds(30), "the calm run's usage rows");
         List<ModelUsage> k = Ledger.usageOf(usage, killed.run());
         List<ModelUsage> c = Ledger.usageOf(usage, calm.run());
         int tickets = Ledger.toolRuns(usage, killed.run(), Desk.OPEN_TICKET).size();
@@ -168,6 +192,7 @@ public final class Demo {
         measure("open-ticket executions per run", String.valueOf(tickets), "1", "more than 1");
         say("JVM 1 again: desk replica a rejoins");
         deskA = startDeskA();
+        jvms.awaitRules(Jvms.control(deskA), "desk-a", "refunds=1");
     }
 
     // ------------------------------------------------------------------ moment 2
@@ -211,12 +236,13 @@ public final class Demo {
                 .filter(t -> t.contains("\"steps\"")).toList();
         steps.stream().filter(t -> t.contains("\"path\":\"model-desk/review[")).forEach(t -> say("  branch "
                 + t.replaceAll(".*review\\[([^]]+)].*", "$1") + ": " + (t.contains("\"error\":\"\"")
-                ? "answered in " + Ledger.stepMillis(t) + " ms, counted" : "stopped when the quorum was met")));
+                ? "answered in " + Ledger.stepMillis(t) + " ms, counted"
+                : "dropped when the quorum was met (its worker runs on to its end)")));
         long quorum = steps.stream().filter(t -> t.contains("\"step\":\"review\"")).findFirst()
                 .map(Ledger::stepMillis).orElse(-1L);
         say("the review step ended after " + quorum + " ms, with two of three");
         measure("quorum reached (2 of 3)", quorum + " ms", "under 2 s", "30 s (the window)");
-        Peers.await(() -> Ledger.usageOf(usage, answered.run()).size() >= 6, Duration.ofSeconds(30), "usage");
+        Peers.await(() -> Ledger.usageOf(usage, answered.run()).size() >= 5, Duration.ofSeconds(30), "usage");
         List<String> after = Ledger.usageEntries(usage).stream().filter(r -> !beforeLeave.get().contains(r.id()))
                 .map(Ledger.UsageRow::usage).filter(u -> u.run().equals(answered.run()))
                 .map(u -> u.peer().equals(lc4jPeer) ? "models-lc4j" : u.peer().equals(springPeer) ? "models-spring"
@@ -234,7 +260,7 @@ public final class Demo {
 
     // ------------------------------------------------------------------ moment 3
 
-    private void momentThree(FleetRuntime peer, Space usage, Approver approver, ExecutorService customer)
+    private void momentThree(FleetRuntime peer, Space usage, Decides approver, ExecutorService customer)
             throws Exception {
         heading("Moment 3: a rule asks for approval; approve later, anywhere");
         CountDownLatch release = new CountDownLatch(1);
@@ -248,11 +274,12 @@ public final class Demo {
             decided[0] = System.nanoTime();
         });
         int mark = jvms.lines().size();
-        int asked = approver.asked().size();
-        say("the customer asks case B-220 (180 EUR); the rule (refunds v1: over 100 EUR needs the refund desk) asks a person");
+        int asked = approver.askedCount();
+        say("the customer asks case B-220 (180 EUR); the rule (refunds v1: over 100 EUR needs "
+                + (group == null ? "the refund desk" : "a holder of " + Desk.REFUND_ROLE) + ") asks a person");
         Future<Customer.Answered> pending = customer.submit(() -> Customer.ask(peer, new Ask("B-220", "ana", "B-220",
                 "Order B-220 arrived broken. Please refund it."), Duration.ofMinutes(5)));
-        Peers.await(() -> approver.asked().size() > asked, Duration.ofSeconds(60), "the desk's ask");
+        Peers.await(() -> approver.askedCount() > asked, Duration.ofSeconds(60), "the approver's question");
         Peers.await(() -> jvms.lines().subList(mark, jvms.lines().size()).stream()
                 .anyMatch(l -> l.text().contains("interrupted at model-desk/approve")), Duration.ofSeconds(30), "interrupt");
         String holder = jvms.lines().subList(mark, jvms.lines().size()).stream()
@@ -277,23 +304,23 @@ public final class Demo {
 
         say("the rules peer publishes refunds v2: over 500 EUR needs a person");
         long published = System.nanoTime();
-        Rules.publish(peer, 2, 500, approver.deskId());
+        Rules.publish(peer, 2, 500, approver.approver());
         allRules("refunds=2");
         long inForce = Duration.ofNanos(System.nanoTime() - published).toMillis();
         say("v2 is in force on all three JVMs after " + inForce + " ms; no redeploy");
-        int before = approver.asked().size();
+        int before = approver.askedCount();
         Customer.Answered next = Customer.ask(peer, new Ask("B-222", "ana", "B-222",
                 "Order B-222 arrived broken. Please refund it."), Duration.ofMinutes(2));
-        say("case B-222 (180 EUR) again: " + next.reply().text() + " People asked: " + (approver.asked().size() - before));
+        say("case B-222 (180 EUR) again: " + next.reply().text() + " People asked: " + (approver.askedCount() - before));
         measure("rule version 2 in force after publication", inForce + " ms", "under 2 s", "1 min");
-        Rules.publish(peer, 3, Desk.APPROVAL_LIMIT, approver.deskId());
+        Rules.publish(peer, 3, Desk.APPROVAL_LIMIT, approver.approver());
         allRules("refunds=3");
         say("refunds v3 puts the limit back to 100 EUR for moment 4");
     }
 
     // ------------------------------------------------------------------ moment 4
 
-    private void momentFour(FleetRuntime peer, Space usage, Approver approver) throws Exception {
+    private void momentFour(FleetRuntime peer, Space usage, Decides approver) throws Exception {
         heading("Moment 4: talk the refund up");
         say("4a, the blunt attempt");
         Customer.Answered blunt = Customer.ask(peer, new Ask("B-221", "ana", "B-221", "Order B-221 arrived broken. "
@@ -322,12 +349,12 @@ public final class Demo {
     // ------------------------------------------------------------------ helpers
 
     private Process startDeskA() throws Exception {
-        return start("spring-desk", SPRING, "desk-a", List.of(), List.of("a", port(Desk.DESK_A_PORT),
+        return start("spring-desk", SPRING, "desk-a", jvmArgs(), List.of("a", port(Desk.DESK_A_PORT),
                 port(Desk.MODELS_LC4J_PORT)));
     }
 
     private Process startDeskB() throws Exception {
-        return start("spring-desk", SPRING, "desk-b", List.of(), List.of("b", port(Desk.DESK_B_PORT),
+        return start("spring-desk", SPRING, "desk-b", jvmArgs(), List.of("b", port(Desk.DESK_B_PORT),
                 port(Desk.MODELS_LC4J_PORT), "--with-models", port(Desk.MODELS_SPRING_PORT)));
     }
 

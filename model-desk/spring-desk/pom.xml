@@ -34,12 +34,17 @@
       <!-- the binder's Micrometer instrumentation: the served runs' steps as observations (the run tree, moment 2) -->
       <groupId>ai.badmonkey.agentspaces</groupId>
       <artifactId>agentspaces-observability</artifactId>
-      <version>${project.version}</version>
+      <version>${agentspaces.version}</version>
     </dependency>
     <dependency>
       <!-- the ObservationRegistry the usage meter (ModelUsage per model call) hangs on -->
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-micrometer-observation</artifactId>
+    </dependency>
+    <dependency>
+      <!-- application*.yml -->
+      <groupId>org.yaml</groupId>
+      <artifactId>snakeyaml</artifactId>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>

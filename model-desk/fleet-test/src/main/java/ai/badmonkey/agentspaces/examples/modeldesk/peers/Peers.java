@@ -45,6 +45,27 @@ public final class Peers {
         return FleetRuntime.start(PropertiesLoader.flat(p));
     }
 
+    /**
+     * A plain peer of the warranted group (srad/warrants-parity.md §7.3), as {@code identity}. The founder's own peer sets
+     * the open posture in the first role book: the desk's workers take entries other peers wrote.
+     */
+    public static FleetRuntime start(int port, int seedPort, Warranted group, ai.badmonkey.agentspaces.identity.PeerIdentity identity) {
+        Map<String, Object> p = new HashMap<>();
+        p.put("agentspaces.security.profile", "dev-local");
+        p.put("agentspaces.bind", "127.0.0.1:" + port);
+        p.put("agentspaces.groups[0].name", Desk.GROUP);
+        p.put("agentspaces.groups[0].founding-document", group.document());
+        p.put("agentspaces.groups[0].authz.mode", "warrants");
+        p.put("agentspaces.groups[0].authz.default-posture", "open");
+        if (seedPort > 0) {
+            p.put("agentspaces.groups[0].seeds[0]", "127.0.0.1:" + seedPort);
+        }
+        for (int i = 0; i < Desk.SPACES.size(); i++) {
+            p.put("agentspaces.groups[0].spaces[" + i + "].name", Desk.SPACES.get(i));
+        }
+        return FleetRuntime.builder(PropertiesLoader.flat(p)).identity(identity).start();
+    }
+
     /** Waits for a condition, or fails naming it. */
     public static void await(BooleanSupplier condition, Duration within, String what) throws InterruptedException {
         long deadline = System.nanoTime() + within.toNanos();

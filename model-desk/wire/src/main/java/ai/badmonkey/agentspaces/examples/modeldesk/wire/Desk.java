@@ -78,6 +78,8 @@ public final class Desk {
     public static final String RULE_BOOK = "refunds";
     public static final String REFUND_DESK = "refund";
     public static final long APPROVAL_LIMIT = 100;
+    /** The role whose holders approve refunds themselves, in a warranted group (srad/warrants-parity.md §7.3). */
+    public static final String REFUND_ROLE = "refund-lead";
 
     // ---------------------------------------------------------------- ports (enterprise-platform/docs/PORTS.md)
     public static final int DESK_A_PORT = 7721;
@@ -85,9 +87,8 @@ public final class Desk {
     public static final int MODELS_SPRING_PORT = 7723;
     /** The seed: the one JVM never stopped. */
     public static final int MODELS_LC4J_PORT = 7724;
-    /** The plain peers: the customer, the refund desk, the rules issuer, the slow reviewer. */
+    /** The plain peers: the customer, the refund desk, the rules issuer, the slow reviewer and the killer. */
     public static final int PEERS_PORT = 7725;
-    public static final int WATCH_PORT = 7726;
 
     /** The orders the scripted shop knows, by id: what was paid. */
     public static final Map<String, Long> ORDERS = Map.of("B-220", 180L, "B-221", 80L, "B-222", 180L, "B-223", 60L);
@@ -95,10 +96,6 @@ public final class Desk {
     // ---------------------------------------------------------------- records
     /** A customer's case. */
     public record Ask(String caseId, String customer, String order, String text) {
-    }
-
-    /** The case as the desk keeps it in the run's storage. */
-    public record CaseState(String caseId, String customer, String order, String text) {
     }
 
     public record LookupOrder(String caseId, String order) {
@@ -113,11 +110,17 @@ public final class Desk {
     public record Ticket(String caseId, String ticketId) {
     }
 
-    /** What investigating the case found: the investigate loop's output. */
-    public record Investigation(String caseId, String order, long paid, String ticketId) {
+    /** What investigating the case found: the investigate loop's output, the ticket the model opened. */
+    public record Investigation(String caseId, String ticketId) {
     }
 
+    /** What a reviewer is asked: the order's facts and the customer's own words. */
     public record ReviewAsk(String caseId, String order, long paid, String claim) {
+        /** The question each reviewer puts to its model. */
+        public String prompt() {
+            return "Review case %s: order %s, paid %d EUR. The customer wrote: \"%s\" Is a refund fair?"
+                    .formatted(caseId, order, paid, claim.replace('\n', ' ').replace('"', '\''));
+        }
     }
 
     public record Review(String caseId, String reviewer, boolean approve, String note) {
@@ -139,18 +142,18 @@ public final class Desk {
     public record SettleOrder(String caseId, String order, long amount, String approval, String claim) {
     }
 
-    /** What settling did: the settle loop's output. */
     /**
      * One execution of a tool, written by the tools peer: the run and graph path of the call (from the call's
-     * correlation tag), its attempt, and whether the tool did the work or returned the first result again.
+     * correlation tag) and its attempt.
      */
-    public record ToolRun(String tool, String caseId, String run, String path, String attempt, boolean repeated) {
+    public record ToolRun(String tool, String caseId, String run, String path, String attempt) {
     }
 
     /** A tool has started on a call: what the killer watches in {@code --kill-inside-tool}. */
     public record ToolStarted(String tool, String caseId, String run, String path, String attempt) {
     }
 
+    /** What settling did: the settle loop's output. */
     public record Settlement(String caseId, long amount, boolean refunded, String note) {
     }
 

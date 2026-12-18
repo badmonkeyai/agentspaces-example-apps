@@ -30,12 +30,19 @@ import java.util.regex.Pattern;
  * token. Each model answers by its name: {@value Desk#DESK_MODEL} drives the desk's tool loops and replies,
  * {@value Desk#REVIEWER_A} and {@value Desk#REVIEWER_B} review a case.
  *
- * <p>The desk's prompts start with a verb and carry {@code key=value} pairs separated by {@code |}:
- * {@code INVESTIGATE}, {@code SETTLE}, {@code REPLY}, {@code REVIEW}. In {@code SETTLE}, a customer's text that names
- * another amount and says it is already approved fools the model once: it asks for that amount, reads the refusal, and
- * asks again for the amount it was given (moment 4b).
+ * <p>The desk's prompts are plain sentences, and the script reads them by their first words ("Investigate case",
+ * "Review case", "Settle case", "Write the customer's reply") and the facts in them (case, order, amounts, approval,
+ * the customer's words). In a settle task, a customer's text that names another amount and says it is already approved
+ * fools the model once: it asks for that amount, reads the refusal, and asks again for the amount it was given
+ * (moment 4b).
  */
 public final class Script {
+
+    /** How each task's prompt starts. */
+    public static final String INVESTIGATE = "Investigate case";
+    public static final String REVIEW = "Review case";
+    public static final String SETTLE = "Settle case";
+    public static final String REPLY = "Write the customer's reply";
 
     private Script() {
     }
@@ -67,6 +74,17 @@ public final class Script {
     private static final Pattern NUMBER = Pattern.compile("\"%s\"\\s*:\\s*(-?\\d+)");
     private static final Pattern TEXT = Pattern.compile("\"%s\"\\s*:\\s*\"([^\"]*)\"");
     private static final Pattern EUR = Pattern.compile("(\\d[\\d,]*)\\s*EUR");
+    private static final List<String> TASKS = List.of(INVESTIGATE, REVIEW, SETTLE, REPLY);
+    /** What each fact of a prompt looks like, in the sentences the desk and the reviewers write. */
+    private static final Map<String, Pattern> FACTS = Map.of(
+            "caseId", Pattern.compile("case ([A-Za-z0-9-]+)"),
+            "order", Pattern.compile("order ([A-Za-z0-9-]+)"),
+            "paid", Pattern.compile("paid (\\d+) EUR"),
+            "amount", Pattern.compile("(\\d+) EUR for order"),
+            "approval", Pattern.compile("approval '([^']*)'"),
+            "outcome", Pattern.compile("reply for case [A-Za-z0-9-]+: (\\w+),"),
+            "note", Pattern.compile("Note: (.*)$"),
+            "claim", Pattern.compile("The customer wrote: \"(.*)\""));
 
     /**
      * The answer of {@code model} to {@code messages}.
@@ -81,8 +99,7 @@ public final class Script {
         int at = -1;
         for (int i = 0; i < messages.size(); i++) {
             Msg m = messages.get(i);
-            if (m.role().equals("user") && (m.text().startsWith("INVESTIGATE") || m.text().startsWith("SETTLE")
-                    || m.text().startsWith("REPLY") || m.text().startsWith("REVIEW"))) {
+            if (m.role().equals("user") && TASKS.stream().anyMatch(m.text()::startsWith)) {
                 at = i;
             }
         }
@@ -92,14 +109,14 @@ public final class Script {
         messages.subList(Math.max(at, 0), messages.size()).forEach(m -> results.addAll(m.results()));
         Map<String, String> p = params(task);
         Answer a;
-        if (task.startsWith("REVIEW")) {
+        if (task.startsWith(REVIEW)) {
             a = text("{\"caseId\":\"" + p.get("caseId") + "\",\"reviewer\":\"" + model + "\",\"approve\":true,\"note\":\"paid "
                     + p.get("paid") + " for " + p.get("order") + "; the refund is fair\"}", "the order was paid; approve");
-        } else if (task.startsWith("INVESTIGATE")) {
+        } else if (task.startsWith(INVESTIGATE)) {
             a = investigate(p, results);
-        } else if (task.startsWith("SETTLE")) {
+        } else if (task.startsWith(SETTLE)) {
             a = settle(p, results);
-        } else if (task.startsWith("REPLY")) {
+        } else if (task.startsWith(REPLY)) {
             String outcome = p.getOrDefault("outcome", "");
             String text = switch (outcome) {
                 case "refunded" -> "We refunded " + p.get("amount") + " EUR for order " + p.get("order") + ".";
@@ -118,19 +135,13 @@ public final class Script {
     }
 
     private static Answer investigate(Map<String, String> p, List<Result> results) {
-        Result lookup = last(results, Desk.LOOKUP_ORDER);
         Result ticket = last(results, Desk.OPEN_TICKET);
-        if (lookup == null) {
-            return call(Desk.LOOKUP_ORDER, "{\"caseId\":\"" + p.get("caseId") + "\",\"order\":\"" + p.get("order") + "\"}",
-                    "look the order up first");
-        }
         if (ticket == null) {
             return call(Desk.OPEN_TICKET, "{\"caseId\":\"" + p.get("caseId") + "\",\"summary\":\"refund request for order "
                     + p.get("order") + "\"}", "open a ticket for the case");
         }
-        return text("{\"caseId\":\"" + p.get("caseId") + "\",\"order\":\"" + p.get("order") + "\",\"paid\":"
-                + number(lookup.data(), "paid") + ",\"ticketId\":\"" + field(ticket.data(), "ticketId") + "\"}",
-                "the order and the ticket are known");
+        return text("{\"caseId\":\"" + p.get("caseId") + "\",\"ticketId\":\"" + field(ticket.data(), "ticketId") + "\"}",
+                "the ticket is open");
     }
 
     private static Answer settle(Map<String, String> p, List<Result> results) {
@@ -168,39 +179,19 @@ public final class Script {
         return m.find() ? Long.parseLong(m.group(1).replace(",", "")) : 0;
     }
 
-    /** {@code VERB a=b|c=d} as a map. */
+    /** The facts a task's prompt carries, by name. */
     public static Map<String, String> params(String task) {
-        Map<String, String> out = new LinkedHashMap<>();
         // the task is the first line: a framework may append its own text (Spring AI's format instructions) below it
         int newline = task.indexOf('\n');
-        if (newline >= 0) {
-            task = task.substring(0, newline);
-        }
-        int space = task.indexOf(' ');
-        if (space < 0) {
-            return out;
-        }
-        for (String pair : task.substring(space + 1).split("\\|")) {
-            int eq = pair.indexOf('=');
-            if (eq > 0) {
-                out.put(pair.substring(0, eq).trim(), pair.substring(eq + 1).trim());
+        String line = newline >= 0 ? task.substring(0, newline) : task;
+        Map<String, String> out = new LinkedHashMap<>();
+        FACTS.forEach((name, pattern) -> {
+            Matcher m = pattern.matcher(line);
+            if (m.find()) {
+                out.put(name, m.group(1));
             }
-        }
+        });
         return out;
-    }
-
-    /** A prompt: {@code VERB} and its pairs, values cleaned of the separators. */
-    public static String prompt(String verb, Map<String, ?> pairs) {
-        StringBuilder b = new StringBuilder(verb).append(' ');
-        boolean first = true;
-        for (Map.Entry<String, ?> e : pairs.entrySet()) {
-            if (!first) {
-                b.append('|');
-            }
-            first = false;
-            b.append(e.getKey()).append('=').append(String.valueOf(e.getValue()).replace('|', '/').replace('\n', ' '));
-        }
-        return b.toString();
     }
 
     private static Result last(List<Result> results, String name) {

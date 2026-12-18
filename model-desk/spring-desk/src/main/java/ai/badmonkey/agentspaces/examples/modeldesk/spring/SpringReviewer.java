@@ -19,7 +19,6 @@ package ai.badmonkey.agentspaces.examples.modeldesk.spring;
 import ai.badmonkey.agentspaces.examples.modeldesk.wire.Desk;
 import ai.badmonkey.agentspaces.examples.modeldesk.wire.Desk.Review;
 import ai.badmonkey.agentspaces.examples.modeldesk.wire.Desk.ReviewAsk;
-import ai.badmonkey.agentspaces.examples.modeldesk.wire.Script;
 import ai.badmonkey.agentspaces.springai.model.FleetChatOptions;
 import org.springframework.ai.agent.AbstractAgent;
 import org.springframework.ai.agent.ExecutionContext;
@@ -27,7 +26,6 @@ import org.springframework.ai.agent.ExecutionPipeline;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.core.ParameterizedTypeReference;
 
-import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -47,11 +45,7 @@ public final class SpringReviewer extends AbstractAgent<ReviewAsk, Review> {
 
     @Override
     protected Review execute(ReviewAsk ask, ExecutionContext context) {
-        Map<String, Object> p = new LinkedHashMap<>();
-        p.put("caseId", ask.caseId());
-        p.put("order", ask.order());
-        p.put("paid", ask.paid());
-        return chat.prompt().user(Script.prompt("REVIEW", p))
+        return chat.prompt().user(ask.prompt())
                 .options(FleetChatOptions.builder().model(Desk.REVIEWER_A)).call().entity(Review.class);
     }
 }

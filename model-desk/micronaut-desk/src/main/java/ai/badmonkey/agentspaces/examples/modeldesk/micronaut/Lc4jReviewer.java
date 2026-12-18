@@ -20,34 +20,30 @@ import ai.badmonkey.agentspaces.agent.annotation.SpaceTake;
 import ai.badmonkey.agentspaces.examples.modeldesk.wire.Desk;
 import ai.badmonkey.agentspaces.examples.modeldesk.wire.Desk.Review;
 import ai.badmonkey.agentspaces.examples.modeldesk.wire.Desk.ReviewAsk;
-import ai.badmonkey.agentspaces.examples.modeldesk.wire.Script;
 import ai.badmonkey.agentspaces.langchain4j.model.FleetChatModel;
 import ai.badmonkey.agentspaces.micronaut.SpaceAgent;
-import com.fasterxml.jackson.databind.ObjectMapper;
-
-import java.util.LinkedHashMap;
-import java.util.Map;
+import dev.langchain4j.service.AiServices;
 
 /**
- * The LangChain4j reviewer, served on the fleet as {@value Desk#REVIEW_LC4J}: it asks the fleet's model
- * {@value Desk#REVIEWER_B} through LangChain4j's chat model over the model service.
+ * The LangChain4j reviewer, served on the fleet as {@value Desk#REVIEW_LC4J}: a LangChain4j AI service over the fleet's
+ * model {@value Desk#REVIEWER_B}, reached through the model service like every other model call.
  */
 @SpaceAgent(name = "lc4j-reviewer", description = "Reviews whether a refund is fair", goals = {"review refunds"})
 public class Lc4jReviewer {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
-    private final FleetChatModel model;
+    /** The AI service: a question in, a {@link Review} out. */
+    interface Reviewer {
+        Review review(String question);
+    }
+
+    private final Reviewer reviewer;
 
     public Lc4jReviewer(FleetChatModel model) {
-        this.model = model;
+        this.reviewer = AiServices.create(Reviewer.class, model);
     }
 
     @SpaceTake(space = Desk.REVIEWS_LC4J, lease = "1m")
-    public Review reviewLc4j(ReviewAsk ask) throws Exception {
-        Map<String, Object> p = new LinkedHashMap<>();
-        p.put("caseId", ask.caseId());
-        p.put("order", ask.order());
-        p.put("paid", ask.paid());
-        return JSON.readValue(model.chat(Script.prompt("REVIEW", p)), Review.class);
+    public Review reviewLc4j(ReviewAsk ask) {
+        return reviewer.review(ask.prompt());
     }
 }

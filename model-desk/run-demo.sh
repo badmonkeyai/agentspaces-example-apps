@@ -7,6 +7,7 @@
 #   ./run-demo.sh --no-kill            skip moment 1 (its kill waits out the one-minute take lease)
 #   ./run-demo.sh --approve-after 3s   how long the "person" takes to decide (default 10s)
 #   ./run-demo.sh --watch              keep the JVMs up at the end
+#   ./run-demo.sh --approve-by-role    warrants on: a holder of the refund-lead role approves, no desk
 #   ./run-demo.sh --no-build           skip the Maven build
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -15,7 +16,7 @@ BUILD=1; ARGS=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --no-build) BUILD=0 ;;
-    --no-kill|--watch) ARGS+=("$1") ;;
+    --no-kill|--watch|--approve-by-role) ARGS+=("$1") ;;
     --approve-after)
       [ $# -ge 2 ] || { echo "missing value for --approve-after" >&2; exit 2; }
       ARGS+=("$1" "$2"); shift ;;

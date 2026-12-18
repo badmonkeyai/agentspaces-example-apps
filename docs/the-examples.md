@@ -136,9 +136,9 @@ reasoning kept, and no framework is changed. Built on 0.8.0; the
 ### model-desk — one graph agent, a fleet behind it
 
 A refund desk written as one Spring AI Agent `ModelGraphAgent`, served by two replicas in
-two JVMs, with two model servers (Spring AI, LangChain4j), three reviewers behind three
-models, Clojure tools, a signed rule book and a desk of people. The demo kills a replica
-mid-thought (the other resumes it; the meter shows the same 6 model calls and 1,626 tokens
+two JVMs, with two model servers (Spring AI, LangChain4j), three reviewers (two
+behind models), Clojure tools, a signed rule book and a desk of people. The demo kills a replica
+mid-thought (the other resumes it; the meter shows the same 5 model calls and 1,405 tokens
 as a run with no kill), takes a model server out of the fleet and back, has a rule stop a
 180 EUR refund for a person while the replica holding it leaves, and tries to talk the
 refund up to 1,800 EUR. Scripted models; `./run-demo.sh` plays it in about three minutes.

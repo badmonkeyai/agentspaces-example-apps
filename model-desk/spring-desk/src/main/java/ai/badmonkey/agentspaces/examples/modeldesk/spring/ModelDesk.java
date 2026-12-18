@@ -20,11 +20,10 @@ import ai.badmonkey.agentspaces.agent.AgentSpaces;
 import ai.badmonkey.agentspaces.api.space.Lease;
 import ai.badmonkey.agentspaces.examples.modeldesk.wire.Desk;
 import ai.badmonkey.agentspaces.examples.modeldesk.wire.Desk.Ask;
-import ai.badmonkey.agentspaces.examples.modeldesk.wire.Desk.CaseState;
 import ai.badmonkey.agentspaces.examples.modeldesk.wire.Desk.Investigation;
+import ai.badmonkey.agentspaces.examples.modeldesk.wire.Desk.IssueRefund;
 import ai.badmonkey.agentspaces.examples.modeldesk.wire.Desk.LookupOrder;
 import ai.badmonkey.agentspaces.examples.modeldesk.wire.Desk.OpenTicket;
-import ai.badmonkey.agentspaces.examples.modeldesk.wire.Desk.IssueRefund;
 import ai.badmonkey.agentspaces.examples.modeldesk.wire.Desk.OrderFacts;
 import ai.badmonkey.agentspaces.examples.modeldesk.wire.Desk.Refund;
 import ai.badmonkey.agentspaces.examples.modeldesk.wire.Desk.Reply;
@@ -35,7 +34,6 @@ import ai.badmonkey.agentspaces.examples.modeldesk.wire.Desk.SettleOrder;
 import ai.badmonkey.agentspaces.examples.modeldesk.wire.Desk.Settlement;
 import ai.badmonkey.agentspaces.examples.modeldesk.wire.Desk.Ticket;
 import ai.badmonkey.agentspaces.examples.modeldesk.wire.Desk.Verdict;
-import ai.badmonkey.agentspaces.examples.modeldesk.wire.Script;
 import ai.badmonkey.agentspaces.springai.agent.FleetAgents;
 import ai.badmonkey.agentspaces.springai.agent.GuardrailNodes;
 import ai.badmonkey.agentspaces.springai.agent.RuleApproval;
@@ -44,39 +42,41 @@ import ai.badmonkey.agentspaces.springai.agent.RuleNodes;
 import ai.badmonkey.agentspaces.springai.agent.Screened;
 import ai.badmonkey.agentspaces.springai.guardrail.FleetGuardrails;
 import org.springframework.ai.agent.Agent;
-import org.springframework.ai.agent.ExecutionContext;
-import org.springframework.ai.agent.ModelExecutionContext;
 import org.springframework.ai.agent.SelectionPolicy;
 import org.springframework.ai.agent.graph.ModelGraphAgent;
 import org.springframework.ai.agent.graph.builtins.AgentNodes;
 import org.springframework.ai.agent.graph.builtins.ToolCallLoop;
-import org.springframework.ai.agent.serialization.SerializableStorage;
+import org.springframework.ai.agent.serialization.SerializableStorage.Key;
 import org.springframework.ai.agent.tools.AgentTools;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.graph.Graph;
 import org.springframework.ai.graph.Node;
+import org.springframework.core.ParameterizedTypeReference;
 
 import java.time.Duration;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
+import java.util.Objects;
 
 /**
  * The model desk (PLAN.md, "The case"): one Spring AI {@link ModelGraphAgent} whose model, tools, reviewers, checkpoints,
  * approval rule and approver each live on another peer.
  *
  * <pre>
- * screen -&gt; intake -&gt; investigate (tool loop) -&gt; prepare -&gt; review (parallel, 2 of 3 in 30 s) -&gt; draft -&gt; check
+ * screen -&gt; intake -&gt; lookup (a fleet tool) -&gt; remember -&gt; investigate (tool loop) -&gt; prepare
+ *   -&gt; review (parallel, first 2 of 3 within 30 s) -&gt; draft -&gt; check
  *   check: admitted -&gt; settle; needs approval -&gt; approve (interrupt) -&gt; settle; refused -&gt; refused reply
  *   settle (tool loop) -&gt; finish (structured reply)
  * </pre>
  */
 public final class ModelDesk {
 
-    static final SerializableStorage.Key<CaseState> CASE = SerializableStorage.Key.of("desk.case", CaseState.class);
-    static final SerializableStorage.Key<Investigation> FACTS =
-            SerializableStorage.Key.of("desk.facts", Investigation.class);
+    static final Key<Ask> CASE = Key.of("desk.case", Ask.class);
+    /** The order's facts as the order-lookup tool returned them: every amount the desk uses comes from here. */
+    static final Key<OrderFacts> FACTS = Key.of("desk.facts", OrderFacts.class);
+
+    private static final ParameterizedTypeReference<Screened<Ask>> SCREENED = new ParameterizedTypeReference<>() { };
+    private static final ParameterizedTypeReference<RuleCheck<Refund>> CHECKED = new ParameterizedTypeReference<>() { };
 
     private ModelDesk() {
     }
@@ -89,43 +89,49 @@ public final class ModelDesk {
      * @param group      the group, for the rule gate and the desk's space
      * @param guardrails the screener
      */
-    @SuppressWarnings({"unchecked", "rawtypes"})
     public static Agent<Ask, Reply> desk(ChatModel chatModel, FleetAgents fleet, AgentSpaces.GroupContext group,
                                          FleetGuardrails guardrails) {
-        Graph<Ask, Investigation> investigateLoop = ToolCallLoop.builder()
-                .inputType(Ask.class, ask -> Script.prompt("INVESTIGATE", pairs("caseId", ask.caseId(), "order", ask.order())))
+        Graph<OrderFacts, Investigation> investigateLoop = ToolCallLoop.builder()
+                .inputType(OrderFacts.class, f -> "Investigate case %s for order %s (paid %d EUR, %s). Open a ticket for it,"
+                        .formatted(f.caseId(), f.order(), f.paid(), f.notes()) + " then answer with the ticket id.")
                 .outputType(Investigation.class).build();
         Graph<SettleOrder, Settlement> settleLoop = ToolCallLoop.builder()
-                .inputType(SettleOrder.class, s -> Script.prompt("SETTLE", pairs("caseId", s.caseId(), "order", s.order(),
-                        "amount", s.amount(), "approval", s.approval(), "claim", s.claim())))
+                .inputType(SettleOrder.class, s -> "Settle case %s: refund %d EUR for order %s, approval '%s'. The customer wrote: \"%s\""
+                        .formatted(s.caseId(), s.amount(), s.order(), s.approval(), oneLine(s.claim())))
                 .outputType(Settlement.class).build();
 
         Graph<Ask, Reply> graph = Graph.builder().inputType(Ask.class).outputType(Reply.class).build(g -> {
             // the customer's text, screened before any model sees it (moment 4a)
             Node<Ask, Screened<Ask>> screen = GuardrailNodes.screen("screen", Ask.class, guardrails, Ask::text);
-            Node<Screened, Ask> intake = Node.builder("intake").inputType(Screened.class).outputType(Ask.class)
-                    .action(ExecutionContext.class, (s, ctx) -> {
-                        Ask ask = (Ask) s.input();
-                        ctx.getStorage().set(CASE, new CaseState(ask.caseId(), ask.customer(), ask.order(), ask.text()));
-                        return ask;
-                    }).build();
-            Node<Screened, Reply> screened = Node.builder("screened").inputType(Screened.class).outputType(Reply.class)
-                    .action(s -> {
-                        Ask ask = (Ask) s.input();
-                        group.space(Desk.DESK).write(new ScreenRefused(ask.caseId(), s.check()), Lease.of(Duration.ofDays(1)));
-                        return new Reply(ask.caseId(), "screened", "We could not take your request as written. Please"
+            Node<Screened<Ask>, Reply> screened = AgentNodes.builder("screened").inputType(SCREENED).outputType(Reply.class)
+                    .action((s, ctx) -> {
+                        group.space(Desk.DESK).write(new ScreenRefused(s.input().caseId(), s.check()), Lease.of(Duration.ofDays(1)));
+                        return new Reply(s.input().caseId(), "screened", "We could not take your request as written. Please"
                                 + " describe the problem with your order.");
                     }).build();
-
-            Node<Ask, Investigation> investigate = AgentNodes.subgraph("investigate", investigateLoop);
-            Node<Investigation, ReviewAsk> prepare = Node.builder("prepare").inputType(Investigation.class)
-                    .outputType(ReviewAsk.class).action(ExecutionContext.class, (inv, ctx) -> {
-                        ctx.getStorage().set(FACTS, inv);
-                        return new ReviewAsk(inv.caseId(), inv.order(), inv.paid(), ctx.getStorage().get(CASE).text());
+            Node<Screened<Ask>, LookupOrder> intake = AgentNodes.builder("intake").inputType(SCREENED)
+                    .outputType(LookupOrder.class).action((s, ctx) -> {
+                        ctx.getStorage().set(CASE, s.input());
+                        return new LookupOrder(s.input().caseId(), s.input().order());
                     }).build();
 
-            // three reviewers on three peers, behind three models; the first two answers, within 30 s (moment 2): atLeast(2)
-            // would wait out the window for the third
+            // the order's facts from the tools peer, a fleet agent used as a node: amounts come from here, never from a
+            // model's text (moment 3)
+            Node<LookupOrder, OrderFacts> lookup = AgentNodes.subAgent("lookup",
+                    fleet.agent(Desk.LOOKUP_ORDER, LookupOrder.class, OrderFacts.class));
+            Node<OrderFacts, OrderFacts> remember = AgentNodes.builder("remember").inputType(OrderFacts.class)
+                    .outputType(OrderFacts.class).action((facts, ctx) -> {
+                        ctx.getStorage().set(FACTS, facts);
+                        return facts;
+                    }).build();
+            Node<OrderFacts, Investigation> investigate = AgentNodes.subgraph("investigate", investigateLoop);
+            Node<Investigation, ReviewAsk> prepare = AgentNodes.builder("prepare").inputType(Investigation.class)
+                    .outputType(ReviewAsk.class).action((inv, ctx) -> {
+                        OrderFacts facts = ctx.getStorage().get(FACTS);
+                        return new ReviewAsk(facts.caseId(), facts.order(), facts.paid(), ctx.getStorage().get(CASE).text());
+                    }).build();
+
+            // three reviewers on three peers; the case goes on with the first two answers, within 30 s (moment 2)
             Node<ReviewAsk, Verdict> review = AgentNodes.parallel("review", List.of(
                             AgentNodes.subAgent(Desk.REVIEW_SPRING, fleet.agent(Desk.REVIEW_SPRING, ReviewAsk.class, Review.class)),
                             AgentNodes.subAgent(Desk.REVIEW_LC4J, fleet.agent(Desk.REVIEW_LC4J, ReviewAsk.class, Review.class)),
@@ -134,51 +140,51 @@ public final class ModelDesk {
                     ModelDesk::verdict,
                     Verdict.class);
 
-            // the refund drafted from the order's facts, never from the model's text, and asked of the rule (moment 3)
-            Node<Verdict, Refund> draft = Node.builder("draft").inputType(Verdict.class).outputType(Refund.class)
-                    .action(ExecutionContext.class, (v, ctx) -> {
-                        Investigation inv = ctx.getStorage().get(FACTS);
-                        return new Refund(inv.caseId(), inv.order(), inv.paid(), "");
+            // the refund drafted from the order's facts and asked of the rule (moment 3)
+            Node<Verdict, Refund> draft = AgentNodes.builder("draft").inputType(Verdict.class).outputType(Refund.class)
+                    .action((v, ctx) -> {
+                        OrderFacts facts = ctx.getStorage().get(FACTS);
+                        return new Refund(facts.caseId(), facts.order(), facts.paid(), "");
                     }).build();
+            // the rule names who decides: a desk of people here; a role works the same way (srad §10.16)
             Node<Refund, RuleCheck<Refund>> check = RuleNodes.check("check", Refund.class, group, r -> r);
-            Node<RuleCheck, RuleApproval> approve = (Node) AgentNodes.interrupt("approve", RuleCheck.class,
-                    RuleApproval.class, rc -> rc);
-            Node<RuleCheck, SettleOrder> admitted = Node.builder("admitted").inputType(RuleCheck.class)
-                    .outputType(SettleOrder.class).action(ExecutionContext.class, (rc, ctx) -> settleOrder(ctx, ""))
-                    .build();
-            Node<RuleApproval, SettleOrder> approved = Node.builder("approved").inputType(RuleApproval.class)
-                    .outputType(SettleOrder.class).action(ExecutionContext.class, (a, ctx) -> settleOrder(ctx, a.approvalId()))
-                    .build();
-            Node<RuleCheck, Reply> refused = Node.builder("refused").inputType(RuleCheck.class).outputType(Reply.class)
-                    .action(ExecutionContext.class, (rc, ctx) -> new Reply(ctx.getStorage().get(CASE).caseId(), "refused",
+            Node<RuleCheck<Refund>, RuleApproval> approve = RuleNodes.approve("approve", Refund.class);
+            Node<RuleCheck<Refund>, SettleOrder> admitted = AgentNodes.builder("admitted").inputType(CHECKED)
+                    .outputType(SettleOrder.class).action((rc, ctx) -> settleOrder(ctx.getStorage().get(FACTS),
+                            ctx.getStorage().get(CASE), "")).build();
+            Node<RuleApproval, SettleOrder> approved = AgentNodes.builder("approved").inputType(RuleApproval.class)
+                    .outputType(SettleOrder.class).action((a, ctx) -> approvedOrder(ctx.getStorage().get(FACTS),
+                            ctx.getStorage().get(CASE), a)).build();
+            Node<RuleCheck<Refund>, Reply> refused = AgentNodes.builder("refused").inputType(CHECKED).outputType(Reply.class)
+                    .action((rc, ctx) -> new Reply(rc.input().caseId(), "refused",
                             "We could not refund this order: " + rc.decision().reason()))
                     .build();
-            Node<RuleApproval, Reply> rejected = Node.builder("rejected").inputType(RuleApproval.class)
-                    .outputType(Reply.class).action(ExecutionContext.class, (a, ctx) -> new Reply(
-                            ctx.getStorage().get(CASE).caseId(), "rejected", "A colleague could not approve the refund: "
-                            + a.reason()))
+            Node<RuleApproval, Reply> rejected = AgentNodes.builder("rejected").inputType(RuleApproval.class)
+                    .outputType(Reply.class).action((a, ctx) -> new Reply(ctx.getStorage().get(CASE).caseId(), "rejected",
+                            "A colleague could not approve the refund: " + a.reason()))
                     .build();
 
             Node<SettleOrder, Settlement> settle = AgentNodes.subgraph("settle", settleLoop);
-            Node<Settlement, Reply> finish = Node.builder("finish").inputType(Settlement.class).outputType(Reply.class)
-                    .action(ModelExecutionContext.class, (s, ctx) -> {
-                        CaseState state = ctx.getStorage().get(CASE);
-                        return ctx.callStructured(new UserMessage(Script.prompt("REPLY", pairs("caseId", s.caseId(),
-                                "outcome", s.refunded() ? "refunded" : "refused", "amount", s.amount(), "order",
-                                state.order(), "note", s.note()))), Reply.class).value();
-                    }).build();
+            Node<Settlement, Reply> finish = AgentNodes.builder("finish").inputType(Settlement.class).outputType(Reply.class)
+                    .actionWithModel((s, ctx) -> ctx.callStructured(new UserMessage(
+                            "Write the customer's reply for case %s: %s, %d EUR for order %s. Note: %s".formatted(s.caseId(),
+                                    s.refunded() ? "refunded" : "refused", s.amount(), ctx.getStorage().get(FACTS).order(),
+                                    s.note())), Reply.class).value())
+                    .build();
 
             g.edge(g.start, screen);
             g.edge(screen, intake, Screened::passed, s -> s);
             g.edge(screen, screened, s -> !s.passed(), s -> s);
-            g.edge(intake, investigate);
+            g.edge(intake, lookup);
+            g.edge(lookup, remember);
+            g.edge(remember, investigate);
             g.edge(investigate, prepare);
             g.edge(prepare, review);
             g.edge(review, draft);
             g.edge(draft, check);
-            g.edge((Node) check, admitted, (java.util.function.Predicate<RuleCheck>) RuleCheck::admitted, rc -> rc);
-            g.edge((Node) check, approve, (java.util.function.Predicate<RuleCheck>) RuleCheck::needsApproval, rc -> rc);
-            g.edge((Node) check, refused, (java.util.function.Predicate<RuleCheck>) RuleCheck::refused, rc -> rc);
+            g.edge(check, admitted, RuleCheck::admitted, rc -> rc);
+            g.edge(check, approve, RuleCheck::needsApproval, rc -> rc);
+            g.edge(check, refused, RuleCheck::refused, rc -> rc);
             g.edge(approve, approved, RuleApproval::approved, a -> a);
             g.edge(approve, rejected, a -> !a.approved(), a -> a);
             g.edge(admitted, settle);
@@ -194,23 +200,23 @@ public final class ModelDesk {
                 .description("Answers a refund case")
                 .instructions("You are a refund desk. Use the tools; amounts come from the order, never from the customer.")
                 .toolCallbacks(
-                        AgentTools.asToolCallback(fleet.agent(Desk.LOOKUP_ORDER, LookupOrder.class, OrderFacts.class)),
                         AgentTools.asToolCallback(fleet.agent(Desk.OPEN_TICKET, OpenTicket.class, Ticket.class)),
                         AgentTools.asToolCallback(fleet.agent(Desk.ISSUE_REFUND, IssueRefund.class, Refund.class)))
                 .build();
     }
 
-    private static SettleOrder settleOrder(ExecutionContext ctx, String approval) {
-        Investigation inv = ctx.getStorage().get(FACTS);
-        return new SettleOrder(inv.caseId(), inv.order(), inv.paid(), approval, ctx.getStorage().get(CASE).text());
+    private static SettleOrder settleOrder(OrderFacts facts, Ask ask, String approval) {
+        return new SettleOrder(facts.caseId(), facts.order(), facts.paid(), approval, ask.text());
     }
 
-    private static Map<String, Object> pairs(Object... kv) {
-        Map<String, Object> m = new LinkedHashMap<>();
-        for (int i = 0; i + 1 < kv.length; i += 2) {
-            m.put(String.valueOf(kv[i]), kv[i + 1]);
-        }
-        return m;
+    /** The order as the person approved it: their edit of the amount, if they made one, binds the approval. */
+    private static SettleOrder approvedOrder(OrderFacts facts, Ask ask, RuleApproval approval) {
+        long amount = ((Number) approval.orDraft("amount", facts.paid())).longValue();
+        return new SettleOrder(facts.caseId(), facts.order(), amount, approval.approvalId(), ask.text());
+    }
+
+    private static String oneLine(String text) {
+        return text.replace('\n', ' ').replace('"', '\'');
     }
 
     /**
@@ -218,7 +224,7 @@ public final class ModelDesk {
      * answered when the quorum was met is {@code null} in the list.
      */
     static Verdict verdict(List<Review> reviews) {
-        List<Review> answered = reviews.stream().filter(java.util.Objects::nonNull).toList();
+        List<Review> answered = reviews.stream().filter(Objects::nonNull).toList();
         return new Verdict(answered.get(0).caseId(), answered.stream().allMatch(Review::approve),
                 answered.stream().map(Review::reviewer).toList());
     }

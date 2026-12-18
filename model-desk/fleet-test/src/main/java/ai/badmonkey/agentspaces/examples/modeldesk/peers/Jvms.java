@@ -173,24 +173,30 @@ public final class Jvms implements AutoCloseable {
         return lines.stream().filter(l -> l.peer().equals(peer) && l.text().contains(text)).findFirst().orElseThrow();
     }
 
-    /** Asks a JVM's control line for its rule versions until they contain {@code expected}. */
+    /**
+     * Asks a JVM's control line for its rule versions until they contain {@code expected}: each answer is read as soon as
+     * it comes, and an older version asks again at once, so the time this takes is the time the book takes to arrive.
+     */
     public void awaitRules(Writer control, String peer, String expected) throws IOException, InterruptedException {
         long deadline = System.nanoTime() + Duration.ofSeconds(60).toNanos();
-        while (true) {
+        while (System.nanoTime() < deadline) {
             int seen = lines.size();
             command(control, "rules");
             long asked = System.nanoTime();
-            while (System.nanoTime() - asked < Duration.ofSeconds(2).toNanos()) {
-                if (lines.subList(seen, lines.size()).stream().anyMatch(l -> l.peer().equals(peer)
-                        && l.text().contains("\"versions\"") && l.text().contains(expected))) {
-                    return;
+            Line answer = null;
+            while (answer == null && System.nanoTime() - asked < Duration.ofSeconds(5).toNanos()) {
+                answer = lines.subList(seen, lines.size()).stream()
+                        .filter(l -> l.peer().equals(peer) && l.text().contains("\"versions\"")).findFirst().orElse(null);
+                if (answer == null) {
+                    Thread.sleep(10);
                 }
-                Thread.sleep(50);
             }
-            if (System.nanoTime() > deadline) {
-                throw new IllegalStateException(peer + " never held " + expected);
+            if (answer != null && answer.text().contains(expected)) {
+                return;
             }
+            Thread.sleep(50);
         }
+        throw new IllegalStateException(peer + " never held " + expected);
     }
 
     /** A field of the ready line naming {@code peer}. */

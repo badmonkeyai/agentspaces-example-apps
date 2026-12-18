@@ -19,7 +19,6 @@
     <groovy.version>6.0.0</groovy.version>
     <jackson.version>2.21.8</jackson.version>
     <jackson-annotations.version>2.22</jackson-annotations.version>
-    <desk.main>ai.badmonkey.agentspaces.examples.modeldesk.micronaut.MicronautDesk</desk.main>
   </properties>
 
   <dependencyManagement>
