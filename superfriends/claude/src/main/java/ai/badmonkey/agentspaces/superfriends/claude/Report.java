@@ -14,6 +14,7 @@ import ai.badmonkey.agentspaces.superfriends.common.Tags;
 import ai.badmonkey.agentspaces.superfriends.wire.Dossier;
 import ai.badmonkey.agentspaces.superfriends.wire.Finding;
 import ai.badmonkey.agentspaces.superfriends.wire.Hall;
+import ai.badmonkey.agentspaces.superfriends.wire.Inquiry;
 import ai.badmonkey.agentspaces.superfriends.wire.PositionBook;
 import ai.badmonkey.agentspaces.superfriends.wire.ReportRequest;
 import ai.badmonkey.agentspaces.superfriends.wire.SentimentEstimate;
@@ -24,18 +25,21 @@ import org.slf4j.LoggerFactory;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import static ai.badmonkey.agentspaces.api.space.Matchers.eq;
 
 /**
- * The {@code report} service (CONTRACT.md section 8): the dossier. The Summary comes from the model
- * (marker {@code report}); Evidence, Theses, Decision, Position, Sentiment and Sources are generated
- * from the spaces, not the model: the audit trail rendered. {@code findingIds} are the knowledge
+ * The {@code report} service (CONTRACT.md section 8): the dossier. The Decision leads, then the
+ * Summary, which comes from the model (marker {@code report}); Decision, Theses, Evidence, Position,
+ * Sentiment and Sources are generated from the spaces, not the model: the audit trail rendered. {@code findingIds} are the knowledge
  * entry ids read with {@code readAllEntries}. The Markdown is also published to the content swarm
  * as {@code dossier.md}, announced with an {@code Artifact}, for the inquiry's file pack.
  */
@@ -53,7 +57,7 @@ public class Report {
 
     @SpaceTake(space = Hall.TASKS, lease = "5m", pollTimeout = "300ms",
                resultSpace = Hall.REPORTS, resultLease = "30d",
-               description = "The Markdown dossier: summary, evidence, theses, decision, position, sentiment, sources")
+               description = "The Markdown dossier: decision, summary, theses, evidence, position, sentiment, sources")
     public Tagged<Dossier> write(ReportRequest request) {
         String inquiryId = request.inquiryId();
         String ticker = request.ticker();
@@ -79,60 +83,111 @@ public class Report {
                         + ") for inquiry " + inquiryId + ", in one paragraph, from this evidence:\n" + evidence);
         String summary = summaryOf(answer);
 
-        StringBuilder md = new StringBuilder();
-        md.append("# ").append(fixture.company()).append(" (").append(ticker).append("): research dossier\n\n");
-        md.append("Inquiry `").append(inquiryId).append("`, written by ").append(Librarian.PEER).append(" on ")
-                .append(Instant.now()).append(".\n\n");
-        md.append("## Summary\n\n").append(summary.isBlank() ? "(no summary)" : summary).append("\n\n");
+        List<Evidence> evidenceEntries = findings.stream().map(e -> new Evidence(e.entryId().value(), e.value())).toList();
+        List<String> findingIds = evidenceEntries.stream().map(Evidence::entryId).toList();
+        String question = librarian.space(Hall.INQUIRIES).read(Template.of(Inquiry.class).where("inquiryId", eq(inquiryId)))
+                .map(Inquiry::question).orElse("");
+        String markdown = markdown(new Facts(fixture.company(), ticker, inquiryId, question, summary, evidenceEntries,
+                theses, decision, position, sentiment, Fixtures.find(ticker).isPresent(), Instant.now()));
 
-        md.append("## Evidence\n\n");
-        if (findings.isEmpty()) {
-            md.append("No findings on record for this inquiry.\n");
+        Dossier dossier = new Dossier(inquiryId, ticker, markdown, List.copyOf(findingIds), Librarian.PEER, Instant.now());
+        LOG.info("report {} {}: {} findings, {} theses, decision {}", inquiryId, ticker, findings.size(), theses.size(),
+                decision.map(VoteCapability.Decision::winner).orElse("none"));
+        librarian.publish(inquiryId, ticker, Hall.ARTIFACT_DOSSIER, "dossier.md", "text/markdown", dossier.markdown());
+        return Tagged.of(dossier, tags(inquiryId, ticker));
+    }
+
+    /** One finding as the dossier cites it: the knowledge entry id and the record. */
+    record Evidence(String entryId, Finding finding) {
+    }
+
+    /** What the dossier is written from: the model's summary and the spaces' own records. */
+    record Facts(String company, String ticker, String inquiryId, String question, String summary,
+                 List<Evidence> findings, List<Thesis> theses, Optional<VoteCapability.Decision> decision,
+                 Optional<PositionBook> position, Optional<SentimentEstimate> sentiment, boolean fixtureData,
+                 Instant writtenAt) {
+    }
+
+    /**
+     * The dossier's Markdown. The decision comes first; the evidence lists each text once, with every
+     * service and entry that reported it, and leaves the summary to its own section.
+     */
+    static String markdown(Facts facts) {
+        StringBuilder md = new StringBuilder();
+        md.append("# ").append(facts.company()).append(" (").append(facts.ticker()).append("): research dossier\n\n");
+        if (!facts.question().isBlank()) {
+            md.append("Question: ").append(facts.question().strip()).append("\n\n");
         }
-        Map<String, String> sources = new LinkedHashMap<>();
-        List<String> findingIds = new ArrayList<>();
-        for (Space.Entry<Finding> e : findings) {
-            Finding f = e.value();
-            findingIds.add(e.entryId().value());
-            String cite = f.sources().isEmpty() ? "" : " (" + cite(f.sources().get(0)) + ")";
-            md.append("- **").append(f.kind()).append("** via `").append(f.service()).append("`: ").append(f.text())
-                    .append(cite).append(" `").append(e.entryId().value()).append("`\n");
-            for (Source s : f.sources()) {
-                String key = s.url().isBlank() ? "entry:" + s.entryId() : s.url();
-                sources.putIfAbsent(key, s.title());
+        md.append("Inquiry `").append(facts.inquiryId()).append("`, written by ").append(Librarian.PEER).append(" on ")
+                .append(facts.writtenAt()).append(".\n\n");
+
+        md.append("## Decision\n\n");
+        if (facts.decision().isPresent()) {
+            VoteCapability.Decision d = facts.decision().get();
+            int forWinner = d.tally().getOrDefault(d.winner(), 0);
+            int against = d.tally().values().stream().mapToInt(Integer::intValue).sum() - forWinner;
+            md.append("**").append(capitalize(d.winner())).append("**, ").append(forWinner).append(" to ").append(against)
+                    .append(" (tally: ").append(tally(d.tally())).append("; proposal `").append(d.proposalId()).append("`).\n\n");
+            for (Thesis t : facts.theses()) {
+                if (!d.winner().equalsIgnoreCase(t.position())) {
+                    md.append("- Dissent from ").append(t.author()).append(": ").append(t.position()).append(".\n");
+                }
             }
+        } else {
+            md.append("No decision recorded for `").append(Hall.positionProposal(facts.inquiryId())).append("` yet.\n\n");
         }
+        facts.position().filter(p -> facts.inquiryId().equals(p.lastInquiryId())).ifPresent(p -> md.append(String.format(
+                Locale.ROOT, "- Paper fill: %d %s in the book after %d fill%s, notional %.2f; %s made the last fill, for this inquiry.\n",
+                p.quantity(), p.ticker(), p.fills(), p.fills() == 1 ? "" : "s", p.notional(), p.lastFillBy())));
+        if (facts.fixtureData()) {
+            md.append("- Data: the company, filings and market data are fictional fixture data (`fixtures/")
+                    .append(facts.ticker().toUpperCase(Locale.ROOT)).append(".json`).\n");
+        }
+
+        md.append("\n## Summary\n\n").append(facts.summary().isBlank() ? "(no summary)" : facts.summary()).append("\n");
 
         md.append("\n## Theses\n\n");
-        if (theses.isEmpty()) {
+        if (facts.theses().isEmpty()) {
             md.append("No analyst has written a thesis yet.\n");
         }
-        for (Thesis t : theses) {
+        for (Thesis t : facts.theses()) {
             md.append("- **").append(t.author()).append("**: ").append(t.position()).append(String.format(Locale.ROOT,
                     " (conviction %.2f)", t.conviction())).append(" - ").append(t.rationale()).append('\n');
         }
 
-        md.append("\n## Decision\n\n");
-        if (decision.isPresent()) {
-            VoteCapability.Decision d = decision.get();
-            md.append("Proposal `").append(d.proposalId()).append("` decided **").append(d.winner()).append("**; tally: ");
-            md.append(tally(d.tally())).append(".\n");
-        } else {
-            md.append("No decision recorded for `").append(Hall.positionProposal(inquiryId)).append("` yet.\n");
+        md.append("\n## Evidence\n\n");
+        List<Cited> evidence = deduplicate(facts.findings(), facts.summary());
+        if (evidence.isEmpty()) {
+            md.append("No findings on record for this inquiry.\n");
+        }
+        Map<String, String> sources = new LinkedHashMap<>();
+        for (Cited c : evidence) {
+            md.append("- ").append(String.join(", ", c.kinds.stream().map(k -> "**" + k + "**").toList()))
+                    .append(" via ").append(String.join(", ", c.services.stream().map(v -> "`" + v + "`").toList()))
+                    .append(": ").append(c.text);
+            if (!c.cites.isEmpty()) {
+                md.append(" (").append(String.join("; ", c.cites.values())).append(')');
+            }
+            c.entryIds.forEach(id -> md.append(" `").append(id).append('`'));
+            md.append('\n');
+            for (Source s : c.sources) {
+                sources.putIfAbsent(key(s), s.title());
+            }
         }
 
         md.append("\n## Position\n\n");
-        if (position.isPresent()) {
-            PositionBook p = position.get();
-            md.append(String.format(Locale.ROOT, "%s: %d shares over %d fills, notional %.2f; last filled by %s for %s.\n",
-                    p.ticker(), p.quantity(), p.fills(), p.notional(), p.lastFillBy(), p.lastInquiryId()));
+        if (facts.position().isPresent()) {
+            PositionBook p = facts.position().get();
+            md.append(String.format(Locale.ROOT, "%s: %d shares over %d fill%s, notional %.2f; last filled by %s for %s.\n",
+                    p.ticker(), p.quantity(), p.fills(), p.fills() == 1 ? "" : "s", p.notional(), p.lastFillBy(),
+                    p.lastInquiryId()));
         } else {
-            md.append("No paper position in ").append(ticker).append(".\n");
+            md.append("No paper position in ").append(facts.ticker()).append(".\n");
         }
 
         md.append("\n## Sentiment\n\n");
-        if (sentiment.isPresent()) {
-            SentimentEstimate s = sentiment.get();
+        if (facts.sentiment().isPresent()) {
+            SentimentEstimate s = facts.sentiment().get();
             md.append(String.format(Locale.ROOT, "Fleet-wide estimate %.2f after %d ticks (as of %s).\n",
                     s.value(), s.ticks(), s.asOf()));
         } else {
@@ -145,12 +200,61 @@ public class Report {
         }
         sources.forEach((url, title) -> md.append("- ").append(url)
                 .append(title == null || title.isBlank() ? "" : " - " + title).append('\n'));
+        return md.toString();
+    }
 
-        Dossier dossier = new Dossier(inquiryId, ticker, md.toString(), List.copyOf(findingIds), Librarian.PEER, Instant.now());
-        LOG.info("report {} {}: {} findings, {} theses, decision {}", inquiryId, ticker, findings.size(), theses.size(),
-                decision.map(VoteCapability.Decision::winner).orElse("none"));
-        librarian.publish(inquiryId, ticker, Hall.ARTIFACT_DOSSIER, "dossier.md", "text/markdown", dossier.markdown());
-        return Tagged.of(dossier, tags(inquiryId, ticker));
+    /** One evidence line: a text, and every finding that reported it. */
+    private static final class Cited {
+        final String text;
+        final Set<String> kinds = new LinkedHashSet<>();
+        final Set<String> services = new LinkedHashSet<>();
+        final Map<String, String> cites = new LinkedHashMap<>();
+        final List<Source> sources = new ArrayList<>();
+        final List<String> entryIds = new ArrayList<>();
+        double confidence;
+
+        Cited(String text) {
+            this.text = text;
+        }
+    }
+
+    /**
+     * The findings grouped by text, highest confidence first. A filing and its digest carry the same
+     * text, so they make one line; the summary, when a service appended it to a finding, is cut from it.
+     */
+    private static List<Cited> deduplicate(List<Evidence> findings, String summary) {
+        Map<String, Cited> byText = new LinkedHashMap<>();
+        for (Evidence e : findings) {
+            Finding f = e.finding();
+            String text = f.text() == null ? "" : f.text();
+            if (summary != null && !summary.isBlank()) {
+                text = text.replace(summary.strip(), "");
+            }
+            text = text.replaceAll("\\s+", " ").strip();
+            if (text.isEmpty()) {
+                continue;
+            }
+            Cited c = byText.computeIfAbsent(text, Cited::new);
+            c.kinds.add(f.kind());
+            c.services.add(f.service());
+            c.entryIds.add(e.entryId());
+            c.confidence = Math.max(c.confidence, f.confidence());
+            if (!f.sources().isEmpty()) {
+                c.cites.putIfAbsent(key(f.sources().get(0)), cite(f.sources().get(0)));
+            }
+            c.sources.addAll(f.sources());
+        }
+        List<Cited> out = new ArrayList<>(byText.values());
+        out.sort(Comparator.comparingDouble((Cited c) -> c.confidence).reversed());
+        return out;
+    }
+
+    private static String key(Source s) {
+        return s.url().isBlank() ? "entry:" + s.entryId() : s.url();
+    }
+
+    private static String capitalize(String word) {
+        return word == null || word.isEmpty() ? "" : word.substring(0, 1).toUpperCase(Locale.ROOT) + word.substring(1);
     }
 
     /** The vote capability's decision for the inquiry's proposal, or empty when the vote is open or absent. */

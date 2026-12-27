@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="css/bad-monkey.css">
 <link rel="stylesheet" href="css/report.css">
 </head>
-<body>
+<body class="report">
 <header class="topbar">
   <div class="wrap nav">
     <a class="brand" href="index.html" aria-label="Experiment reports home">
@@ -21,59 +21,44 @@
     </a>
     <nav class="navlinks" aria-label="Main navigation">
       <a href="index.html" aria-current="page">Reports</a>
-      <a href="https://github.com/badmonkeyai/agentspaces-example-apps">Example apps ↗</a>
-      <a href="https://github.com/badmonkeyai/AgentSpaces">AgentSpaces ↗</a>
+      <a href="https://github.com/badmonkeyai/agentspaces-example-apps">Example apps</a>
+      <a href="https://github.com/badmonkeyai/AgentSpaces">AgentSpaces</a>
     </nav>
-    <a class="button small" href="https://github.com/badmonkeyai/agentspaces-example-apps">GITHUB <span>↗</span></a>
+    <a class="button small" href="https://github.com/badmonkeyai/agentspaces-example-apps">GITHUB</a>
   </div>
 </header>
 <main id="top">
 <section class="page-hero">
   <div class="wrap">
-    <div class="eyebrow">AgentSpaces example apps · experiment reports</div>
-    <h1>What we ran.<br><em>What came out.</em></h1>
-    <p class="lede">Each report covers one experiment on an AgentSpaces fleet: the question we asked, what we measured on real models, how we tested it, and where the open-source baseline ends. The code for every report is in the example apps repository.</p>
+    <h1>Experiment reports</h1>
+    <p class="lede">Each report covers one experiment on an AgentSpaces fleet: the question we asked, what we measured, how we tested it, and what we found. Every report links to the example it ran, so you can run it yourself, and every number cites the file it comes from.</p>
   </div>
 </section>
 
-<section class="band lav"><div class="wrap">
-  <div class="section-title">
-    <div>
-      <div class="eyebrow">Reports</div>
-      <h2>Pinned to<br>the wall.</h2>
-    </div>
-    <p>Newest first. Each report links to the example it ran, so you can run it yourself, with or without a model key.</p>
-  </div>
-  <div class="grid2">
-    <a class="box" href="model-desk/index.html" style="display:block;text-decoration:none;color:inherit">
-      <span class="k">11 December 2026 · model-desk</span>
-      <h3 style="margin-top:10px">One agent, a whole fleet behind it</h3>
-      <p>What a fleet of three JVMs adds to one agent, with the few lines of space code behind each part: killed mid-thought and resumed on another replica with nothing paid twice, a model server that leaves and rejoins, a rule that stops the run for a person while the replica holding it leaves, and a fooled model that still cannot refund more than the person approved. On 0.8.0, scripted models.</p>
-      <div class="chips" style="margin-top:16px"><span>FLEET</span><span>RULES · PEOPLE</span><span>SPRING AI · LANGCHAIN4J</span><span>MICRONAUT · CLOJURE</span></div>
-      <span class="more" style="display:inline-block;margin-top:18px;font:600 13px var(--mono)">READ THE POST →</span>
-    </a>
-    <a class="box" href="interop-desk/index.html" style="display:block;text-decoration:none;color:inherit">
-      <span class="k">6 December 2026 · interop-desk</span>
-      <h3 style="margin-top:10px">Six frameworks, one conversation</h3>
-      <p>Spring AI Agent, Embabel and LangChain4j in one JVM; Micronaut, Groovy and Clojure in another. They answer one support case together and share one conversation through AgentSpaces, with no framework code changed. A thank-you to the Spring AI, stream-source and Embabel teams, and to Paul King, whose Groovy post inspired it. On 0.8.0-SNAPSHOT.</p>
-      <div class="chips" style="margin-top:16px"><span>SPRING AI AGENT</span><span>EMBABEL</span><span>LANGCHAIN4J</span><span>GROOVY · CLOJURE</span></div>
-      <span class="more" style="display:inline-block;margin-top:18px;font:600 13px var(--mono)">READ THE POST →</span>
-    </a>
-    <a class="box" href="springai-jev/index.html" style="display:block;text-decoration:none;color:inherit">
-      <span class="k">1 December 2026 · agentspaces-springai-jev-eg</span>
-      <h3 style="margin-top:10px">Bad Monkey runs Jev, in concert with Spring AI</h3>
-      <p>A support desk in which Spring AI drafts, TypeSafe Jev judges with typed questions, and Bad Monkey's AgentSpaces coordinates nine Spring Boot peers. After Christian Tzolov's post, on AgentSpaces 0.7.0. All nine criteria held, and fully live, with Claude Haiku drafting and Jev judging, the desk runs in 13.5 s.</p>
-      <div class="chips" style="margin-top:16px"><span>SPRING AI 2.1</span><span>TYPESAFE JEV</span><span>CLAUDE HAIKU</span></div>
-      <span class="more" style="display:inline-block;margin-top:18px;font:600 13px var(--mono)">READ THE REPORT →</span>
-    </a>
-    <a class="box" href="decision-rerank/index.html" style="display:block;text-decoration:none;color:inherit">
-      <span class="k">1 December 2026 · decision-rerank</span>
-      <h3 style="margin-top:10px">Reranking RAG on a fleet: Gemini judges, guardrails screen</h3>
-      <p>Gemini's <code>gemini-decision-1</code> as a shared reranking service on AgentSpaces, after Guillaume Laforge's post. Three peers and one key. The right page ranked first on 3 of 3 questions, and the fallback kept the desk answering when Gemini's scorer left. A guardrail policy stopped a planted page that Gemini let through.</p>
-      <div class="chips" style="margin-top:16px"><span>LANGCHAIN4J 1.24</span><span>GEMINI-DECISION-1</span><span>GUARDRAILS</span></div>
-      <span class="more" style="display:inline-block;margin-top:18px;font:600 13px var(--mono)">READ THE REPORT →</span>
-    </a>
-  </div>
+<section class="report-section"><div class="wrap">
+  <h2>Reports, newest first</h2>
+  <ul class="report-list">
+    <li>
+      <span class="k">11 December 2026 · model-desk · AgentSpaces 0.8.0</span>
+      <h2><a href="model-desk/index.html">One agent, a whole fleet behind it: the model desk</a></h2>
+      <p>One Spring AI Agent desk on three JVMs: a replica killed mid-case and resumed elsewhere for the same 5 model calls and 1,405 tokens, a model server that leaves and rejoins, a rule that waits for a person, and a fooled model that still refunds only the approved 180 EUR.</p>
+    </li>
+    <li>
+      <span class="k">6 December 2026 · interop-desk · AgentSpaces 0.8.0-SNAPSHOT</span>
+      <h2><a href="interop-desk/index.html">Six frameworks in two JVMs answer one support case in one conversation</a></h2>
+      <p>Spring AI Agent, Embabel and LangChain4j in one JVM, Micronaut, Groovy and Clojure in another, sharing one conversation through AgentSpaces with no framework code changed; a killed replica resumes the case with the conversation still at 4 turns.</p>
+    </li>
+    <li>
+      <span class="k">1 December 2026 · agentspaces-springai-jev-eg · AgentSpaces 0.7.0</span>
+      <h2><a href="springai-jev/index.html">A Spring AI and TypeSafe Jev support desk on nine AgentSpaces peers</a></h2>
+      <p>Spring AI drafts, TypeSafe Jev judges with typed questions, and nine Spring Boot peers coordinate through AgentSpaces, after Christian Tzolov's post. All nine criteria held in run B, which took 13.5 s with Claude Haiku and Jev.</p>
+    </li>
+    <li>
+      <span class="k">1 December 2026 · decision-rerank · AgentSpaces 0.7.0</span>
+      <h2><a href="decision-rerank/index.html">Reranking RAG on a fleet with gemini-decision-1</a></h2>
+      <p>Gemini's <code>gemini-decision-1</code> as a shared reranking service, after Guillaume Laforge's post: the right page ranked first on 3 of 3 questions, a keyless fallback kept the desk answering when Gemini's scorer left, and a guardrail policy stopped a planted page that Gemini let through.</p>
+    </li>
+  </ul>
 </div></section>
 </main>
 
@@ -85,7 +70,7 @@
     </div>
     <div class="footer-links">
       <a href="model-desk/index.html">model-desk</a><a href="interop-desk/index.html">interop-desk</a><a href="springai-jev/index.html">springai-jev</a><a href="decision-rerank/index.html">decision-rerank</a>
-      <a href="https://github.com/badmonkeyai" target="_blank" rel="noopener">GitHub ↗</a>
+      <a href="https://github.com/badmonkeyai" target="_blank" rel="noopener">GitHub</a>
     </div>
   </div>
 </footer>

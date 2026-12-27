@@ -21,13 +21,13 @@ closed: decided: position buy by {buy=2, hold=1, sell=0}; dossier by claude over
 
 the file pack, from the content swarm:
   chart.svg      1250 bytes, 1 piece(s), bafkrei..., published by gpt, fetched from gpt, planner
-  dossier.md     6316 bytes, 1 piece(s), bafkrei..., published by claude, fetched from claude, planner
-  deck.md        6538 bytes, 1 piece(s), bafkrei..., published by claude, fetched from claude, planner
+  dossier.md     .... bytes, 1 piece(s), bafkrei..., published by claude, fetched from claude, planner
+  deck.md        .... bytes, 1 piece(s), bafkrei..., published by claude, fetched from claude, planner
 saved under .../superfriends/out/INQ-...
 stopping the fleet
 ```
 
-The three files are under `out/<inquiryId>/`, and each peer's log under `out/logs/`.
+The three files are under `out/<inquiryId>/`, and each peer's log under `out/logs/`. The dossier opens with the decision: the verdict and tally (buy, 2 to 1, in this run), any dissent, the paper fill, and a line that names the fictional fixture the data comes from. The summary, the theses, the evidence (each text once, with every service that reported it), the position, the sentiment and the sources follow. The deck has six slides built from the dossier: Question, Decision and tally, the theses, Key evidence, Risks and Sources.
 
 **3. Keep the fleet up and look around.** The same run, without the build, then the fleet stays up:
 

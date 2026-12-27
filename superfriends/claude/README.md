@@ -24,7 +24,7 @@ The test runs the peer in-JVM beside a plain-Java observer that founds the fleet
 
 ## What it is
 
-- Four services on `tasks`: `entity-lookup`, `document-digest` (reads the filings from the content swarm), `report` (the dossier) and `deck` (Marp slides).
+- Four services on `tasks`: `entity-lookup`, `document-digest` (reads the filings from the content swarm), `report` (the dossier, decision first) and `deck` (six Marp slides built from the dossier).
 - `analyst-claude`: writes a `Thesis` and casts Claude's ballot on each position vote.
 - A desk volunteer and `executor-claude`, one of three executors racing on the ordered `orders` log.
 - MCP import (outside servers as fleet agents) and export (the hall's catalogue as MCP tools), both off by default.

@@ -4,6 +4,8 @@ import ai.badmonkey.agentspaces.superfriends.wire.Hall;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -34,11 +36,15 @@ public final class Recall {
         List<Map<String, String>> neighbors = assets.neighbors("ticker", ticker, 2);
         if (!neighbors.isEmpty()) {
             out.append("Known relations:\n");
-            for (Map<String, String> row : neighbors.subList(0, Math.min(12, neighbors.size()))) {
-                out.append("- ").append(row.getOrDefault("subject", "")).append(" --")
-                        .append(row.getOrDefault("predicate", "")).append("--> ").append(row.getOrDefault("object", ""))
-                        .append(" [").append(row.getOrDefault("source", "")).append("]\n");
+            // One line per relation, with every source that reported it.
+            Map<String, Set<String>> relations = new LinkedHashMap<>();
+            for (Map<String, String> row : neighbors) {
+                String relation = row.getOrDefault("subject", "") + " --" + row.getOrDefault("predicate", "") + "--> "
+                        + row.getOrDefault("object", "");
+                relations.computeIfAbsent(relation, r -> new LinkedHashSet<>()).add(row.getOrDefault("source", ""));
             }
+            relations.entrySet().stream().limit(12).forEach(r -> out.append("- ").append(r.getKey())
+                    .append(" [").append(String.join(", ", r.getValue())).append("]\n"));
         }
         List<Map<String, String>> contradictions = assets.contradictions(ticker);
         if (!contradictions.isEmpty()) {

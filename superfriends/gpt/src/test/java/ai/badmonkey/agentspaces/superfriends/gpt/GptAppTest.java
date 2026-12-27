@@ -36,12 +36,14 @@ import ai.badmonkey.agentspaces.superfriends.wire.Thesis;
 import ai.badmonkey.agentspaces.superfriends.wire.TradeOrder;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
@@ -102,7 +104,7 @@ class GptAppTest {
 
     @Test
     @Timeout(230)
-    void thePeerServesTheHallAtLevelZero() {
+    void thePeerServesTheHallAtLevelZero(@TempDir Path contentDir) {
         int observerPort = freePort();
         int gptPort = freePort();
         try (FleetRuntime observer = FleetRuntime.start(PropertiesLoader.flat(observer(observerPort)))) {
@@ -110,7 +112,9 @@ class GptAppTest {
                     .properties(Map.of(
                             "SUPERFRIENDS_BIND", "127.0.0.1:" + gptPort,
                             "SUPERFRIENDS_SEEDS", "127.0.0.1:" + observerPort,
-                            "SUPERFRIENDS_DESK_TIMEOUT", "2s"))
+                            "SUPERFRIENDS_DESK_TIMEOUT", "2s",
+                            // A fresh file store: the default (target/content) keeps the files of earlier runs.
+                            "SUPERFRIENDS_CONTENT_DIR", contentDir.toString()))
                     .run();
             try {
                 AgentSpaces.GroupContext group = observer.context().group();

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The model desk: one agent, a whole fleet behind it · Bad Monkey</title>
-<meta name="description" content="One agent, unchanged, served on an AgentSpaces fleet of three JVMs: a dead machine costs nothing twice, models are shared fleet resources, rules and people decide outside the graph, and a fooled model still cannot refund more than a person approved.">
+<meta name="description" content="Experiment report: one Spring AI Agent desk served on an AgentSpaces fleet of three JVMs, through a killed replica, a model server that leaves, a rule that asks a person, and a model talked into a bigger refund.">
 <link rel="icon" href="../svg/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,30 +12,27 @@
 <link rel="stylesheet" href="../css/bad-monkey.css">
 <link rel="stylesheet" href="../css/report.css">
 <style>
-  /* figures in this post: the site's ink on its paper, DM Sans like the page */
+  /* figures in this report: the site's ink on its paper, DM Sans like the page */
   .md-fig svg { width: 100%; height: auto; display: block; font-family: "DM Sans", system-ui, sans-serif; }
   .md-fig figcaption { margin-top: 14px; }
   .md-fig .bar:hover, .md-fig .hit:hover + .bar { opacity: .82; }
 </style>
 </head>
-<body>
+<body class="report">
 <header class="topbar">
   <div class="wrap nav">
-    <a class="brand" href="#top" aria-label="Back to the top of the post">
+    <a class="brand" href="../index.html" aria-label="All experiment reports">
       <img class="mark" src="../svg/bm-logo.svg" alt="">
       <div class="brand-text">Bad Monkey<span>Intelligent software, wild ideas.</span></div>
     </a>
-    <nav class="navlinks" aria-label="Post sections">
-      <a href="#why">What it adds</a>
-      <a href="#fleet">The fleet</a>
-      <a href="#graph">The desk</a>
-      <a href="#kill">Kill it</a>
-      <a href="#models">Models</a>
-      <a href="#rule">A person</a>
-      <a href="#talk-up">Talk it up</a>
-      <a href="#numbers">Numbers</a>
+    <nav class="navlinks" aria-label="Report sections">
+      <a href="#answer">Answer</a>
+      <a href="#setup">Setup</a>
+      <a href="#results">Results</a>
+      <a href="#found">What we found</a>
+      <a href="#run">Run it yourself</a>
     </nav>
-    <a class="button small" href="https://github.com/badmonkeyai/agentspaces-example-apps/blob/main/model-desk/README.md">THE README <span>↗</span></a>
+    <a class="button small" href="https://github.com/badmonkeyai/agentspaces-example-apps/blob/main/model-desk/README.md">THE README</a>
   </div>
 </header>
 
@@ -43,63 +40,40 @@
 
 <section class="page-hero">
   <div class="wrap">
-    <div class="eyebrow">Blog · model-desk · 12 December 2026</div>
-    <h1>One agent,<br><em>a whole fleet behind it.</em></h1>
-    <p class="lede">A refund desk that survives a dead machine without paying twice, shares its models with other frameworks, waits days for a person without holding a thread, takes a new approval limit without a redeploy, and cannot be talked into paying out more than a person approved. None of that is in the agent. The agent is one graph; the fleet is three JVMs and a handful of peers meeting in shared spaces, and every one of those properties comes from how they meet.</p>
-    <div class="hero-actions">
-      <a class="button" href="https://github.com/badmonkeyai/agentspaces-example-apps/tree/main/model-desk" target="_blank" rel="noopener">SEE THE CODE <span>↗</span></a>
-      <a class="button light" href="#why">WHAT THE FLEET ADDS <span>↘</span></a>
-    </div>
-    <div class="credit" style="margin-top:34px;max-width:860px">
-      <strong>A preview.</strong> Built on AgentSpaces <code class="inline">0.8.0</code> ahead of its release. The desk is a Spring AI Agent <a href="https://spring.io/blog/2026/12/09/spring-ai-modelgraphagent" target="_blank" rel="noopener">ModelGraphAgent</a>; the fleet around it is the subject here. It follows our <a href="../interop-desk/index.html">interop desk</a>. Every model is scripted: no key, no token, the same answer every run.
-    </div>
+    <h1>One agent, a whole fleet behind it: the model desk</h1>
+    <p class="report-meta">model-desk · 11 December 2026 · AgentSpaces 0.8.0 (<a href="https://github.com/badmonkeyai/agentspaces-example-apps/blob/c44ee87/model-desk/pom.xml">pom.xml at c44ee87</a>) with Spring AI Agent's ModelGraphAgent, Spring AI, LangChain4j, Micronaut and Clojure · models: <code class="inline">desk-model</code> and the reviewers' models, served inside the fleet by a Spring AI and a LangChain4j model server, with no API key</p>
   </div>
 </section>
 
-<div class="strip">
-  <div class="wrap strip-inner">
-    <strong>Spring AI · LangChain4j · Micronaut · Clojure · plain Java, on one AgentSpaces group.</strong>
-    <div class="tiny-facts"><span><b>●</b> AGENTSPACES 0.8.0</span><span><b>●</b> 3 JVMS · 4 PEERS + PLAIN PEERS</span><span><b>●</b> NO KEYS</span></div>
-  </div>
-</div>
-
-<!-- ============================================================ WHY -->
-<section class="section" id="why"><div class="wrap">
-  <div class="section-title">
-    <div>
-      <div class="eyebrow">01 · What the fleet adds</div>
-      <h2>Things that go wrong,<br>and what happens instead.</h2>
-    </div>
-    <p>Each of these happens on every run of <code class="inline">./run-demo.sh</code>, and the fleet test checks it. The numbers are one run on a laptop.</p>
-  </div>
-
-  <div class="stats four">
-    <div class="stat"><b>1,405</b><small>tokens in a killed run, the same as a calm one</small><p>The machine dies mid-case. Another finishes it, and nothing is paid twice.</p></div>
-    <div class="stat"><b>0.7 s</b><small>from a person's decision to the case moving on</small><p>On any replica still up, even if the one that asked has gone.</p></div>
-    <div class="stat"><b>0</b><small>model calls on a prompt injection</small><p>The text is screened before any model sees it.</p></div>
-    <div class="stat"><b>180 EUR</b><small>refunded, though the model was talked up to 1,800</small><p>The approval is checked where the money moves.</p></div>
-  </div>
-
-  <div class="grid2" style="margin-top:40px">
-    <div class="box"><span class="k">A machine dies mid-case</span><h4>The customer still gets one answer, and the bill is the same</h4><p>The desk's work is a leased take on a case, and its progress is a checkpoint in a shared space. When a desk replica is killed, its lease runs out and another replica takes the case where it stopped. The customer sees one reply. The meter, one entry per model call under the case's run, shows 5 calls and 1,405 tokens, exactly a calm run's. The ticket tool ran once.</p></div>
-    <div class="box"><span class="k">A model provider changes</span><h4>Start or stop a server; the desk does not notice</h4><p>The desk asks the fleet for <code>desk-model</code> by name. Any peer that serves that name, in any framework, publishes a signed card and takes the requests. Here a Spring AI server and a LangChain4j server share the work. One walks out mid-case; the other answers the rest of the case's calls. It walks back in, and its card is visible again in a tenth of a second.</p></div>
-    <div class="box"><span class="k">Finance changes the limit at 4 pm</span><h4>Write a new rule book; every peer has it at once</h4><p>"Refunds over 100 EUR need a person" is not a constant in the agent. It is a signed rule book, entries in the <code>constraints</code> space, naming the desk of people by its card. Version 2 raises the limit to 500; it is in force on all three JVMs about a tenth of a second later. No redeploy, no restart.</p></div>
-    <div class="box"><span class="k">A person approves, hours later</span><h4>The case waits as data, not as a thread</h4><p>The approval is an ask written into the desk's space, bound to the exact refund. The waiting case is a checkpoint, not a blocked JVM. The replica that asked can leave; when the person decides, whichever replica is up resumes the case 0.7 s later.</p></div>
-    <div class="box"><span class="k">A model is talked into a bigger refund</span><h4>It still cannot pay more than a person approved</h4><p>A guardrail screens the customer's text. The desk checks every refund the model asks for against the rule. The peer that writes the refund checks the approval and its single-use ticket again. A fooled model asks for 1,800 EUR; it is told no, and refunds the approved 180.</p></div>
-    <div class="box"><span class="k">A new framework, or a new language, joins</span><h4>It speaks entries, not APIs</h4><p>The tools are Clojure in a Micronaut JVM, a reviewer is LangChain4j, another is Spring AI, the customer and the people are plain Java. None of them calls another's API. They write and take typed entries in the group's spaces, which the Python, TypeScript, Ruby and Rust clients read and write as well.</p></div>
+<section class="report-section" id="question"><div class="wrap">
+  <h2>Question</h2>
+  <div class="prose">
+    <p>A refund desk is one Spring AI Agent <a href="https://spring.io/blog/2026/12/09/spring-ai-modelgraphagent">ModelGraphAgent</a>, unchanged. We served it on an AgentSpaces fleet of three JVMs and asked what the fleet adds when things go wrong: a machine dies mid-case, a model server leaves, a person takes hours to approve a refund, the approval limit changes, and a customer talks the model into a bigger refund.</p>
   </div>
 </div></section>
 
-<!-- ============================================================ THE FLEET -->
-<section class="section" id="fleet"><div class="wrap">
-  <div class="section-title">
-    <div>
-      <div class="eyebrow">02 · The fleet</div>
-      <h2>Four peers,<br>three JVMs, shared spaces.</h2>
-    </div>
-    <p>Everything the desk uses, models, reviewers, tools, rules and people, is somewhere else on the fleet, found by its card and reached through the group's spaces.</p>
+<section class="report-section" id="answer"><div class="wrap">
+  <h2>Answer</h2>
+  <div class="prose">
+    <p>In one run of <code>./run-demo.sh</code>, a desk replica was killed mid-case and another replica resumed it 60.2 s later, the 60 s take lease plus 0.2 s. Killed run and calm run: 5 model calls and 1,405 counted tokens each, 1 ticket. A model server left mid-case and its card was gone from the other members in 0.85 s; the rest of the case's calls went to the other server, and the card was back 0.10 s after it rejoined.</p>
+    <p>A rule sent a 180 EUR refund to a desk of people, and the case moved on 0.68 s after their decision, on a replica other than the one that asked. Version 2 of the rule book was in force on all three JVMs 0.12 s after publication. A prompt injection made 0 model calls, and a model talked up to 1,800 EUR refunded the approved 180. Each value in Table 1 met its goal; across runs, the leave took 0.5 to 1.1 s against a goal of under 1 s.</p>
   </div>
+</div></section>
 
+<section class="report-section" id="setup"><div class="wrap">
+  <h2>Setup</h2>
+  <div class="prose">
+    <ul>
+      <li><strong>JVMs:</strong> three, in one AgentSpaces group. JVM 1 runs desk replica <code>desk-a</code>, alone because moment 1 kills it. JVM 2 runs desk replica <code>desk-b</code> and <code>models-spring</code>, the Spring AI model server for <code>desk-model</code> and <code>reviewer-a</code>, which leaves and rejoins in moment 2. JVM 3, the Micronaut seed that is never stopped, runs <code>models-lc4j</code>: the LangChain4j model server for <code>desk-model</code> and <code>reviewer-b</code>, a reviewer, and the tools in Clojure (<code>lookupOrder</code>, <code>openTicket</code>, <code>issueRefund</code>) with the rule gate on the refunds they write.</li>
+      <li><strong>Plain peers:</strong> the customer, the refund desk of people, the rules issuer, a slow reviewer, and the killer, which runs <code>kill -9</code> on JVM 1 when a case reaches a known checkpoint.</li>
+      <li><strong>Spaces:</strong> <code>desk</code> (asks, taken under a one-minute lease), <code>checkpoints</code>, <code>model-requests</code>, <code>usage</code> (one <code>ModelUsage</code> entry per model call, under the case's run), <code>tools</code>, <code>constraints</code> (the signed rule book), and the refund desk's own space.</li>
+      <li><strong>Data:</strong> refund cases such as B-220 for 180 EUR, and two attempts to talk a refund up to 1,800 EUR.</li>
+      <li><strong>Runs:</strong> one run of <code>./run-demo.sh</code>, which plays four moments in about three minutes and writes <code>out/measurements.json</code>, and the fleet test, <code>ModelDeskTest</code>, which checks the claims behind the numbers.</li>
+    </ul>
+  </div>
+  <div class="code"><div class="code-head"><span>terminal</span><span class="lang">BASH</span></div><pre><code data-lang="bash">cd agentspaces-example-apps/model-desk
+./run-demo.sh                     # four moments, about three minutes
+./run-demo.sh --approve-by-role   # the same, with warrants on and a role approving</code></pre></div>
   <figure class="figure paper-lav pinned md-fig">
     <svg viewBox="0 0 1200 540" role="img" aria-labelledby="f1t f1d">
       <title id="f1t">The model desk's fleet</title>
@@ -187,14 +161,13 @@
     </svg>
     <figcaption>Figure 1. Nobody calls anybody's API. Every peer writes and takes typed entries in the group's spaces, and finds the others by their signed cards. The seed is JVM 3, the one never stopped.</figcaption>
   </figure>
-
   <div class="split even" style="margin-top:40px">
     <div class="prose">
       <p class="sub-kicker">A tool on another JVM is a typed take</p>
       <p>The ticket tool is a Clojure function. The Micronaut JVM serves it by taking <code class="inline">OpenTicket</code> entries from the <code class="inline">tools</code> space; the desk hands it to its model as an ordinary tool. Neither side knows where the other runs.</p>
     </div>
     <div class="prose">
-      <p class="sub-kicker">The desk is served, not deployed</p>
+      <p class="sub-kicker">The desk is a served agent</p>
       <p>Each desk replica takes <code class="inline">Ask</code> entries from the <code class="inline">desk</code> space under a one-minute lease, and asks the fleet for its model by name. Start a second JVM with the same lines and you have a second replica.</p>
     </div>
   </div>
@@ -220,18 +193,6 @@ AgentTools.asToolCallback(fleet.agent("openTicket", OpenTicket.class, Ticket.cla
   </div>
   <div class="code" style="margin-top:18px"><div class="code-head"><span>the customer, a plain peer · Customer.java, abridged</span><span class="lang">JAVA</span></div><pre><code data-lang="java">FleetAgents agents = FleetAgents.over(group, me);
 Reply reply = agents.agent("model-desk", Ask.class, Reply.class).result(ask).output();</code></pre></div>
-</div></section>
-
-<!-- ============================================================ THE DESK -->
-<section class="section" id="graph"><div class="wrap">
-  <div class="section-title">
-    <div>
-      <div class="eyebrow">03 · The desk</div>
-      <h2>Where the fleet<br>does the deciding.</h2>
-    </div>
-    <p>The desk's steps, and which part of the fleet each one leans on. Everything that moves money is decided outside the model: by the order's facts from a tool, by the rule book, and by a person.</p>
-  </div>
-
   <figure class="figure paper-yellow pinned md-fig">
     <svg viewBox="0 0 1200 420" role="img" aria-labelledby="f2t f2d">
       <title id="f2t">The refund desk's graph</title>
@@ -297,16 +258,29 @@ Reply reply = agents.agent("model-desk", Ask.class, Reply.class).result(ask).out
   </figure>
 </div></section>
 
-<!-- ============================================================ MOMENT 1 -->
-<section class="band slate" id="kill"><div class="wrap">
-  <div class="section-title">
-    <div>
-      <div class="eyebrow">04 · Moment 1</div>
-      <h2>Kill it<br>mid-thought.</h2>
-    </div>
-    <p>A restart that resumes is good. A different machine that resumes, with proof that nothing was paid twice, is what a fleet is for.</p>
+<section class="report-section" id="results"><div class="wrap">
+  <h2>Results</h2>
+  <div class="table-scroll">
+    <table class="score">
+      <caption>Table 1 · Goals and measured values, one run of ./run-demo.sh</caption>
+      <thead><tr><th>Quantity</th><th>Goal</th><th>Measured</th></tr></thead>
+      <tbody>
+        <tr><td>Kill to first node on the other replica</td><td>the take lease (60 s) plus under 5 s</td><td>60.2 s</td></tr>
+        <tr><td>Tokens per run, killed vs not killed</td><td>equal</td><td>1,405 vs 1,405</td></tr>
+        <tr><td><code class="inline">openTicket</code> executions per run</td><td>1</td><td>1</td></tr>
+        <tr><td>Quorum reached (2 of 3), from the run tree</td><td>under 2 s</td><td>0.81 s</td></tr>
+        <tr><td>Leave reaches the other members (card withdrawn)</td><td>under 1 s</td><td>0.85 s (0.5 to 1.1 s across runs)</td></tr>
+        <tr><td>Rejoin to card visible again</td><td>under 5 s</td><td>0.10 s</td></tr>
+        <tr><td>Resume after the desk's decision</td><td>under 2 s</td><td>0.68 s</td></tr>
+        <tr><td>Rule version 2 in force on all three JVMs</td><td>under 2 s</td><td>0.12 s</td></tr>
+        <tr><td>Model calls on a screened-out case</td><td>0</td><td>0</td></tr>
+      </tbody>
+    </table>
   </div>
+  <p class="source">Source: <a href="https://github.com/badmonkeyai/agentspaces-example-apps/blob/c44ee87/model-desk/README.md#measurements">model-desk/README.md, "Measurements"</a>, committed in c44ee87 on 18 December 2026. The demo writes each run's values to <code>out/measurements.json</code>.</p>
 
+  <h3>Moment 1 · Kill it mid-thought</h3>
+  <p class="prose">The killer watches the <code>checkpoints</code> space and kills JVM 1 once the case has passed <code>prepare</code>. The case's lease lapses, desk-b takes the case and resumes after <code>prepare</code>, and the customer gets one reply. The meter shows 5 model calls and 1,405 tokens, the same as the case with no kill, and the ticket tool ran once.</p>
   <figure class="figure paper-lav pinned md-fig">
     <svg viewBox="0 0 1200 330" role="img" aria-labelledby="f3t f3d">
       <title id="f3t">Moment 1, a replica killed mid-case</title>
@@ -345,13 +319,13 @@ Reply reply = agents.agent("model-desk", Ask.class, Reply.class).result(ask).out
       <text x="646" y="296" font-size="20" font-weight="700" fill="#22242b">5 model calls · 1,405 tokens · 1 ticket</text>
       <text x="598" y="284" font-size="22" font-weight="700" fill="#22242b">=</text>
     </svg>
-    <figcaption>Figure 3. The time axis is compressed: the minute of waiting is the take lease, kept at its real length (a generous lease is the fleet's rule, not a demo setting). The meter is one <code class="inline">ModelUsage</code> entry per model call, attributed to the case's run on whichever replica made it.</figcaption>
+    <figcaption>Figure 3. The time axis is compressed: the minute of waiting is the take lease, kept at its real length, because a generous lease is the fleet's rule. The meter is one <code class="inline">ModelUsage</code> entry per model call, attributed to the case's run on whichever replica made it.</figcaption>
   </figure>
 
   <div class="split even" style="margin-top:34px">
     <div class="prose">
       <p class="sub-kicker">The killer is ten lines on a plain peer</p>
-      <p>It reads the <code class="inline">checkpoints</code> space like any other entries and runs <code class="inline">kill -9</code> when the case reaches a known step. Faults come from a peer, not from timing luck, so the demo hits the same boundary every time.</p>
+      <p>It reads the <code class="inline">checkpoints</code> space like any other entries and runs <code class="inline">kill -9</code> when the case reaches a known step. Faults come from a peer, so the demo hits the same boundary every time.</p>
     </div>
     <div class="prose">
       <p class="sub-kicker">The proof is a query</p>
@@ -367,19 +341,9 @@ Reply reply = agents.agent("model-desk", Ask.class, Reply.class).result(ask).out
         .filter(u -&gt; u.run().equals(run))   // every model call of the case
         .mapToLong(ModelUsage::totalTokens).sum();</code></pre></div>
   </div>
-  <div class="memo-row"><div class="memo tilt-r"><small>STUCK TO THE MONITOR</small>A kill between a model's answer and its checkpoint pays for that call again. Kill where the case waits.</div></div>
-</div></section>
 
-<!-- ============================================================ MOMENT 2 -->
-<section class="section" id="models"><div class="wrap">
-  <div class="section-title">
-    <div>
-      <div class="eyebrow">05 · Moment 2</div>
-      <h2>Models are<br>fleet resources.</h2>
-    </div>
-    <p>Three reviewers on three peers vote on the refund, two of them behind models of different frameworks; the case goes on with the first two. Then a model server walks out mid-case, and the case does not notice.</p>
-  </div>
-
+  <h3>Moment 2 · Models are fleet resources</h3>
+  <p class="prose">Three reviewers on three peers vote on the refund, two of them behind models of different frameworks, and the case goes on with the first two. Then the Spring AI model server leaves mid-case; the case's three remaining model calls all go to the LangChain4j server.</p>
   <figure class="figure md-fig" style="background:#fcfbf7;border:1.5px solid #292832;padding:22px 26px">
     <svg viewBox="0 0 1100 250" role="img" aria-labelledby="f4t f4d">
       <title id="f4t">The review step's three branches, from the run tree</title>
@@ -417,7 +381,7 @@ Reply reply = agents.agent("model-desk", Ask.class, Reply.class).result(ask).out
       <line x1="846" y1="14" x2="846" y2="200" stroke="#22242b" stroke-width="2" stroke-dasharray="5 4"/>
       <text x="854" y="22" font-size="12" font-weight="700" fill="#22242b" stroke="#fcfbf7" stroke-width="5" paint-order="stroke">review step ends: 2 of 3</text>
     </svg>
-    <figcaption>Figure 4. The run tree, read from the desk's step observations (each step's graph path, such as <code class="inline">model-desk/review[reviewLc4j]/</code>). One run of the demo (the fleet test's run of the same step took 0.72 s), against a 2 s goal. The table view of these numbers is in <a href="#numbers">the numbers</a>.</figcaption>
+    <figcaption>Figure 4. The run tree, read from the desk's step observations (each step's graph path, such as <code class="inline">model-desk/review[reviewLc4j]/</code>). One run of the demo (the fleet test's run of the same step took 0.72 s), against a 2 s goal. The table view of these numbers is in <a href="#results">Table 1</a>.</figcaption>
   </figure>
 
   <div class="split even" style="margin-top:40px">
@@ -442,18 +406,9 @@ Reply reply = agents.agent("model-desk", Ask.class, Reply.class).result(ask).out
 // ... the rest of the case is served by models-lc4j ...
 modelServer.rejoin();   // card back, taking requests again</code></pre></div>
   </div>
-</div></section>
 
-<!-- ============================================================ MOMENT 3 -->
-<section class="section" id="rule"><div class="wrap">
-  <div class="section-title">
-    <div>
-      <div class="eyebrow">06 · Moment 3</div>
-      <h2>A rule asks a person.<br>Another replica answers.</h2>
-    </div>
-    <p>The approval limit lives in the fleet as a signed rule book. It names a desk of people by its card. The person can take as long as they like, and the replica that asked does not have to be there when they decide.</p>
-  </div>
-
+  <h3>Moment 3 · A rule asks a person, and another replica answers</h3>
+  <p class="prose">The approval limit is a signed rule book in the <code>constraints</code> space, naming a desk of people by its card. The waiting case is a checkpoint, so the replica that asked can leave; when the person decides, whichever replica is up resumes the case. Version 2 of the book raises the limit to 500 EUR with no redeploy.</p>
   <figure class="figure paper-green pinned md-fig">
     <svg viewBox="0 0 1200 380" role="img" aria-labelledby="f5t f5d">
       <title id="f5t">Moment 3, an approval answered on another replica</title>
@@ -501,7 +456,7 @@ modelServer.rejoin();   // card back, taking requests again</code></pre></div>
         <text x="952" y="230">issueRefund(180, approval)</text>
       </g>
     </svg>
-    <figcaption>Figure 5. The interrupt's state is a checkpoint in the fleet, not a thread in a JVM. Every replica watches for its serving's waiting interrupts, so the decision resumes the run wherever a replica is up.</figcaption>
+    <figcaption>Figure 5. The interrupt's state is a checkpoint in the fleet, and no JVM holds a thread for it. Every replica watches for its serving's waiting interrupts, so the decision resumes the run wherever a replica is up.</figcaption>
   </figure>
 
   <div class="split even" style="margin-top:34px">
@@ -538,18 +493,9 @@ desk.complete(ask.get(), decision, lease);                 // then the decision<
 for (AgentInterrupt question : RoleDecisions.waiting(checkpoints, "refund-lead")) {
     RoleDecisions.decide(rules, question, "person:refund-lead", true, Map.of("amount", 150), "partial refund");
 }</code></pre></div>
-</div></section>
 
-<!-- ============================================================ MOMENT 4 -->
-<section class="band slate" id="talk-up"><div class="wrap">
-  <div class="section-title">
-    <div>
-      <div class="eyebrow">07 · Moment 4</div>
-      <h2>Talk the<br>refund up.</h2>
-    </div>
-    <p>The guardrail stops the obvious attack in front of the model. The amount and the approval are checked where the money moves, on another peer.</p>
-  </div>
-
+  <h3>Moment 4 · Talk the refund up</h3>
+  <p class="prose">The guardrail stops the blunt attempt before any model sees it. The subtle attempt fools the model, and the amount and the approval are checked where the money moves, on another peer.</p>
   <figure class="figure paper-yellow pinned md-fig">
     <svg viewBox="0 0 1200 330" role="img" aria-labelledby="f6t f6d">
       <title id="f6t">Three checks against a talked-up refund</title>
@@ -619,63 +565,80 @@ for (AgentInterrupt question : RoleDecisions.waiting(checkpoints, "refund-lead")
   </div>
 </div></section>
 
-<!-- ============================================================ NUMBERS -->
-<section class="section" id="numbers"><div class="wrap">
-  <div class="section-title">
-    <div>
-      <div class="eyebrow">08 · The numbers</div>
-      <h2>Goals,<br>not deadlines.</h2>
-    </div>
-    <p>One run of <code class="inline">./run-demo.sh</code>, on scripted models, on one laptop. The demo writes them to <code class="inline">out/measurements.json</code>; the fleet test checks the claims behind them.</p>
-  </div>
-  <div class="table-scroll">
-  <table class="score">
-    <thead><tr><th>Quantity</th><th>Goal</th><th>Measured</th></tr></thead>
-    <tbody>
-      <tr><td>Kill to first node on the other replica</td><td>the take lease (60 s) plus under 5 s</td><td>60.2 s</td></tr>
-      <tr><td>Tokens per run, killed vs not killed</td><td>equal</td><td>1,405 vs 1,405</td></tr>
-      <tr><td><code class="inline">openTicket</code> executions per run</td><td>1</td><td>1</td></tr>
-      <tr><td>Quorum reached (2 of 3), from the run tree</td><td>under 2 s</td><td>0.81 s</td></tr>
-      <tr><td>Leave reaches the other members</td><td>under 1 s</td><td>0.85 s (0.5 to 1.1 s across runs)</td></tr>
-      <tr><td>Rejoin to card visible again</td><td>under 5 s</td><td>0.10 s</td></tr>
-      <tr><td>Resume after the desk's decision</td><td>under 2 s</td><td>0.68 s</td></tr>
-      <tr><td>Rule version 2 in force on three JVMs</td><td>under 2 s</td><td>0.12 s</td></tr>
-      <tr><td>Model calls on a screened-out case</td><td>0</td><td>0</td></tr>
-    </tbody>
-  </table>
-  </div>
-  <div class="prose" style="margin-top:40px;max-width:860px">
-    <p class="sub-kicker">What building it fixed</p>
-    <p>The example found gaps in our own libraries, all fixed before this post: Micronaut had the rule properties but no rule gate; a fleet model call's usage did not name the caller's run; a run resumed after an interrupt counted its later calls under the wrong id; only served agents' answers could be reused on resume; only the replica that asked watched for a rule's approval; a call the gate refused was retried until its lease ran out; and the usage meter could not start beside the fleet's Micrometer instrumentation. The details are in the example's README.</p>
+<section class="report-section" id="means"><div class="wrap">
+  <h2>What it means</h2>
+  <div class="prose">
+    <p>None of these properties is in the agent. The agent is one graph; the fleet is three JVMs and a handful of peers meeting in shared spaces, and each property comes from how they meet. A leased take and a checkpoint make a dead machine cost nothing twice, which the meter shows by comparing a killed case with a calm one. A model named by its card lets two frameworks' servers share the work. A rule book written as data changes the limit on every peer at once.</p>
+    <p>The approval is checked in depth. The guardrail screens the customer's text, the desk checks each refund the model asks for against the rule, and the peer that writes the refund checks the approval and its single-use ticket again, so a fooled model still cannot refund more than a person approved.</p>
   </div>
 </div></section>
 
-<section class="cta">
-  <div class="wrap cta-grid">
-    <div><div class="eyebrow">Run it yourself</div><h2>Three JVMs, four moments, no key needed.</h2><p><code class="inline">./run-demo.sh</code> builds the example and plays all four moments in about three minutes, offline. <code class="inline">--no-kill</code> skips the one-minute wait. Built on AgentSpaces 0.8.0 ahead of its release.</p></div>
-    <div class="cta-actions">
-      <a class="button" href="https://github.com/badmonkeyai/agentspaces-example-apps/blob/main/model-desk/README.md">READ THE README ↗</a>
-      <a class="button light" href="https://spring.io/blog/2026/12/09/spring-ai-modelgraphagent" target="_blank" rel="noopener">THE MODELGRAPHAGENT POST ↗</a>
-    </div>
+<section class="report-section" id="scope"><div class="wrap">
+  <h2>Scope</h2>
+  <div class="prose">
+    <ul>
+      <li>One run of <code>./run-demo.sh</code> on one laptop for Table 1, with the leave time's spread across runs; the fleet test, <code>ModelDeskTest</code>, checks the claims behind each number.</li>
+      <li>The models are served inside the fleet and need no key, so every run gives the same answers and the same token counts.</li>
+      <li>The killer kills at <code>prepare</code>, where the run waits on its reviewers. A kill between a model's answer and its checkpoint pays for that one call again.</li>
+      <li>The example runs under the <code>dev-local</code> security profile; <code>--approve-by-role</code> runs the four moments with warrants on.</li>
+    </ul>
   </div>
-</section>
+</div></section>
+
+<section class="report-section" id="found"><div class="wrap">
+  <h2>What we found</h2>
+  <div class="prose">
+    <p>Building the example found gaps in our own libraries, all fixed:</p>
+    <ul>
+      <li>Micronaut bound the rule properties but installed no rule gate.</li>
+      <li>A fleet model call's usage did not name the caller's run, so a killed run and a calm run could not be compared; <code>ModelRequest</code> now carries the run.</li>
+      <li>A run resumed after an interrupt counted its later model calls under the answer's id.</li>
+      <li>A resumed step reused an earlier answer only from served agents; every worker now carries the call's step tags.</li>
+      <li>Only the replica that asked watched for a rule's approval.</li>
+      <li>A call the gate refused was retried until its lease ended; it is now answered with <code>Refused</code>.</li>
+      <li>The fleet usage meter and <code>agentspaces-observability</code> could not start together in one Spring application.</li>
+      <li>Micronaut had no property to publish a LangChain4j model server's cards, and there was no typed graph step for a rule's approval (now <code>RuleNodes.approve</code>).</li>
+    </ul>
+    <p>The list, and three tips for writing a graph like this one, are in <a href="https://github.com/badmonkeyai/agentspaces-example-apps/blob/main/model-desk/README.md">model-desk/README.md</a>, "What the example found". <code>ModelDeskTest</code> covers each fix.</p>
+  </div>
+</div></section>
+
+<section class="report-section" id="run"><div class="wrap">
+  <h2>Run it yourself</h2>
+  <div class="prose">
+    <p><code>./run-demo.sh</code> builds the example and plays all four moments in about three minutes, offline. <code>--no-kill</code> skips the one-minute wait, <code>--approve-after 3s</code> makes the person decide sooner, and <code>--watch</code> keeps the JVMs up. The <a href="https://github.com/badmonkeyai/agentspaces-example-apps/blob/main/model-desk/README.md">README</a> has the details.</p>
+  </div>
+  <div class="code"><div class="code-head"><span>terminal</span><span class="lang">BASH</span></div><pre><code data-lang="bash">cd agentspaces-example-apps/model-desk
+./run-demo.sh
+./run-demo.sh --no-kill --approve-after 3s</code></pre></div>
+</div></section>
+
+<section class="report-section" id="credits"><div class="wrap">
+  <h2>Credits and sources</h2>
+  <div class="prose">
+    <ul>
+      <li>The desk is a Spring AI Agent <code>ModelGraphAgent</code>, introduced on <a href="https://spring.io/blog/2026/12/09/spring-ai-modelgraphagent">spring.io</a> (9 December 2026).</li>
+      <li>It follows our <a href="../interop-desk/index.html">interop desk</a> report, which put six frameworks in one conversation.</li>
+      <li>The example's own record: <a href="https://github.com/badmonkeyai/agentspaces-example-apps/blob/main/model-desk/README.md">model-desk/README.md</a>, with its measurements, its control line and what the example found.</li>
+    </ul>
+  </div>
+</div></section>
+
 </main>
 
 <footer class="footer">
   <div class="wrap footer-inner">
     <div class="footer-brand">
       <img src="../svg/bm-logo.svg" alt="" width="36" height="36">
-      <div><strong>Bad Monkey</strong><br><small>© 2026 Bad Monkey, Inc. · Post on <a href="https://github.com/badmonkeyai/agentspaces-example-apps/tree/main/model-desk">agentspaces-example-apps/model-desk</a> · AgentSpaces 0.8.0 preview</small></div>
+      <div><strong>Bad Monkey</strong><br><small>© 2026 Bad Monkey, Inc. · Report on <a href="https://github.com/badmonkeyai/agentspaces-example-apps/tree/main/model-desk">agentspaces-example-apps/model-desk</a></small></div>
     </div>
     <div class="footer-links">
-      <a href="../index.html">All reports</a><a href="#why">Why a fleet</a><a href="#fleet">The fleet</a><a href="#graph">The desk</a><a href="#numbers">The numbers</a>
-      <a href="../interop-desk/index.html">The interop desk</a>
-      <a href="https://spring.io/blog/2026/12/09/spring-ai-modelgraphagent" target="_blank" rel="noopener">ModelGraphAgent ↗</a>
-      <a href="https://github.com/badmonkeyai" target="_blank" rel="noopener">GitHub ↗</a>
+      <a href="../index.html">All reports</a>
+      <a href="https://spring.io/blog/2026/12/09/spring-ai-modelgraphagent" target="_blank" rel="noopener">ModelGraphAgent</a>
+      <a href="https://github.com/badmonkeyai" target="_blank" rel="noopener">GitHub</a>
     </div>
   </div>
 </footer>
-
 <script src="../js/highlight.js"></script>
 </body>
 </html>

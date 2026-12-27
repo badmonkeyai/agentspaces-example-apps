@@ -14,8 +14,8 @@ spec this module follows. The [module README](../claude/README.md) has the quick
 |---|---|---|
 | `entity-lookup` | `EntityLookup` | `@SpaceTake` on `tasks` for `EntityLookupRequest`; writes one `Entity` per fixture person and the company, every fixture `Relation`, one `Finding(kind=entity)`; returns `ServiceDone` into `knowledge` |
 | `document-digest` | `DocumentDigest` | `@SpaceTake` for `DocumentDigestRequest`; one `Finding(kind=digest)` per claim the model returns (`{"claims":[{claim, source}]}`); returns `ServiceDone` |
-| `report` | `Report` | `@SpaceTake` for `ReportRequest`; the `Dossier` into `reports` (Summary from the model; Evidence, Theses, Decision, Position, Sentiment, Sources from the spaces; `findingIds` are knowledge entry ids from `readAllEntries`) |
-| `deck` | `Deck` | `@SpaceTake` for `DeckRequest`; the `Deck` (Marp Markdown, one slide per `---`) into `reports` |
+| `report` | `Report` | `@SpaceTake` for `ReportRequest`; the `Dossier` into `reports` (Decision first, then Summary from the model; Theses, Evidence with each text once, Position, Sentiment, Sources from the spaces; `findingIds` are knowledge entry ids from `readAllEntries`) |
+| `deck` | `Deck` | `@SpaceTake` for `DeckRequest`; the `Deck` (Marp Markdown, six slides built from the dossier: Question, Decision and tally, the theses, Key evidence, Risks, Sources) into `reports` |
 | `analyst-claude` | `Analyst` | `@Ballot(space = votes, prefix = "position:")`; parses `ticker=T;inquiry=ID;...`, asks the model for `{position, rationale, conviction}`, writes a `Thesis`, returns the position (`hold` when unparseable) |
 | `desk-claude` | `Desk.Volunteer` | `@SpaceNotify` on `Fill` in `orders`; the card the other desks rendezvous on |
 | `executor-claude` | `Desk.Executor` | `@OrderedTake` on `orders`, bound through `group.bind` by `Desk.Former` after `Rendezvous.formDesk` succeeds; `Fill` at `Fixtures.of(ticker).lastPrice()`, `filledBy = "claude"`, `logIndex` = the raft commit index once this peer's log applied the claim (`DeskLog`) |

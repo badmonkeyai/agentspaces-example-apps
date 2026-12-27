@@ -244,10 +244,13 @@ It parses ticker and inquiry from the question, gathers the inquiry's findings
 `{position, rationale, conviction}` with `Json`, writes a `Thesis(author = agent name)` to `knowledge`, and
 returns the position. An unparseable answer returns `hold`.
 
-The dossier (claude's `report`): Markdown with sections Summary, Evidence (one bullet per finding with
-its source), Theses (every `Thesis` for the inquiry), Decision (from `VoteClient.decision(positionId)`,
-tally and winner), Position (the `PositionBook` if any), Sentiment (the estimate), Sources. The last
-sections are generated from the space, not the model. `findingIds` are the knowledge entry ids read
+The dossier (claude's `report`): Markdown with the inquiry's question, then sections Decision (from
+`VoteClient.decision(positionId)`: winner and tally, the dissenting theses, the paper fill when this
+inquiry made the last one, and the fixture the data comes from), Summary, Theses (every `Thesis` for
+the inquiry), Evidence (one bullet per distinct text, with every finding, service and source that
+reported it; the summary is cut from findings that repeat it), Position (the `PositionBook` if any),
+Sentiment (the estimate), Sources. Every section but Summary is generated from the space, and the model
+writes the Summary. `findingIds` are the knowledge entry ids read
 with `readAllEntries`.
 
 ## 9. The desk (ordered log) and approval

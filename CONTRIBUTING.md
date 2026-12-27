@@ -71,9 +71,35 @@ being free.
 ## Experiment reports
 
 `docs/reports/` is a static site published to GitHub Pages by
-`.github/workflows/pages.yml`. A report keeps to the Bad Monkey look, with its
-assets inside `docs/reports/`, and states what was measured, how, and how often.
-Numbers in a report come from a recorded run, not an estimate.
+`.github/workflows/pages.yml`. A report keeps the Bad Monkey header, footer and
+colours, with its assets inside `docs/reports/`, and every report follows the
+same skeleton, so a reader finds the answer in the same place each time:
+
+1. One line: the example, the date, the AgentSpaces version the run used (from
+   its pom), and the models.
+2. Question: what we wanted to know, in one or two sentences.
+3. Answer: two to four sentences with the numbers, including the runs that
+   failed or disagreed.
+4. Setup: the peers, models, data and machine, how many runs, and the exact
+   commands.
+5. Results: one table per measure, every run in it, with units. A source line
+   under each table names the file its numbers come from.
+6. What it means: what the numbers show, against a baseline or the original post.
+7. Scope: what this run covered, such as the sample size, the fixtures and the
+   paths it ran.
+8. What we found: the bugs and fixes, each linked to its test or commit.
+9. Run it yourself: the commands and a link to the README.
+10. Credits and sources.
+
+We write reports with plain section headings, a one-colour headline, and tables
+for numbers, with no stat tiles or notes in the margin. Every number comes from
+a file in the repository (a measurements file, a results page, a test, or a
+commit), and the page cites it; a claim without a record either gets one or
+comes out. A report states what the run did and links the product once, in the
+footer. Before you publish, run `npx -y github:AdrianKrebs/design-slop-cop <url>`
+on the page served locally; the four reports score 0. A generated report, such
+as a superfriends dossier or the ScienceLab page, follows the same order: the
+answer first, the evidence once, and the provenance in a collapsed block.
 
 ## Pull requests
 

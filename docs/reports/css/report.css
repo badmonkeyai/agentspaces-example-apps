@@ -496,3 +496,108 @@ figure.scene .agk-ctl ol { margin: 6px 0 4px; padding-left: 22px; font: 14px/1.5
 .taped-photo .tape { position: absolute; width: 96px; height: 26px; background: #e9e3d2cc; border: 1px solid #cfc6ae; z-index: 2 }
 .taped-photo .tape.tape-l { top: -11px; left: -24px; transform: rotate(-32deg) }
 .taped-photo .tape.tape-r { top: -11px; right: -24px; transform: rotate(30deg) }
+
+/* =====================================================================
+   Report pages (body.report): the skeleton in CONTRIBUTING.md,
+   "Experiment reports". Plain section headings in the brand's DM Sans,
+   a one-colour headline, tables for numbers, figures on plain paper.
+   The header, footer and colours stay the Bad Monkey brand.
+   ===================================================================== */
+
+.report h1,
+.report h2,
+.report h3,
+.report h4 {
+  font-family: var(--sans)
+}
+
+.report .page-hero {
+  padding: 56px 0 30px
+}
+
+.report .page-hero h1 {
+  font: 700 clamp(32px, 3.4vw, 48px)/1.12 var(--sans);
+  letter-spacing: -.02em;
+  margin: 0 0 16px;
+  max-width: 920px
+}
+
+.report-meta {
+  font: 13px/1.7 var(--mono);
+  color: #52515b;
+  margin: 0;
+  max-width: 920px
+}
+
+.report-section {
+  padding: 44px 0;
+  border-top: 1.5px solid #292832
+}
+
+.report-section h2 {
+  font: 700 28px/1.2 var(--sans);
+  letter-spacing: -.01em;
+  margin: 0 0 18px
+}
+
+.report-section h3 {
+  font: 700 18px/1.3 var(--sans);
+  margin: 30px 0 10px
+}
+
+.report-section .table-scroll {
+  margin-top: 18px
+}
+
+.report-section .code,
+.report-section .term {
+  margin-top: 18px
+}
+
+.report-section details.data {
+  margin-top: 18px
+}
+
+.report .figure {
+  margin-top: 24px;
+  background-image: none
+}
+
+.source {
+  font: 12px/1.6 var(--mono);
+  color: #62606b;
+  margin: 10px 0 0
+}
+
+.source a {
+  color: #5b4c71;
+  text-decoration: underline
+}
+
+.report-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  max-width: 880px
+}
+
+.report-list li {
+  padding: 22px 0;
+  border-top: 1px solid #c9c3cf
+}
+
+.report-list h2 {
+  font: 700 22px/1.25 var(--sans);
+  margin: 4px 0 8px
+}
+
+.report-list h2 a {
+  color: inherit
+}
+
+.report-list p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.65;
+  color: #34343d
+}

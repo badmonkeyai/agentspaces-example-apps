@@ -17,6 +17,12 @@ featureCard = ReadinessExamples.awaitAvailable('ScienceLab features: run Feature
     if (cards.size() > 1) throw new IllegalStateException('Multiple feature providers: stop the extra suite')
     cards.find()
 }
+// The readings card describes the dataset (its size and seed) for the report's lead.
+readingsCard = ReadinessExamples.awaitAvailable('ScienceLab data: run Data Publish', Duration.ofSeconds(10)) {
+    def cards = lab.discovery().find(AssetCard) { it.asset() == 'science-readings' }
+    if (cards.size() > 1) throw new IllegalStateException('Multiple raw providers: stop the extra suite')
+    cards.find()
+}
 def dataReply = console.request('sciencelab', featureCard,
     new DatasetQuery(UUID.randomUUID().toString(), featureCard.asset()), DatasetReply, Duration.ofSeconds(5))
 if (dataReply.empty) throw new IllegalStateException('Feature reply timed out; inspect Publish and retry')
@@ -32,6 +38,6 @@ scenarios = [18d, 24d, 30d].collect { temperature ->
     if (result.requestId() != id || result.status() != 'ok') throw new IllegalStateException('Unexpected prediction reply')
     [temperatureC: temperature, predictedKwh: result.energy(), requestId: id]
 }
-reportSummary = [featureRows: reportRows.size(), assetIssuer: featureCard.issuer().toString(),
+reportSummary = [dataset: readingsCard.description(), featureRows: reportRows.size(), assetIssuer: featureCard.issuer().toString(),
     modelIssuer: modelCard.issuer().toString(), model: modelCard.name(), metrics: modelCard.evals(), scenarios: scenarios]
 reportSummary

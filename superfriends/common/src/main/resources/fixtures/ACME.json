@@ -45,5 +45,5 @@
     {"title": "Why warehouse robots are the next capex wave", "url": "https://analysis.example/warehouse-robots", "snippet": "Order backlogs across the sector are at record highs."}
   ],
   "riskFactors": 2,
-  "riskNotes": ["single-source actuator supplier", "earnings in six days with elevated implied volatility"]
+  "riskNotes": ["single-source actuator supplier", "elevated implied volatility into earnings"]
 }

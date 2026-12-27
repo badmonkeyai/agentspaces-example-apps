@@ -2,6 +2,7 @@ package ai.badmonkey.agentspaces.superfriends.common;
 
 import ai.badmonkey.agentspaces.superfriends.wire.Hall;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -20,6 +21,9 @@ import java.util.regex.Pattern;
 public final class Scripted {
 
     public static final String MARKER = "[task:";
+    /** Words that start with a vowel letter but a consonant sound, and the reverse. */
+    private static final List<String> YOU_OR_WON = List.of("uni", "use", "usu", "uti", "ura", "uro", "eu", "one", "once");
+    private static final List<String> SILENT_H = List.of("hour", "honest", "honor", "heir");
     private static final Pattern TASK = Pattern.compile("\\[task:([a-z-]+)(?:\\s+ticker:([A-Za-z0-9.]+))?\\]");
 
     private Scripted() {
@@ -108,8 +112,21 @@ public final class Scripted {
     }
 
     public static String summarize(String vendor, Fixture f) {
-        return f.company() + " (" + f.ticker() + ") is a " + f.sector() + " company based in " + f.hq()
+        return f.company() + " (" + f.ticker() + ") is " + withArticle(f.sector()) + " company based in " + f.hq()
                 + ", led by " + f.ceo() + "; next earnings " + f.nextEarnings() + ".";
+    }
+
+    /** The phrase with "a" or "an" before it, by how its first word sounds. */
+    public static String withArticle(String phrase) {
+        String word = phrase == null ? "" : phrase.strip().toLowerCase(Locale.ROOT);
+        boolean vowelSound = !word.isEmpty() && "aeiou".indexOf(word.charAt(0)) >= 0;
+        for (String prefix : YOU_OR_WON) {
+            vowelSound &= !word.startsWith(prefix);
+        }
+        for (String prefix : SILENT_H) {
+            vowelSound |= word.startsWith(prefix);
+        }
+        return (vowelSound ? "an " : "a ") + (phrase == null ? "" : phrase.strip());
     }
 
     public static String digest(Fixture f) {
@@ -141,9 +158,12 @@ public final class Scripted {
                 + "## Evidence considered\n\n" + strip(prompt) + "\n";
     }
 
+    /**
+     * Six slides built from the dossier the deck service sends: the question, the decision and tally,
+     * the theses, the key evidence, the risks and the sources. Nothing else from the prompt is copied.
+     */
     public static String deck(Fixture f, String prompt) {
-        return "---\nmarp: true\n---\n\n# " + f.company() + " (" + f.ticker() + ")\n\n---\n\n## What the hall found\n\n"
-                + strip(prompt) + "\n\n---\n\n## Next earnings\n\n" + f.nextEarnings() + "\n";
+        return Slides.fromDossier(f.company(), f.ticker(), strip(prompt));
     }
 
     private static String firstLine(String s) {

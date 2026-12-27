@@ -40,4 +40,14 @@ class ScriptedTest {
         assertThat(Scripted.answer("gpt", "no marker here")).startsWith("(gpt)");
         assertThat(Scripted.strip(Scripted.marker("report", "ACME") + "body")).isEqualTo("body");
     }
+
+    @Test
+    void theSummaryChoosesAOrAn() {
+        assertThat(Scripted.answer("claude", Scripted.marker("summarize", "ACME") + "Summarize ACME"))
+                .startsWith("ACME Robotics (ACME) is an industrial automation company");
+        assertThat(Scripted.withArticle("cloud infrastructure")).isEqualTo("a cloud infrastructure");
+        assertThat(Scripted.withArticle("unknown")).isEqualTo("an unknown");
+        assertThat(Scripted.withArticle("utility")).isEqualTo("a utility");
+        assertThat(Scripted.withArticle("hourly")).isEqualTo("an hourly");
+    }
 }
