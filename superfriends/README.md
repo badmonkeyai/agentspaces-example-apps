@@ -20,9 +20,9 @@ The script builds every module (`mvn -q -ntp install -DskipTests`), starts the p
 closed: decided: position buy by {buy=2, hold=1, sell=0}; dossier by claude over 16 findings
 
 the file pack, from the content swarm:
-  chart.svg      1250 bytes, 1 piece(s), bafkrei..., published by gpt, fetched from gpt, planner
-  dossier.md     .... bytes, 1 piece(s), bafkrei..., published by claude, fetched from claude, planner
-  deck.md        .... bytes, 1 piece(s), bafkrei..., published by claude, fetched from claude, planner
+  chart.svg      1251 bytes, 1 piece(s), bafkrei..., published by gpt, fetched from gpt, planner
+  dossier.md     5676 bytes, 1 piece(s), bafkrei..., published by claude, fetched from claude, planner
+  deck.md        3278 bytes, 1 piece(s), bafkrei..., published by claude, fetched from claude, planner
 saved under .../superfriends/out/INQ-...
 stopping the fleet
 ```

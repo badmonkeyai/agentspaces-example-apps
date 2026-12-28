@@ -28,6 +28,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * The filings service (CONTRACT.md section 5): one {@code Finding(kind=filing)} per fixture
@@ -84,21 +85,35 @@ public class FilingsService {
             knowledge.write(finding, Leases.KNOWLEDGE, tags);
             count++;
         }
-        List<Source> sources = f.filings().stream().map(x -> Source.url(x.url(), x.form() + " " + x.section()))
-                .toList();
         for (Fixture.RelationRow row : f.relations()) {
             if (!OFFICER_PREDICATES.contains(row.predicate())) {
                 continue;
             }
+            // Each relation cites the filing that names the officer; entity-lookup carries an officer no filing names.
+            List<Fixture.Filing> filings = filingsFor(f, row);
+            if (filings.isEmpty()) {
+                continue;
+            }
+            List<Source> sources = filings.stream().flatMap(x -> sources(x).stream()).toList();
             knowledge.write(new Relation(request.inquiryId(), NAME, Refs.parse(row.subject()), row.predicate(),
                     Refs.parse(row.object()), sources, 0.9, now), Leases.KNOWLEDGE, tags);
         }
         return Tagged.of(new ServiceDone(request.inquiryId(), ticker, NAME, count, Instant.now()), tags);
     }
 
+    /**
+     * The filings a relation cites: those whose excerpt names the person on either end. Citing every
+     * filing put the first one (a 10-K item) first, so the graph peer cited the 8-K's new chair to the 10-K.
+     */
+    static List<Fixture.Filing> filingsFor(Fixture f, Fixture.RelationRow row) {
+        List<String> people = Stream.of(row.subject(), row.object())
+                .filter(end -> end.startsWith("person:")).map(end -> end.substring("person:".length())).toList();
+        return f.filings().stream().filter(x -> people.stream().anyMatch(x.excerpt()::contains)).toList();
+    }
+
     /** The EDGAR URL, then the filing's file in the swarm when the room holds one. */
     private List<Source> sources(Fixture.Filing filing) {
-        Source edgar = Source.url(filing.url(), filing.form() + " " + filing.section());
+        Source edgar = Source.url(filing.url(), filing.title());
         return room.file(filing.url()).map(m -> List.of(edgar, Source.swarm(m.root(), m.name()))).orElse(List.of(edgar));
     }
 }

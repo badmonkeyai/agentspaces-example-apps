@@ -154,7 +154,7 @@ Report-phase services return their product (`Dossier`, `Deck`, `Chart`) into `re
 | x-search | grok | one `Finding(kind=post)` per fixture post, source = the post URL, about = ticker + company; with `XAI_API_KEY` set it asks X itself through Grok's Live Search (`grok/LiveSearch.java`) and writes one finding sourced by the posts it cited |
 | social-sentiment | grok | a `SentimentScore` to `signals`; **contributes** `Hall.sentimentEpoch(inquiryId)` with the score through `@CapabilityRef AggregateClient` (`start(epochId, score)`); one `Finding(kind=post)` summarizing |
 | buzz | grok | one `Finding(kind=post)` with mentions and velocity |
-| filings | gpt | one `Finding(kind=filing)` per fixture filing (source = filing URL); `Relation`s from fixture relations with predicate in {ceo, cfo, chair} |
+| filings | gpt | one `Finding(kind=filing)` per fixture filing (source = filing URL, titled with its form and item, such as `8-K Item 5.02`); a `Relation` for each fixture relation with predicate in {ceo, cfo, chair} whose officer a filing names, cited to that filing alone |
 | fundamentals | gpt | one `Finding(kind=fundamental)` with the ratios |
 | options-chain | gpt | one `Finding(kind=option)` with IV, put/call, unusual activity |
 | chart (report phase) | gpt | a `Chart` (SVG line of fixture prices) into `reports` |
@@ -337,8 +337,8 @@ group's swarm, publish and announce, list filings, fetch and read) and `common/F
 
 - **Who runs it.** gpt, claude and the planner set `agentspaces.content.enabled: true`,
   `piece-size: 65536` and a file store at `${SUPERFRIENDS_CONTENT_DIR:target/content}` (run-demo.sh
-  sets `out/content/<peer>`). The fleet test's observer and `Inquire` use a memory store; the
-  traffic audits leave the swarm off. grok, search and the graph do not run it. A peer without it
+  sets `out/content/<peer>` and empties `out/content` before each run). The fleet test's observer
+  and `Inquire` use a memory store; the traffic audits leave the swarm off. grok, search and the graph do not run it. A peer without it
   gets an empty `Swarm.of(group)` and falls back to the inline records.
 - **Pieces.** Every hall file is published with 64 KiB pieces (`Hall.SWARM_PIECE_SIZE`), the
   smallest the swarm allows, so a filing travels as several pieces.
@@ -348,7 +348,8 @@ group's swarm, publish and announce, list filings, fetch and read) and `common/F
   filing)`, deterministic, so a restart republishes the same root. The `filings` service cites the
   EDGAR URL and the file. `document-digest` lists the ticker's filings (`Swarm.filings`, waiting up
   to 5 s for the manifests), fetches each (60 s), digests `FilingDocuments.narrative(bytes)`, and
-  cites the file beside the claim's URL; with no files it digests the fixture excerpts.
+  cites the file beside the claim's URL, titled with the filing's form and item; with no files it
+  digests the fixture excerpts.
 - **The file pack.** `chart` (gpt) publishes `chart.svg` (`image/svg+xml`); `report` and `deck`
   (claude) publish `dossier.md` and `deck.md` (`text/markdown`). Each is announced with an
   `Artifact(inquiryId, ticker, kind, name, root, size, pieces, mediaType, publisher, asOf)` in

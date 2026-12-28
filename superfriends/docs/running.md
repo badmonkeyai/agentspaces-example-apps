@@ -35,7 +35,8 @@ console is on `7890` and the graph's analyst UI on `7893`. To move them:
 - The dossier is printed.
 - The inquiry's file pack (`dossier.md`, `chart.svg`, `deck.md`) is fetched from the content
   swarm into `out/<inquiryId>/`, one line per file naming the peers that served it.
-- Peer logs are under `out/logs/`, and each peer's swarm pieces under `out/content/<peer>/`.
+- Peer logs are under `out/logs/`, and each peer's swarm pieces under `out/content/<peer>/`. The
+  script empties `out/content/` before each run, so old filings from an earlier run never reach the hall.
 
 ## The console
 

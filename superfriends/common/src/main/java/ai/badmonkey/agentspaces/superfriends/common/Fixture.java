@@ -2,6 +2,7 @@ package ai.badmonkey.agentspaces.superfriends.common;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * The canned facts about one fictional ticker, read from {@code fixtures/<TICKER>.json}. Level 0 runs
@@ -27,6 +28,10 @@ public record Fixture(String ticker, String company, String sector, String hq, S
     }
 
     public record Filing(String form, String section, String excerpt, String url) {
+        /** The filing's title, its form and item, such as {@code 8-K Item 5.02}. The fixture gives no period or date. */
+        public String title() {
+            return form + " " + section;
+        }
     }
 
     public record Fundamentals(double pe, double revenueGrowth, double grossMargin, double debtToEquity,
@@ -40,6 +45,11 @@ public record Fixture(String ticker, String company, String sector, String hq, S
     }
 
     public record Web(String title, String url, String snippet) {
+    }
+
+    /** The filing at an EDGAR URL, if the fixture has one there. */
+    public Optional<Filing> filing(String url) {
+        return filings.stream().filter(f -> f.url().equals(url)).findFirst();
     }
 
     public double averagePostSentiment() {

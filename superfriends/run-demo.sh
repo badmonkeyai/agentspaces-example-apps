@@ -29,6 +29,10 @@ BASE=${SUPERFRIENDS_PORT_BASE:-7800}
 CONSOLE_PORT=${SUPERFRIENDS_CONSOLE_PORT:-7890}
 SEED="127.0.0.1:$((BASE+1))"
 LOGS="$ROOT/out/logs"; mkdir -p "$LOGS"
+# Every peer re-announces the files its store holds when it starts, and the filing room republishes the
+# fixture filings each run, so a store left by an earlier run would put old filings beside the new ones.
+# Each run starts with empty stores; the inquiry's files stay in out/<inquiryId>/.
+rm -rf "$ROOT/out/content"
 PIDS=()
 
 if [ "$BUILD" = 1 ]; then

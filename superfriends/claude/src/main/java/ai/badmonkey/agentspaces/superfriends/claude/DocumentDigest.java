@@ -82,9 +82,7 @@ public class DocumentDigest {
                 continue;
             }
             String source = Json.text(node, "source", "");
-            Source src = source.isBlank() ? Source.url("fixture://" + ticker + "/" + request.document(), request.document())
-                    : Source.url(source, request.document());
-            List<Source> sources = new ArrayList<>(List.of(src));
+            List<Source> sources = new ArrayList<>(List.of(source(source, request.document(), fixture)));
             Optional.ofNullable(filesByUrl.get(source)).ifPresent(m -> sources.add(Source.swarm(m.root(), m.name())));
             librarian.writeKnowledge(new Finding(inquiryId, SERVICE, ticker, "digest", claim, about, sources, 0.8, now),
                     inquiryId, ticker, SERVICE);
@@ -92,6 +90,17 @@ public class DocumentDigest {
         }
         LOG.info("document-digest {} {}: {} claims from {} files in the swarm", inquiryId, ticker, count, filesByUrl.size());
         return Tagged.of(new ServiceDone(inquiryId, ticker, SERVICE, count, Instant.now()), Tags.of(inquiryId, ticker, SERVICE));
+    }
+
+    /**
+     * The source a claim cites: its URL, titled with the fixture filing's own title ({@code 8-K Item 5.02})
+     * when the URL is one of the ticker's filings, else with the requested document's name.
+     */
+    static Source source(String url, String document, Fixture fixture) {
+        if (url.isBlank()) {
+            return Source.url("fixture://" + fixture.ticker() + "/" + document, document);
+        }
+        return Source.url(url, fixture.filing(url).map(Fixture.Filing::title).orElse(document));
     }
 
     /**
