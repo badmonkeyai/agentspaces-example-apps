@@ -30,12 +30,12 @@ Run on its own, the peer listens on `127.0.0.1:7805` and seeds from the planner 
 
 ## Add it to your build
 
-The module is `ai.badmonkey.agentspaces.examples:superfriends-search:0.7.0`, built locally, not published. What it builds on:
+The module is `ai.badmonkey.agentspaces.examples:superfriends-search:0.8.0`, installed into your local Maven repository by `mvn install` in `superfriends/`. It builds on:
 
-- `ai.badmonkey.agentspaces:agentspaces-runtime` 0.7.0, versions from the `agentspaces-dependencies` BOM;
+- `ai.badmonkey.agentspaces:agentspaces-runtime` 0.8.0, versions from the `agentspaces-dependencies` BOM;
 - `dev.langchain4j:langchain4j-mcp` 1.20.0-beta30 with `langchain4j` and `langchain4j-http-client-jdk` 1.20.0, for the live MCP path;
 - `com.fasterxml.jackson.dataformat:jackson-dataformat-yaml` (Jackson 2.21.7 BOM), for `search.yaml`;
-- `superfriends-wire` and `superfriends-common` 0.7.0.
+- `superfriends-wire` and `superfriends-common` 0.8.0.
 
 ## Where to read next
 

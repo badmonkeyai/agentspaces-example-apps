@@ -58,7 +58,7 @@ The example's [pom.xml](pom.xml) holds the full list (the LangChain4j BOM, the M
 
 - **The experiment report:** the [styled write-up](https://badmonkeyai.github.io/agentspaces-example-apps/decision-rerank/) of the same run, with charts.
 - **Laforge's post:** [the original pipeline](https://glaforge.dev/posts/2026/11/30/reranking-rag-results-with-gemini-decision-1-and-langchain4j/) this example builds on.
-- **The developer guide:** [the LangChain4j chapter](https://www.badmonkey.ai/agentspaces/developer-guide.html#langchain4j) covers fleet models, tools and the runtime.
+- **The developer guide:** [the LangChain4j chapter](https://badmonkey.ai/agentspaces/developer-guide-langchain4j.html#langchain4j) covers fleet models, tools and the runtime.
 - **agentspaces-langchain4j:** [the library](https://github.com/badmonkeyai/agentspaces-langchain4j) that provides `FleetScoringModel`.
 - **The documents:** [docs/README.md](docs/README.md) indexes the results, how it works, running and testing, notes, and the file map.
 

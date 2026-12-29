@@ -1,8 +1,6 @@
 # About the browser council
 
-Written for: anyone new to this example who wants the whole story before reading the code.
-
-The browser council example of AgentSpaces for JavaScript (requirements JS-K-06 and JS-Q-USA-01): a committee
+The browser council example of AgentSpaces for JavaScript: a committee
 of senators votes on a slate of silly motions over an AgentSpaces fleet whose members run in
 two Java peers, a public web page, a resident browser tab, a Node process, and a Durable Object
 on workerd, with two more browser pages passing whip notes over a direct WebRTC channel. Every
@@ -11,7 +9,7 @@ recorded once in the Archive's Hansard under a retry forced while the recording 
 
 ## Join from a page with one import and one call
 
-JS-Q-USA-01; `site/council.ts`:
+`site/council.ts` holds the import and the call:
 
 ```ts
 import { joinCouncil } from "./dist/council.js";

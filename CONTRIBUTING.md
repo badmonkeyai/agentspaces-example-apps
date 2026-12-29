@@ -5,8 +5,8 @@ an Apache 2.0 project from Bad Monkey, Inc., and everything in this repository
 stays Apache 2.0.
 
 This repository holds standalone example applications built on the released
-AgentSpaces libraries: four teaching fleets, five showcase apps, and the
-experiment reports in `docs/reports/`. The libraries themselves live elsewhere:
+AgentSpaces libraries: twelve example projects (four teaching fleets, seven
+framework showcases, and the ScienceLab notebook tour), and the experiment reports in `docs/reports/`. The libraries themselves live elsewhere:
 the coordination fabric in the
 [AgentSpaces core repository](https://github.com/badmonkeyai/AgentSpaces), and
 the framework integrations in their own repositories (for example

@@ -8,7 +8,7 @@ You need JDK 21 or newer and Maven. From this directory:
 
 ```
 mvn -q -ntp verify            # compiles the records and runs ServicesTest
-mvn -q -ntp install           # puts superfriends-wire 0.7.0 in ~/.m2 for the other peers
+mvn -q -ntp install           # puts superfriends-wire 0.8.0 in ~/.m2 for the other peers
 ```
 
 Every other module, and the Clojure graph peer, reads `superfriends-wire` from `~/.m2`, so install it before building them (`../run-demo.sh` does this for you). The test checks that every service in the `Services` catalogue builds its own request type, and that the catalogue splits nine gather services from three report services.
@@ -22,7 +22,7 @@ Every other module, and the Clojure graph peer, reads `superfriends-wire` from `
 
 ## Add it to your build
 
-The module is `ai.badmonkey.agentspaces.examples:superfriends-wire:0.7.0`, built locally, not published:
+The module is `ai.badmonkey.agentspaces.examples:superfriends-wire:0.8.0`, installed into your local Maven repository by `mvn install` in `superfriends/`:
 
 ```xml
 <dependency>
@@ -32,7 +32,7 @@ The module is `ai.badmonkey.agentspaces.examples:superfriends-wire:0.7.0`, built
 </dependency>
 ```
 
-A Clojure peer names it as `ai.badmonkey.agentspaces.examples/superfriends-wire {:mvn/version "0.7.0"}`.
+A Clojure peer names it as `ai.badmonkey.agentspaces.examples/superfriends-wire {:mvn/version "0.8.0"}`.
 
 ## Where to read next
 

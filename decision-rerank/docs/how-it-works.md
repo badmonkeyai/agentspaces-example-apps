@@ -112,6 +112,4 @@ new GuardrailPolicy(GuardrailPolicy.VERSION, "rerank-desk", 1, List.of(
 
 Every scorer reads the newest policy version on each batch. Write version 2 and the
 whole fleet applies it on its next batch, with no redeploy. The checks come from
-`agentspaces-guardrail`'s built-in provider. In Bad Monkey's Evolution platform, the same
-policies are managed from the console and applied at the model gateway, and a guardrail
-door sends quarantined entries to a human reviewer.
+`agentspaces-guardrail`'s built-in provider.

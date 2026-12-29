@@ -38,7 +38,7 @@ The full set is `agentspaces-api`, `agentspaces-common`, `agentspaces-identity`,
 
 ## Where to read next
 
-1. **[The developer guide](https://www.badmonkey.ai/agentspaces/developer-guide.html)**: conflict strategies, bid functions, and leased takes, chapter by chapter.
+1. **[The developer guide](https://badmonkey.ai/agentspaces/developer-guide.html)**: conflict strategies, bid functions, and leased takes, chapter by chapter.
 2. **[AgentSpaces](https://github.com/badmonkeyai/AgentSpaces)**: the libraries, the specification, and the other examples.
 3. **[The audit fleet](../agentspaces-audit-fleet)**: the next teaching fleet, where a signed quorum vote decides each finding.
 4. **[The documents](docs/README.md)**: everything this README leaves out, one topic per document, each with the reader it is written for.

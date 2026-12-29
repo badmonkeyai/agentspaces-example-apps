@@ -2,7 +2,7 @@
 
 Written for: Java developers who pick which AgentSpaces example to read or run next.
 
-There are eleven examples: two groups of fleet applications plus the ScienceLab notebook project. The four teaching fleets each add one coordination idea to the one before. The six showcase apps combine many of those ideas with real model frameworks and runtimes beyond the JVM.
+There are twelve example projects: four teaching fleets, seven framework showcases, and the ScienceLab notebook tour. The four teaching fleets each add one coordination idea to the one before. The seven showcase apps combine many of those ideas with real model frameworks and runtimes beyond the JVM.
 
 ## The teaching fleets
 
@@ -15,31 +15,31 @@ Read them in this order. Each adds exactly one coordination idea to the one befo
 | [`agentspaces-audit-fleet`](../agentspaces-audit-fleet) | Collective decisions with a signed record | `aspace:cap/vote` (QUORUM) |
 | [`agentspaces-intake-fleet`](../agentspaces-intake-fleet) | Evidence-as-ballots and a provenance chain | content addressing + signed entries |
 
-### petclinic-fleet — start here
+### petclinic-fleet: start here
 
 A veterinary clinic run by a nurse, a scheduler, and two vets that coordinate
 purely by watching one shared space. The clearest picture of what "coordinate
 through the space" means, on a domain everyone understands. Just the space and
-`@SpaceNotify` methods on ordinary objects — the space's `notify` with its
-delivery discipline applied for you — nothing else.
+`@SpaceNotify` methods on ordinary objects, with the space's `notify` and its
+delivery discipline applied for you; nothing else.
 
-### code-fleet — allocation as an auction
+### code-fleet: allocation as an auction
 
 A repository's issues become task entries; coding agents bid for them by declared
 expertise and cost through the `AUCTION` strategy, review agents take the completed
 changes, and CI flows back. A cheap generalist sweeps the mechanical work while
 specialists win the hard problems in their area, and a worker that dies
-mid-migration simply lets its lease lapse — the work reappears for someone else.
+mid-migration simply lets its lease lapse, and the work reappears for someone else.
 
-### audit-fleet — decisions by a signed panel
+### audit-fleet: decisions by a signed panel
 
-A release is audited by a panel of discipline specialists — security, licensing,
-privacy — and every finding is adjudicated by a signed quorum vote of the whole
+A release is audited by a panel of discipline specialists (security, licensing,
+privacy), and every finding is adjudicated by a signed quorum vote of the whole
 panel. A finding survives only when a cross-disciplinary majority confirms it. The
 showcase for the vote capability: the decision is a set of signed ballots any member
 can recount.
 
-### intake-fleet — a provenance chain a regulator can walk
+### intake-fleet: a provenance chain a regulator can walk
 
 Unstructured documents to compliance: content-addressed scans, several extractor
 agents working the same document in parallel, a quorum over the signed extractions
@@ -62,7 +62,7 @@ All seven run on a laptop with no API keys: scripted or fixture models stand in 
 real ones and keep each run deterministic. Set a vendor's key and that peer switches to
 the live model. Each app's README has its run commands, prerequisites, and fleet layout.
 
-### opscenter — an autonomous operations center
+### opscenter: an autonomous operations center
 
 An incident lands on a shared board. Triage workers take it under a lease, and the demo
 kills one mid-call so the other finishes. Specialist agents react to each piece of evidence
@@ -73,7 +73,7 @@ exactly once. The model calls are Spring AI `ChatClient`s with structured output
 `-Pembabel`, the fleet's capability cards become a generated Embabel agent, and GOAP plans
 across the local and fleet actions together.
 
-### agentspaces-springai-jev-eg — typed judgment on a fleet
+### agentspaces-springai-jev-eg: typed judgment on a fleet
 
 The example from the Spring blog post *Spring AI and TypeSafe Jev*, moved onto AgentSpaces.
 A customer ticket is drafted by Claude Haiku on a peer that holds no API key: the prompt
@@ -84,7 +84,7 @@ carries the feedback. A billing case is taken exactly once through the ordered l
 keeps the pass rate per department, and three judge peers vote on whether a very angry
 customer gets a person.
 
-### superfriends — three vendors, three frameworks, one fleet
+### superfriends: three vendors, three frameworks, one fleet
 
 Grok on plain Java with LangChain4j, GPT on Spring Boot with Spring AI, and Claude on
 Micronaut join one fleet. They share one model service, chat memory, and usage ledger, so
@@ -99,7 +99,7 @@ deck are files every peer fetches in pieces from every peer that holds them. The
 kills GPT and still fetches a filing it published, every byte served by Claude. Needs JDK 25
 and, for the graph peer, the Clojure CLI.
 
-### browser-council — a fleet that reaches into the browser
+### browser-council: a fleet that reaches into the browser
 
 The Senate Committee on Keeping It Real votes on a slate of silly motions. Its eleven
 senators sit on two Spring Boot peers and in a resident browser tab. Some are scripted,
@@ -111,7 +111,7 @@ Object on workerd keeps the Hansard, which records each decision once even under
 retry. Two more pages pass whip notes over a direct WebRTC channel. Needs Node 22 and the
 built `agentspaces-typescript` workspace beside this directory.
 
-### decision-rerank — the reranker as a fleet service
+### decision-rerank: the reranker as a fleet service
 
 After Guillaume Laforge's post *Reranking RAG results with Gemini Decision 1 and
 LangChain4j*. His `DecisionScoringModel` over `gemini-decision-1` runs on the one peer
@@ -123,7 +123,7 @@ screened them. Needs `agentspaces-langchain4j` 0.8.0 (install it locally until i
 released).
 
 
-### interop-desk — six frameworks, one conversation
+### interop-desk: six frameworks, one conversation
 
 A customer's support case goes through six frameworks in two JVMs. A Spring AI Agent desk
 calls an Embabel classifier, answers with Spring AI's session advisors, and consults a
@@ -133,7 +133,7 @@ the words of every conversation. Every turn lands in one log, with the model's s
 reasoning kept, and no framework is changed. Built on 0.8.0; the
 [post](reports/interop-desk/index.html) tells the story.
 
-### model-desk — one graph agent, a fleet behind it
+### model-desk: one graph agent, a fleet behind it
 
 A refund desk written as one Spring AI Agent `ModelGraphAgent`, served by two replicas in
 two JVMs, with two model servers (Spring AI, LangChain4j), three reviewers (two

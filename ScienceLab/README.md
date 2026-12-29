@@ -13,7 +13,7 @@ The question is simple: **can temperature explain a building’s hourly energy u
 
 ## Run it
 
-Use the current **0.8.0 agentspaces-groovy-console** with Clojure cells and notebook publications. This is a notebook project, so it uses the console’s existing runtime and dependencies rather than another Maven application or notebook engine. JDK 25 is the supported workspace runtime.
+Use the current **0.8.0 agentspaces-groovy-console** with Clojure cells and notebook publications. This is a notebook project, so it runs on the console’s runtime and dependencies. JDK 25 is the supported workspace runtime.
 
 From the sibling `agentspaces-groovy` checkout, build the console if necessary:
 
@@ -27,7 +27,7 @@ Then, from `ScienceLab`:
 ./run.sh
 ```
 
-This opens `project.json` with all four tabs. The existing project loader allocates free loopback ports and rewrites the seed addresses for this session. It executes nothing until you press **Run notebook**. Run Data, Features, Model and Report in that order. Leave each Publish cell active while its downstream notebooks use it. The model and dataset services run in their owning notebook workers; neither variables nor trained state leak between tabs.
+This opens `project.json` with all four tabs. The project loader allocates free loopback ports and rewrites the seed addresses for this session. It executes nothing until you press **Run notebook**. Run Data, Features, Model and Report in that order. Leave each Publish cell active while its downstream notebooks use it. The model and dataset services run in their owning notebook workers; neither variables nor trained state leak between tabs.
 
 If the console checkout is elsewhere:
 
@@ -41,10 +41,10 @@ After Report publishes, open the URL in the Publish result. The AppCard serves a
 
 ## What to explore
 
-1. **Cells and languages.** Markdown explains each stage. Code returns structured objects and charts into Result/Objects. Shift+Enter runs and advances. The two Clojure notebooks use one small Groovy setup cell for shared record declarations, following the existing console pattern; all their analysis and publication cells are Clojure.
-2. **Data tools.** Groovy generates the fixture and audits it with the console’s bundled DuckDB JDBC driver. Clojure uses `filterv`, `mapv`, `sort-by`, `frequencies` and reductions to prepare and analyze rows. Charts use the existing NotebookCharts API; Report selects its bundled XChart renderer.
+1. **Cells and languages.** Markdown explains each stage. Code returns structured objects and charts into Result/Objects. Shift+Enter runs and advances. The two Clojure notebooks use one small Groovy setup cell for shared record declarations, following the console’s pattern; all their analysis and publication cells are Clojure.
+2. **Data tools.** Groovy generates the fixture and audits it with the console’s bundled DuckDB JDBC driver. Clojure uses `filterv`, `mapv`, `sort-by`, `frequencies` and reductions to prepare and analyze rows. Charts use the NotebookCharts API; Report selects its bundled XChart renderer.
 3. **Shared spaces.** Browse `raw`, `features` and `evaluation` to inspect typed readings, prepared rows and every holdout residual. These inspectable records have 20-minute leases. The consumers query the advertised frozen datasets, so they do not depend on partial replication of the browse view.
-4. **Discoverable services.** Find AssetCards, ModelCard and AppCard in Fleet → Cards. Space Details → Publications shows the owning cell, revision and managed lifecycle. The AssetCard protocol is the console’s existing typed DatasetQuery/DatasetReply contract; it is deliberately not labelled as the separate standard DataQuery protocol.
+4. **Discoverable services.** Find AssetCards, ModelCard and AppCard in Fleet → Cards. Space Details → Publications shows the owning cell, revision and managed lifecycle. The AssetCard protocol is the console’s typed DatasetQuery/DatasetReply contract, which is separate from the standard DataQuery protocol.
 5. **Correlated requests.** Each query/prediction has a fresh request ID. Report has no coefficients; it calls the Clojure model through its advertised typed endpoint and revision routing tag. A dataset revision check prevents silently combining freshly prepared features with an old fit.
 6. **Exports and collaboration.** Print/export all notebooks as one HTML presentation, or export the project ZIP. Share/Join share and Follow author demonstrate source collaboration. Source synchronization and the data-group connection are separate; receiving source never evaluates it. Variables are local, and Clojure vars appear through cell results rather than the Groovy Variables snapshot.
 7. **Recovery and iteration.** Stop a Publish cell and observe the failed request or expired advertisement. Sibling workers survive a tab’s force-stop. Rerun Data → Features → Model → Report after a source/data change; each publication captures a snapshot. Reset Context requires rerunning setup and preparation. Rerunning Model training replaces its browsable evaluation rows instead of appending duplicates.
@@ -63,7 +63,7 @@ The checked fixture measures **1.79 kWh** holdout RMSE versus **10.03 kWh** for 
 ./run.sh --check
 ```
 
-This runs the actual saved notebook sources through the existing `NotebookServer` and four `IsolatedSession` worker JVMs over real TCP. It allocates temporary ports, checks dataset/split counts, baseline comparison, remote inference, invalid-input status, evaluation replacement and rejection of a changed feature revision. All providers/workers close in `finally`.
+This runs the actual saved notebook sources through the console’s `NotebookServer` and four `IsolatedSession` worker JVMs over real TCP. It allocates temporary ports, checks dataset/split counts, baseline comparison, remote inference, invalid-input status, evaluation replacement and rejection of a changed feature revision. All providers/workers close in `finally`.
 
 Outputs are `target/verification.json` and `target/science-lab-report.html`. The latter captures the report actually fetched from the AppCard’s local server. To keep the project’s services running without the editor, use:
 
@@ -71,11 +71,11 @@ Outputs are `target/verification.json` and `target/science-lab-report.html`. The
 ./run.sh --serve
 ```
 
-This uses the console’s existing `--serve-project` command and declared upstream prerequisites. Ctrl+C closes the services.
+This uses the console’s `--serve-project` command and declared upstream prerequisites. Ctrl+C closes the services.
 
 ## Edit and rebuild notebooks
 
-`cells/` contains the readable Groovy and Clojure cell sources. `tools/build_notebooks.py` packages them into the console’s existing version-1 document and project formats, with stable cell IDs. It adds no notebook runtime or alternate execution path.
+`cells/` contains the readable Groovy and Clojure cell sources. `tools/build_notebooks.py` packages them into the console’s version-1 document and project formats, with stable cell IDs, and the console runs them.
 
 ```sh
 python3 tools/build_notebooks.py
@@ -83,6 +83,6 @@ python3 tools/build_notebooks.py
 
 `project.json` embeds those documents and configurations so the console opens the four-tab tour as a project. Regenerate after editing cells, notebook narration or peer settings in the builder. Interactive console edits can instead be saved/exported as a new project; the generator remains the source for this checked-in edition.
 
-ScienceLab follows the console’s existing [market notebooks](../../agentspaces-groovy/examples/market/), [Clojure recipes](../../agentspaces-groovy/examples/recipes/clojure/) and [notebook publications](../../agentspaces-groovy/docs/console-publications.md). Those links work in this multi-repository workspace; for an independent checkout use the corresponding paths in `badmonkeyai/agentspaces-groovy`.
+ScienceLab follows the console’s [market notebooks](../../agentspaces-groovy/examples/market/), [Clojure recipes](../../agentspaces-groovy/examples/recipes/clojure/) and [notebook publications](../../agentspaces-groovy/docs/console-publications.md). Those links work in this multi-repository workspace; for an independent checkout use the corresponding paths in `badmonkeyai/agentspaces-groovy`.
 
 Copyright 2026 Bad Monkey, Inc. Apache-2.0; see the example-apps [LICENSE](../LICENSE). The console’s bundled dependencies retain their upstream licences.

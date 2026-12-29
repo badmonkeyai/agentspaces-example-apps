@@ -12,5 +12,5 @@ them. A granted peer counts only while it is an admitted member in the counting 
 so a panelist peer that leaves the group stops counting once the membership drops it (see the
 guide for a recorded run). One proposal exists per finding id, so a group audits one target at a
 time. Agent cards and the vote advertisement carry a 15-minute lease; each peer re-publishes
-them from its tick every five minutes. The Audit Fleet guide on the AgentSpaces 0.5.0 site
-shows each of these in a recorded run.
+them from its tick every five minutes. The [audit fleet guide](https://badmonkey.ai/agentspaces/examples/audit-fleet-guide.html)
+on the AgentSpaces site shows each of these in a recorded run.

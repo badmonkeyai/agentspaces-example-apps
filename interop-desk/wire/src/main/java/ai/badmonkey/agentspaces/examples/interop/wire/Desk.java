@@ -18,7 +18,7 @@ package ai.badmonkey.agentspaces.examples.interop.wire;
 import java.util.Map;
 
 /**
- * The interop desk's records and names (PLAN.md). Every record carries the case id, so a result is tied to its case.
+ * The interop desk's records and names (README.md). Every record carries the case id, so a result is tied to its case.
  */
 public final class Desk {
 

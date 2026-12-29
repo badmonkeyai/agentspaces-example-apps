@@ -44,7 +44,7 @@ Spring Boot 4.1.1, Spring AI 2.1.0-RC2 (`spring-ai-client-chat`, `spring-ai-star
 
 ## Where to read next
 
-1. **[The developer guide](https://www.badmonkey.ai/agentspaces/developer-guide.html)**: spaces, leases, votes, ordered takes, reduces, and the Spring Boot starter.
+1. **[The developer guide](https://badmonkey.ai/agentspaces/developer-guide.html)**: spaces, leases, votes, ordered takes, reduces, and the Spring Boot starter.
 2. **[AgentSpaces](https://github.com/badmonkeyai/AgentSpaces)**: the core libraries, the protocol, and the numbered examples.
 3. **[agentspaces-springai](https://github.com/badmonkeyai/agentspaces-springai)**: `FleetChatModel`, `ModelServer`, and `TakeLeaseAdvisor`, the Spring AI pieces this example runs on.
 4. **[The experiment report](https://badmonkeyai.github.io/agentspaces-example-apps/springai-jev/)**: this example on AgentSpaces 0.7.0, keyless and fully live with Claude Haiku and Jev, written up with the numbers.

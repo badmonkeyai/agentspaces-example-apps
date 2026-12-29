@@ -22,8 +22,8 @@ model a different coordination problem:
    dies mid-task simply lets its lease lapse, and the in-flight issue or change
    reappears for another agent. The demo kills the cheap "sweeper" on its third
    take, after two completed changes. Its orphaned issue is picked up and completed
-   by whoever bids next, at a higher cost, because only penalty-bidders remain,
-   which is exactly the right economic signal. The demo's closing lines report what
+   by whoever bids next, at a higher cost, because only penalty-bidders remain.
+   The demo's closing lines report what
    happened: the issue the sweeper died on, its own bid for it, and the coder that
    finished it (or that nobody died, if the sweeper never reached a third take).
 
@@ -38,7 +38,3 @@ and goes back to polling, so reviewers see one copy per issue and write one `CiR
 check leaves the few milliseconds between the renew and the completion open, so the demo's
 progress loop and the flow test both count distinct issue ids, and a duplicate can neither end
 the wait early nor stand in for a missing issue.
-
-The result is a self-balancing fleet: capacity finds the work that fits it, the
-work survives the workers, and the whole allocation is legible after the fact from
-the issues space alone. No dispatcher ever held the plan.

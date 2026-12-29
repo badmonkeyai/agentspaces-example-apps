@@ -1,7 +1,5 @@
 # About decision-rerank
 
-Written for: anyone deciding whether this example is worth their time.
-
 This example is built on Guillaume Laforge's post
 [**Reranking RAG results with Gemini Decision 1 and LangChain4j**](https://glaforge.dev/posts/2026/11/30/reranking-rag-results-with-gemini-decision-1-and-langchain4j/)
 (30 November 2026), and on the decision-model support he contributed to LangChain4j 1.24.

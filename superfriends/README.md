@@ -72,8 +72,8 @@ Each module README names its own coordinates.
 
 ## Where to read next
 
-1. **[The developer guide](https://www.badmonkey.ai/agentspaces/developer-guide.html)**: the AgentSpaces concepts this example uses, from spaces and leases to votes and the content swarm.
-2. **[The Superfriends guide](https://www.badmonkey.ai/agentspaces/superfriends-guide.html)**: this example, chapter by chapter, with diagrams.
+1. **[The developer guide](https://badmonkey.ai/agentspaces/developer-guide.html)**: the AgentSpaces concepts this example uses, from spaces and leases to votes and the content swarm.
+2. **[The Superfriends guide](https://badmonkey.ai/agentspaces/superfriends-guide.html)**: this example, chapter by chapter, with diagrams.
 3. **[The AgentSpaces repository](https://github.com/badmonkeyai/AgentSpaces)**: the libraries every peer builds on.
 4. **The modules**, one README each:
    - [wire](wire/README.md): the hall's records and names, shared by every peer.

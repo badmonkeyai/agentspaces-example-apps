@@ -2,6 +2,9 @@
 
 Written for: anyone deciding how far to trust the demo, or planning to build on it.
 
+This document states the scope of the Superfriends demo: the paths that have run, the paths that are wired, and the
+behaviour to know before building on it.
+
 - **Live vendor paths.** The live paths (xAI through the OpenAI-compatible client, OpenAI,
   Anthropic) are wired, but a live run has not been recorded yet. The MCP server list in
   [PLAN.md](../PLAN.md) section 7.3 is a set of candidates to verify.
@@ -16,7 +19,7 @@ Written for: anyone deciding how far to trust the demo, or planning to build on 
   service cards arrive. See [the planner](planner-peer.md#embabel-in-the-chairs-seat).
 - **Cards linger.** A stopped peer's card lingers for its 15-minute TTL.
 - **Seed retries.** A peer that cannot reach its seed keeps retrying, backing off 5, 10, 20, then
-  30 s (CHANGELOG 2026-10-12 and 2026-10-13). So the launch order no longer decides whether the
+  30 s. So the launch order no longer decides whether the
   fleet forms. The script still starts the planner first, so the demo's first inquiry does not
   wait on a retry.
 - **Leased asset answers.** Asset answers are leased for the card's freshness window (5 s for the

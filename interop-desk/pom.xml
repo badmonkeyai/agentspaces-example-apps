@@ -3,7 +3,7 @@
   Copyright 2026 Bad Monkey, Inc.
   Licensed under the Apache License, Version 2.0.
 
-  The interop desk (PLAN.md): one support case answered by Spring AI Agent, Embabel and LangChain4j in one JVM, and
+  The interop desk (README.md): one support case answered by Spring AI Agent, Embabel and LangChain4j in one JVM, and
   Micronaut, Groovy and Clojure in a second, all members of one AgentSpaces group. A standalone project, like the
   other example apps; it builds against the 0.8.0 libraries in your local Maven repository.
 -->

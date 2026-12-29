@@ -59,7 +59,7 @@ import java.util.function.BooleanSupplier;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The interop desk end to end (PLAN.md): the Spring JVM (Spring AI Agent {@code GraphAgent}, Embabel, LangChain4j,
+ * The interop desk end to end (README.md): the Spring JVM (Spring AI Agent {@code GraphAgent}, Embabel, LangChain4j,
  * the model server) and the Micronaut JVM (the history, the Groovy topic cloud, the Clojure guardrail) as their own
  * processes. Covers billing/redaction, delivery, guardrail refusal and pass, caller {@code aspace.session}
  * propagation, reactive {@code TopicCloud} publication, and cross-replica checkpoint failover.

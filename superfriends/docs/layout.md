@@ -1,7 +1,5 @@
 # Layout
 
-Written for: developers finding their way around the Superfriends source tree.
-
 | Directory | What |
 |---|---|
 | [`PLAN.md`](../PLAN.md), [`CONTRACT.md`](../CONTRACT.md) | the design, and the build contract every peer follows |

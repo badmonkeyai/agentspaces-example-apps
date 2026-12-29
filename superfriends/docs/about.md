@@ -22,7 +22,7 @@ Nothing here is investment advice. The tickers are fictional and the paper book 
 
 ## The guide
 
-The [Superfriends guide](https://www.badmonkey.ai/agentspaces/superfriends-guide.html) walks the
+The [Superfriends guide](https://badmonkey.ai/agentspaces/superfriends-guide.html) walks the
 example chapter by chapter, with diagrams and links into the developer, workflow and architecture
 guides and the javadocs.
 

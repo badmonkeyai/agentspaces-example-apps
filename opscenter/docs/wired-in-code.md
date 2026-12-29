@@ -8,4 +8,3 @@ scenario it does not do: the ordered log runs over a fixed member set the starte
 infer, and a quorum needs one voter per peer, so the three judges have to be three peers.
 The fleet is therefore built the way the numbered examples build theirs, through the
 `AgentSpaces` facade, with `group.provide(vote)` and `group.ordered(space, coordinator)`.
-The Party Bus demo makes the same choice.

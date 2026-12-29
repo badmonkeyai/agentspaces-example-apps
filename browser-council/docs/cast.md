@@ -28,5 +28,5 @@ fails votes by the whip's proxy rule and says so, so the quorum never waits on a
 
 Every senator signs its own ballot (`agentspaces.identity.agent-keys: subordinate`) and the vote
 grant names the Speaker by agent, which puts the vote at AGENT granularity: each senator is its
-own counted voter, eleven in all, and the motion closes when all eleven have voted (`Council.QUORUM`).
+own counted voter, eleven in all (the Speaker chairs and The Fence abstains), and the motion closes when all eleven have voted (`Council.QUORUM`).
 The Citizen is the eleventh: the committee has no quorum without the browser.

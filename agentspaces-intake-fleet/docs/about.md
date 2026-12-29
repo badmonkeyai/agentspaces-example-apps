@@ -4,8 +4,7 @@ Written for: Java developers who finished the audit fleet and read the intake fl
 
 Unstructured documents to compliance, on a peer-to-peer fleet of agents, with a
 signed provenance chain a regulator can walk from a scan's content hash to the
-filed paperwork. This is the "hard document" pipeline from the AgentSpaces
-use-case analysis, built on the shipped AgentSpaces libraries with no central
+filed paperwork. It is built on the shipped AgentSpaces libraries with no central
 orchestrator and no broker.
 
 It is the last of the four teaching fleets. It adds one idea to the audit fleet:

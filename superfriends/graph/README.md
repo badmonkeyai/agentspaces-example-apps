@@ -4,7 +4,7 @@
 
 ## Quick start: test and run the graph peer
 
-You need JDK 21 or newer and the Clojure CLI. The peer reads `superfriends-wire` 0.7.0 from `~/.m2`, so install it once from the project root, then come back:
+You need JDK 21 or newer and the Clojure CLI. The peer reads `superfriends-wire` 0.8.0 from `~/.m2`, so install it once from the project root, then come back:
 
 ```
 cd ..                                       # the superfriends directory
@@ -34,10 +34,10 @@ Run on its own, the peer listens on `127.0.0.1:7806`, seeds from the planner on 
 The peer is a deps.edn project, not a Maven module. Its key coordinates:
 
 ```clojure
-ai.badmonkey.agentspaces/agentspaces-clj            {:mvn/version "0.7.0"}
-ai.badmonkey.agentspaces/agentspaces-datascript     {:mvn/version "0.7.0"}
-ai.badmonkey.agentspaces/agentspaces-connect-core   {:mvn/version "0.7.0"}
-ai.badmonkey.agentspaces.examples/superfriends-wire {:mvn/version "0.7.0"}
+ai.badmonkey.agentspaces/agentspaces-clj            {:mvn/version "0.8.0"}
+ai.badmonkey.agentspaces/agentspaces-datascript     {:mvn/version "0.8.0"}
+ai.badmonkey.agentspaces/agentspaces-connect-core   {:mvn/version "0.8.0"}
+ai.badmonkey.agentspaces.examples/superfriends-wire {:mvn/version "0.8.0"}
 datascript/datascript                               {:mvn/version "1.8.1"}
 http-kit/http-kit                                   {:mvn/version "2.8.1"}
 ```

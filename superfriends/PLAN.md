@@ -1,14 +1,10 @@
 # Superfriends: three model vendors, three frameworks, one fleet
 
-A plan written 2026-10-10 and built the same day. Status: phases 1 to 8 of §13 are built and green
-(every module's level-0 tests, and the six-JVM fleet scenario in `fleet-test/`); phase 9 (live keys and
-verified MCP servers) is wired but unexercised, since no vendor or MCP key was available on the build
-machine; phase 10's README is in place. The Embabel GOAP profile
-for the chair (§8) is built under `planner/` with `-Pembabel`: a local `@Agent` opens the inquiry, awaits
-the decision, commissions the dossier through the fleet's generated `report` action and briefs a verdict,
-and the generated fleet agent regrows as cards arrive (see planner/README.md). Where the build departed from the
-sections below, §3 says so. `CONTRACT.md` is the build contract the peers follow and `README.md` is how to
-run it.
+This is the design plan for Superfriends: the cast, the two shared spaces, the knowledge base, the
+services, the planner, the decision, and the output. Where the build departed from the sections
+below, §3 says so. The planner's Embabel GOAP profile (§8) is built under `planner/` with `-Pembabel`
+(see planner/README.md). `CONTRACT.md` is the build contract the peers follow and `README.md` is how
+to run it.
 
 Grok, GPT and Claude each arrive on a different Java framework, join the same peer-to-peer
 fleet, and work two shared AgentSpaces. In the first, **the common room**, they share one
@@ -700,8 +696,7 @@ trap in mind: never guard fire-once by reading your own output), the aggregate c
    queries are the surface. A row's `source` column is a URL or an entry id the model did
    not write, which is what makes the dossier's citations checkable.
 9. *No connector namespace in the Clojure library.* The example's interop wrapper is a
-   stopgap. Promote it to `agentspaces.connect` in `agentspaces-clj` once it has settled,
-   and note it in L3L4-COVERAGE.md as a gap closed.
+   stopgap. Promote it to `agentspaces.connect` in `agentspaces-clj` once it has settled.
 
 ---
 
@@ -720,38 +715,7 @@ Each phase ends green under `mvn verify` at level 0 and with a README section wr
 | 7. Newcomer | `search` peer; `--join-search`; redeploy and re-plan | the running inquiry's dossier cites a web-search finding that did not exist when the inquiry began |
 | 8. Output | report, deck, chart services; downloads; `out/` | a dossier with a sources section and the audit section generated from the space |
 | 9. Live | keys per level (built: a key in the environment turns that peer live, `run-demo.sh` passes them through; Grok's Live Search behind `XAI_API_KEY`, 2026-10-14); MCP servers verified and configured; a recorded live run | one real inquiry end to end; usage panel shows three vendors |
-| 10. Write-up | README, a chapter in the workflow guide, an entry in FEATURES.md §10 | reviewed |
+| 10. Write-up | README, a chapter in the workflow guide | reviewed |
 
 Phases 2, 3 and 4 can proceed in parallel once 1 is in. Phase 7 is the demo's set piece and
 should be rehearsed before 9.
-
----
-
-## 14. What this shows, in one paragraph each
-
-**To a framework audience.** Spring AI, LangChain4j and Micronaut each keep their own idiom
-(advisors and `ChatClient`, `AiServices` and `ToolProvider`, `@AiService` and the MCP
-bridges) and still form one fleet, because the library for each plugs into that framework's
-extension points and the wire underneath is shared. No peer has to know what the others are
-written in.
-
-**To a model audience.** Three vendors, each used for what it does best, with a quorum
-rather than a router deciding between them, and every model grounded in the same evidence
-through one shared knowledge base. Keys stay where they were issued.
-
-**To an OSINT or research audience.** A research desk is a fabric of small services, and
-the fabric does the coordination: a new source is a new peer, discovered and planned around
-within seconds; every fact has a source; every decision has a tally and rationales; every
-report is generated from a signed, replayable record of how it was reached.
-
-**To a data audience.** Two assets, one fabric: a vector store and a knowledge graph, each
-on the peer that is good at it, each a projection of the same signed records, each queried
-through the same data-query capability with the same pull-once leases. The knowledge graph
-is the memory that outlives an inquiry and the thing the fleet consults before it spends a
-token. An asset peer is a first-class member of the fabric with no agent in it.
-
-**To the AgentSpaces project.** This is the example that touches everything: all three host
-libraries plus the Clojure bindings, the model wire, the connector SDK with two kinds of
-asset, the Embabel bridge, MCP in both directions,
-all three conflict strategies, the vote, the aggregate, the ordered log, and five of the
-0.3.0 verbs, in one scenario that a person can watch on the console.

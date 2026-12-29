@@ -73,7 +73,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * The first JVM of the interop desk (PLAN.md): one Spring Boot application holding three agent frameworks on one
+ * The first JVM of the interop desk (README.md): one Spring Boot application holding three agent frameworks on one
  * AgentSpaces peer.
  *
  * <ul>

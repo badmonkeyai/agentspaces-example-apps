@@ -16,6 +16,6 @@ lands on each:
 
 `PRIV-1` is the interesting one: the licensing specialist discounts a privacy
 finding enough to vote it down, but the privacy and security specialists confirm
-it, 2-to-1. `SEC-2` is the mirror image — a low-confidence finding that only its
+it, 2-to-1. `SEC-2` is the mirror image: a low-confidence finding that only its
 own author stands behind, dismissed by the panel. Neither outcome was any single
 agent's decision.

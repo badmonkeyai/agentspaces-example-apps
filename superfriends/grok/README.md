@@ -31,12 +31,12 @@ The test needs no key and no network: an observer peer founds the fleet on a fre
 
 ## Add it to your build
 
-The module is `ai.badmonkey.agentspaces.examples:superfriends-grok:0.7.0`, built locally, not published. What it builds on:
+The module is `ai.badmonkey.agentspaces.examples:superfriends-grok:0.8.0`, installed into your local Maven repository by `mvn install` in `superfriends/`. It builds on:
 
-- `ai.badmonkey.agentspaces:agentspaces-runtime` and `agentspaces-langchain4j` 0.7.0, versions from the `agentspaces-dependencies` BOM;
+- `ai.badmonkey.agentspaces:agentspaces-runtime` and `agentspaces-langchain4j` 0.8.0, versions from the `agentspaces-dependencies` BOM;
 - `dev.langchain4j:langchain4j-open-ai` (LangChain4j 1.20.0 BOM), which also reaches xAI's OpenAI-compatible endpoint;
 - `com.fasterxml.jackson.dataformat:jackson-dataformat-yaml` (Jackson 2.21.7 BOM), for the configuration;
-- `superfriends-wire` and `superfriends-common` 0.7.0.
+- `superfriends-wire` and `superfriends-common` 0.8.0.
 
 ## Where to read next
 

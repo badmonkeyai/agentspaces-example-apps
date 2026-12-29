@@ -1,7 +1,5 @@
 # About agentspaces-springai-jev-eg
 
-Written for: anyone new to this example who wants the whole story before reading the code.
-
 A customer writes in. Claude Haiku drafts the reply on a peer that holds no API key, through
 a model server that does. TypeSafe Jev judges the draft on a peer that holds the TypeSafe key:
 a `Noul` for urgency, a `Choice` for the department, a `Score` for frustration, and a

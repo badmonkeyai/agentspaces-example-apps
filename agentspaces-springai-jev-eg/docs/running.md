@@ -15,7 +15,7 @@ profile to the three judge peers when the second is, so no other peer's configur
 The nine peers share one JVM and so one process environment, which makes this boundary one of
 configuration; run each peer as its own process and set a key only in the processes that hold it,
 and the same boundary becomes an operating-system one.
-The AgentSpaces site carries a walk-through guide with diagrams, `examples/springai-jev-guide.html`.
+The AgentSpaces site carries a [walk-through guide](https://badmonkey.ai/agentspaces/examples/springai-jev-guide.html) with diagrams.
 Every dependency, AgentSpaces 0.8.0 included, resolves from Maven Central, so the first `mvn`
 needs the network and no checkout of the core.
 

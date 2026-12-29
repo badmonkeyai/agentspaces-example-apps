@@ -19,7 +19,7 @@ Spaces: `incidents` (leased takes), `evidence` (everything learned, decided, app
 executed), `reviews` (the vote capability), `actions` (the ordered log), `fleet-control`
 and `c2-audit` (the console's directives and audit trail). Strategies are the default
 lease race everywhere; exactly-once comes from the ordered-take coordinator the executor
-peers register, as in example 12.
+peers register.
 
 `fleet-control` stays because the console needs it. Whenever command-and-control is on, the
 console shows a "Broadcast directive" form (PAUSE, RESUME, DRAIN), and the form writes a

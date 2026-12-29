@@ -3,8 +3,8 @@
 Written for: Java developers who want to grow the panel into an audit of their own.
 
 Replace the planted-issue model with real scanners behind the same `Finding`
-contract — a SAST tool for security, an SPDX/license scanner for licensing, a PII
-classifier for privacy — and pull their evidence through an `AssetProvider`
+contract: a SAST tool for security, an SPDX/license scanner for licensing, a PII
+classifier for privacy. Pull their evidence through an `AssetProvider`
 connector (`agentspaces-connect-core`) so the content-addressed artifact is the
 real bundle. Add a discipline to `DISCIPLINES` and it gets a seat on the panel, a
 place in the `VOTE` grant and a slot in the quorum; the trust matrix is the other knob.

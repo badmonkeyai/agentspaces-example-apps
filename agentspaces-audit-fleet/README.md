@@ -38,7 +38,7 @@ The full set is `agentspaces-api`, `agentspaces-common`, `agentspaces-identity`,
 
 ## Where to read next
 
-1. **[The developer guide](https://www.badmonkey.ai/agentspaces/developer-guide.html)**: the vote capability, grants, and signed entries, chapter by chapter.
+1. **[The developer guide](https://badmonkey.ai/agentspaces/developer-guide.html)**: the vote capability, grants, and signed entries, chapter by chapter.
 2. **[AgentSpaces](https://github.com/badmonkeyai/AgentSpaces)**: the libraries, the specification, and the other examples.
 3. **[The intake fleet](../agentspaces-intake-fleet)**: the last teaching fleet, where signed extractions are the ballots and a filing traces back to a scan's content hash.
 4. **[The documents](docs/README.md)**: everything this README leaves out, one topic per document, each with the reader it is written for.

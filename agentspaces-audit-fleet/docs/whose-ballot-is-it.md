@@ -9,6 +9,6 @@ report therefore read as `AGENT_ATTESTED` at every replica, and a ballot names i
 panelist's peer and agent rather than only the host peer. The scanner and the panelist on one
 peer share that peer's agent key. The tally counts one ballot per peer (`PEER` granularity,
 because the grants name peers), and the voter is the entry's issuer, never a field the ballot
-declares, so a member cannot multiply itself by writing under invented names (QA4 A4-7). The
+declares, so a member cannot multiply itself by writing under invented names. The
 flow test asserts the attribution: every adjudication and the report are issued by
 `audit-lead`, and every ballot is attested and comes from one of the three discipline peers.

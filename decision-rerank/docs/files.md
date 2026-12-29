@@ -1,6 +1,6 @@
 # Files
 
-Written for: developers finding their way around the code.
+This document names the decision-rerank source files and what each one does in the fleet.
 
 | File | What it is |
 | --- | --- |

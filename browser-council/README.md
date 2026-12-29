@@ -15,7 +15,7 @@ The demo builds the pages, starts both Java peers, the Node clerk, the Archive o
 
 ## What it is
 
-- Thirteen seats: scripted senators and the Speaker on one Java peer, LLM personas on another, and a Citizen who votes from a browser tab.
+- Thirteen seats, eleven of them counted voters (the Speaker chairs and The Fence abstains): scripted senators and the Speaker on one Java peer, LLM personas on another, and a Citizen who votes from a browser tab.
 - A static page joins over `wss` with one import and one call (`joinCouncil`) and renders the live scoreboard.
 - Every decision is minuted once through an ordered log with a Node voter, whose leader is killed mid-session.
 - A workerd Durable Object records each minute once under a forced retry; two pages pass whip notes over WebRTC.
@@ -44,7 +44,7 @@ Spring Boot 4.1.1, Spring AI 2.1.0-RC2, and Netty 4.1 on the Java side; `@agents
 
 ## Where to read next
 
-1. **[The developer guide](https://www.badmonkey.ai/agentspaces/developer-guide.html)**: spaces, votes, ordered takes, and the transports the browsers dial.
+1. **[The developer guide](https://badmonkey.ai/agentspaces/developer-guide.html)**: spaces, votes, ordered takes, and the transports the browsers dial.
 2. **[AgentSpaces](https://github.com/badmonkeyai/AgentSpaces)**: the core libraries, the protocol, and example 18, whose claims flow became this vote.
 3. **[agentspaces-typescript](https://github.com/badmonkeyai/agentspaces-typescript)**: the client and the browser, WebRTC, Workers, Node, and ordered-log packages the JavaScript peers use.
 4. **[agentspaces-springai](https://github.com/badmonkeyai/agentspaces-springai)**: `ModelServer` and `FleetChatModel`, which let one peer serve the model to every senator.

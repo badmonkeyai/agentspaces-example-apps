@@ -41,11 +41,11 @@ The example imports the AgentSpaces BOM from Maven Central and pins `agentspaces
 </dependency>
 ```
 
-Spring AI 2.1.0-RC2 (`spring-ai-client-chat`, `spring-ai-openai`), Jackson 2.21.7, and, under `-Pembabel`, Embabel 1.5.2 on Spring Boot 4.1.1. [Dependencies](docs/dependencies.md) lists every artifact and why it is there.
+Spring AI 2.1.0 (`spring-ai-client-chat`, `spring-ai-openai`), Jackson 2.21.8, and, under `-Pembabel`, Embabel 1.5.2 on Spring Boot 4.2.0. [Dependencies](docs/dependencies.md) lists every artifact and why it is there.
 
 ## Where to read next
 
-1. **[The developer guide](https://www.badmonkey.ai/agentspaces/developer-guide.html)**: spaces, leases, votes, ordered takes, and the agent annotations this example uses.
+1. **[The developer guide](https://badmonkey.ai/agentspaces/developer-guide.html)**: spaces, leases, votes, ordered takes, and the agent annotations this example uses.
 2. **[AgentSpaces](https://github.com/badmonkeyai/AgentSpaces)**: the core libraries, the protocol, and the numbered examples this one builds on.
 3. **[agentspaces-springai](https://github.com/badmonkeyai/agentspaces-springai)**: the Spring AI integration that renews a worker's take lease on every model round trip.
 4. **[The documents](docs/README.md)**: the fleet, the Spring AI and Embabel wiring, the dependencies, and the limits, one topic per document.

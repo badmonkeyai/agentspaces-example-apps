@@ -31,11 +31,11 @@ The tests start a plain-Java observer that founds the fleet on a free port, then
 
 ## Add it to your build
 
-The module is `ai.badmonkey.agentspaces.examples:superfriends-gpt:0.7.0`, built locally, not published. What it builds on:
+The module is `ai.badmonkey.agentspaces.examples:superfriends-gpt:0.8.0`, installed into your local Maven repository by `mvn install` in `superfriends/`. It builds on:
 
-- `ai.badmonkey.agentspaces:agentspaces-spring-boot-starter` and `agentspaces-springai` 0.7.0, versions from the `agentspaces-dependencies` BOM;
+- `ai.badmonkey.agentspaces:agentspaces-spring-boot-starter` and `agentspaces-springai` 0.8.0, versions from the `agentspaces-dependencies` BOM;
 - Spring Boot 4.1.1 (`spring-boot-dependencies`) and Spring AI 2.1.0-RC2 (`spring-ai-bom`): `spring-ai-client-chat`, `spring-ai-openai`, `spring-ai-vector-store`;
-- `superfriends-wire` and `superfriends-common` 0.7.0.
+- `superfriends-wire` and `superfriends-common` 0.8.0.
 
 ## Where to read next
 

@@ -1,6 +1,6 @@
 # Key files
 
-Written for: developers reading the source for the first time.
+This document names the example's key source files and what each one holds, for a first read of the code.
 
 | File | What it is |
 |---|---|

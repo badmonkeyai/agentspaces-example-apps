@@ -25,7 +25,7 @@ The tests check that the ACME and NIMBUS fixtures load, that the three vendor pe
 
 ## Add it to your build
 
-The module is `ai.badmonkey.agentspaces.examples:superfriends-common:0.7.0`, built locally, not published:
+The module is `ai.badmonkey.agentspaces.examples:superfriends-common:0.8.0`, installed into your local Maven repository by `mvn install` in `superfriends/`:
 
 ```xml
 <dependency>

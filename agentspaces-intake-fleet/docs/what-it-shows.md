@@ -39,9 +39,7 @@ content-addressed space, and every stage is a signed, leased entry:
    issuers, dissenters left out), and the field values, all under its own
    signature.
 
-The result: every filing traces to a content hash, signed extractions, and a
-signed auditor decision, so the fleet's work product *is* the audit trail. A
-crashed extractor simply stops contributing: what it already wrote stays
+A crashed extractor simply stops contributing: what it already wrote stays
 until its lease lapses, and it adds no ballot to later scans. A scan the
 remaining extractors cannot settle waits for the missing ballot for 10 s and
 then goes to a person, so a dead extractor delays a hard scan by that wait and

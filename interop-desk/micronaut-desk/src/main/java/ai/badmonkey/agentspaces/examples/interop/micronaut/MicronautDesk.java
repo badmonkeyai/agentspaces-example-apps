@@ -27,7 +27,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The second JVM of the interop desk (PLAN.md): one Micronaut application holding three ways of programming the fleet on
+ * The second JVM of the interop desk (README.md): one Micronaut application holding three ways of programming the fleet on
  * one AgentSpaces peer: the conversation history (Micronaut, over LangChain4j memory), the topic cloud (Groovy) and
  * the guardrail (Clojure).
  */

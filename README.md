@@ -1,6 +1,6 @@
 # AgentSpaces Example Apps
 
-Ten example projects from Bad Monkey AI: four teaching fleets, five framework showcase apps, and **ScienceLab**, a four-notebook Groovy/Clojure data science tour. They demonstrate coordinating agents on AgentSpaces without a central work queue. The Java fleets are self-contained Maven projects; ScienceLab runs in agentspaces-groovy-console.
+Twelve example projects for AgentSpaces, Bad Monkey AI's open-source peer-to-peer coordination framework for AI agents and services: four teaching fleets, seven framework showcase apps, and **ScienceLab**, a four-notebook Groovy/Clojure data science tour. They demonstrate coordinating agents on AgentSpaces without a central work queue. The Java fleets are self-contained Maven projects; ScienceLab runs in agentspaces-groovy-console.
 
 ## Quick start: run the first teaching fleet
 
@@ -17,9 +17,9 @@ A nurse, two schedulers, and two vets coordinate only through one shared space, 
 ## What it is
 
 - Four **teaching fleets**, read in order, each adding one idea: petclinic (choreography), code (auctions), audit (signed quorum votes), intake (evidence as ballots).
-- Five **showcase apps** on real model frameworks and runtimes: opscenter, agentspaces-springai-jev-eg, superfriends, browser-council, and decision-rerank.
+- Seven **showcase apps** on real model frameworks and runtimes: opscenter, agentspaces-springai-jev-eg, superfriends, browser-council, decision-rerank, interop-desk, and model-desk.
 - **[ScienceLab](ScienceLab/)** adds two Groovy and two Clojure notebooks: synthetic data, quality checks, model evaluation, remote inference and a published report.
-- All ten run on a laptop with no API keys. ScienceLab fits its own numerical model; the framework showcases offer scripted or fixture-model paths.
+- All twelve run on a laptop with no API keys. ScienceLab fits its own numerical model; the framework showcases offer scripted or fixture-model paths.
 - [The examples](docs/the-examples.md) describes each one; [experiment reports](https://badmonkeyai.github.io/agentspaces-example-apps/) are published from [`docs/reports/`](docs/reports).
 
 ## Try the notebook data science tour
@@ -50,10 +50,12 @@ The showcase apps add a framework bridge such as `agentspaces-springai`, `agents
 
 ## Where to read next
 
-1. **[The developer guide](https://www.badmonkey.ai/agentspaces/developer-guide.html)**: the spaces, the annotations, and the framework bridges these examples use, chapter by chapter.
-2. **[AgentSpaces](https://github.com/badmonkeyai/AgentSpaces)**: the libraries, the specification, and the language clients.
-3. **[The petclinic fleet](agentspaces-petclinic-fleet)**: the first teaching fleet, then code, audit, and intake in that order.
-4. **[The documents](docs/README.md)**: everything this README leaves out, one topic per document, each with the reader it is written for.
+1. **[The example apps guide](https://badmonkey.ai/agentspaces/examples/index.html)**: a page for each example, what it shows, and how to run it.
+2. **[The developer guide](https://badmonkey.ai/agentspaces/developer-guide.html)**: the spaces, the annotations, and the framework bridges these examples use, chapter by chapter.
+3. **[AgentSpaces](https://github.com/badmonkeyai/AgentSpaces)**: the libraries, the specification, and the language clients.
+4. **[The petclinic fleet](agentspaces-petclinic-fleet)**: the first teaching fleet, then code, audit, and intake in that order.
+5. **[The AgentSpaces packages map](https://badmonkey.ai/agentspaces/packages.html)**: every open package on one page, by layer and language, with its guides and repository.
+6. **[The documents](docs/README.md)**: everything this README leaves out, one topic per document.
 
 ## License
 

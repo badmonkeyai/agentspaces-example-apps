@@ -31,11 +31,11 @@ The test runs the peer in-JVM beside a plain-Java observer that founds the fleet
 
 ## Add it to your build
 
-The module is `ai.badmonkey.agentspaces.examples:superfriends-claude:0.7.0`, built locally, not published. What it builds on:
+The module is `ai.badmonkey.agentspaces.examples:superfriends-claude:0.8.0`, installed into your local Maven repository by `mvn install` in `superfriends/`. It builds on:
 
-- `ai.badmonkey.agentspaces:agentspaces-micronaut-langchain4j` and `agentspaces-micronaut-mcp` 0.7.0, with `agentspaces-micronaut-processor` as an annotation processor, versions from the `agentspaces-dependencies` BOM;
+- `ai.badmonkey.agentspaces:agentspaces-micronaut-langchain4j` and `agentspaces-micronaut-mcp` 0.8.0, with `agentspaces-micronaut-processor` as an annotation processor, versions from the `agentspaces-dependencies` BOM;
 - Micronaut 5.2.1 (`micronaut-platform`): `micronaut-langchain4j-anthropic`, `micronaut-mcp-server-java-sdk`, `micronaut-mcp-client-langchain4j`;
-- `superfriends-wire` and `superfriends-common` 0.7.0.
+- `superfriends-wire` and `superfriends-common` 0.8.0.
 
 ## Where to read next
 

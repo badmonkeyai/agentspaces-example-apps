@@ -9,7 +9,7 @@ under two invented names, counts once. Every agent signs with a peer-certified k
 own, so each link of the provenance chain (scan, extraction, approval, review item,
 filing) is `AGENT_ATTESTED`, and `Filing.contributingExtractors` names authenticated
 agents. The flow test `aRogueExtractorWritingUnderTwoNamesCountsOnce` pins the counting
-rule; before it, a single rogue extractor could approve a wrong value alone (QA4 A4-7).
+rule: a rogue extractor writing under two names counts once.
 
 The auditor applies the same discipline to the next link. It reads `ApprovedField` with
 `readAllIssued` and files only from entries whose issuer is the adjudicator's agent id,

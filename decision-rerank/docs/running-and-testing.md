@@ -40,4 +40,5 @@ FIT_MODEL=real GEMINI_API_KEY=... mvn -q test -Dtest=GeminiLiveFitTest
 ```
 
 The live demo takes about 45 seconds. The decision API is billed at $0.10 per million
-input tokens and produces no output tokens.
+input tokens and produces no output tokens ([Gemini API pricing](https://aistudio.google.com/docs/pricing),
+"Gemini Decision 1", paid tier, read 2026-12-28).
